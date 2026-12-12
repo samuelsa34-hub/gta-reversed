@@ -2,6 +2,8 @@
 
 #include "LivingWorldDebugModule.h"
 #include "extensions/LivingWorld/ChauffeurBoarding.h"
+#include "extensions/LivingWorld/ChauffeurAssignment.h"
+#include "PlayerPed.h"
 #include "Pools/Pools.h"
 #include "Pools/VehiclePool.h"
 #include "Radar.h"
@@ -30,6 +32,41 @@ CVehicle* FindClosestDrivenCar(const livingworld::ConvoyManager& convoy) {
         }
     }
     return closest;
+}
+
+struct ChauffeurCandidate {
+    CVehicle* car{};
+    CPed* driver{};
+};
+
+ChauffeurCandidate FindChauffeurCandidate(CPlayerPed* player) {
+    if (!player || player->bInVehicle || CTheScripts::IsPlayerOnAMission()) {
+        return {};
+    }
+    auto* pool = GetVehiclePool();
+    if (!pool) {
+        return {};
+    }
+    ChauffeurCandidate candidate{};
+    float bestDistance = 30.f * 30.f;
+    for (auto& car : pool->GetAllValid()) {
+        if (!car.IsAutomobile() || car.m_pDriver || car.m_nNumPassengers != 0 || car.m_nNumGettingIn != 0
+            || car.vehicleFlags.bEngineBroken || car.GetMoveSpeed().SquaredMagnitude2D() > sq(0.02f)
+            || (car.GetPosition() - player->GetPosition()).SquaredMagnitude2D() > sq(25.f)) {
+            continue;
+        }
+        for (auto* const member : player->GetPlayerGroup().GetMembership().GetFollowers()) {
+            if (!member || !member->IsAlive() || member->bInVehicle) {
+                continue;
+            }
+            const float distSq = (member->GetPosition() - car.GetPosition()).SquaredMagnitude2D();
+            if (distSq < bestDistance) {
+                candidate = {&car, member};
+                bestDistance = distSq;
+            }
+        }
+    }
+    return candidate;
 }
 
 bool ReadPlayerWaypoint(float (&target)[3]) {
@@ -61,6 +98,21 @@ void LivingWorldDebugModule::RenderWindow() {
     if (ImGui::Begin("Living World - Convoy (experimental)", &m_IsOpen)) {
         ImGui::TextUnformatted("Existing NPC-driven cars only; no vehicle spawning.");
         ImGui::Text("Vehicles: %zu / %zu", m_Convoy.GetVehicleCount(), livingworld::ConvoyManager::MaxVehicles);
+        if (ImGui::Button("Assign group follower as chauffeur (empty car)")) {
+            if (m_Convoy.GetVehicleCount() != 0) {
+                m_Status = "Clear the existing convoy first.";
+            } else if (auto* player = FindPlayerPed()) {
+                const auto [car, follower] = FindChauffeurCandidate(player);
+                if (car && follower && livingworld::RequestFollowerAsDriver(car, follower, player)) {
+                    m_Convoy.AddVehicle(car);
+                    m_Status = "Follower asked to enter as driver. Allow him to board before ordering CJ to enter.";
+                } else {
+                    m_Status = "Requires a recruited follower near an empty parked car (within 25m of CJ).";
+                }
+            } else {
+                m_Status = "Player unavailable.";
+            }
+        }
         if (ImGui::Button("Register CJ's current car")) {
             auto* vehicle = FindPlayerVehicle(0, true);
             auto* player = FindPlayerPed();
