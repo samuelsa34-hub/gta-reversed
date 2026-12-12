@@ -19,6 +19,7 @@
 #include "Pools/Pools.h"
 #include "Pools/PedPool.h"
 #include "extensions/LivingWorld/CityLifePolicy.h"
+#include "extensions/LivingWorld/EmergencyServicePolicy.h"
 
 #include <imgui.h>
 #include <cstdint>
@@ -611,6 +612,18 @@ void LivingWorldDirectorDebugModule::RenderWindow() {
         }
         ImGui::TextWrapped("Independent GPS contracts for recruited lieutenants; police, social and budget are simulated.");
         if (ImGui::BeginTabBar("WorldDirectorTabs")) {
+            if (ImGui::BeginTabItem("Emergency fleet")) {
+                namespace em = livingworld::emergency;
+                ImGui::TextWrapped("Proposed vehicle variants only: no DFF/TXD assets or native dispatch changes.");
+                constexpr const char* names[]{"Patrol","Interceptor","Showcase","Utility","Motorcycle","Air","Marine","Support","Medical","Fire"};
+                for (unsigned i=0;i<10;++i) {
+                    const auto unit=static_cast<em::Unit>(i);
+                    ImGui::Text("%s: %u",names[i],em::Count(unit));
+                    for (const auto& vehicle:em::Fleet)
+                        if (vehicle.unit==unit) ImGui::BulletText("%s",vehicle.name.data());
+                }
+                ImGui::EndTabItem();
+            }
             if (ImGui::BeginTabItem("City life")) {
                 RenderCityLife();
                 ImGui::EndTabItem();
