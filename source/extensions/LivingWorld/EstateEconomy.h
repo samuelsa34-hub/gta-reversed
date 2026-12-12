@@ -97,7 +97,7 @@ public:
             const auto& entry = state.journal[i];
             const auto expected = state.cycles > i
                 ? state.cycles - static_cast<std::uint32_t>(
-                    (static_cast<std::size_t>(state.cycles - 1u) + state.journal.size() - i) % state.journal.size())
+                    (static_cast<std::size_t>(state.cycles - 1u) % state.journal.size() + state.journal.size() - i) % state.journal.size())
                 : 0u;
             if (entry.cycle != expected || entry.closingBalance > MaxBalance ||
                 !validStatement(entry.statement)) return false;
