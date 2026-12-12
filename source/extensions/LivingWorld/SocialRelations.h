@@ -27,6 +27,24 @@ public:
     static constexpr std::size_t MaxContacts = 32;
     const std::vector<SocialContact>& Contacts() const noexcept { return m_Contacts; }
 
+    std::uint32_t NextId() const noexcept { return m_NextId; }
+    bool Restore(std::vector<SocialContact> contacts, std::uint32_t nextId) {
+        if (!nextId || nextId > 1'000'001u || contacts.size() > MaxContacts) return false;
+        for (std::size_t i = 0; i < contacts.size(); ++i) {
+            const auto& c = contacts[i];
+            if (!c.id || c.id >= nextId || !ValidName(c.nickname) ||
+                c.role > SocialRole::Rival || c.trust > 100 ||
+                (c.invitation && (*c.invitation > SocialInvitation::Meeting ||
+                    c.role == SocialRole::Rival))) return false;
+            for (std::size_t j = 0; j < i; ++j)
+                if (contacts[j].id == c.id || EqualName(contacts[j].nickname, c.nickname))
+                    return false;
+        }
+        m_Contacts = std::move(contacts);
+        m_NextId = nextId;
+        return true;
+    }
+
     std::optional<std::uint32_t> AddContact(std::string name, SocialRole role,
                                              unsigned initialTrust) {
         if (!ValidName(name) || role > SocialRole::Rival || initialTrust > 100 ||
