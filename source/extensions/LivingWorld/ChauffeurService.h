@@ -72,7 +72,10 @@ private:
 struct ChauffeurServiceBridge {
     ChauffeurService service{};
     bool directorBusy{true};
-    bool convoyRegistered{true}; // Conservative gate for staff pedestrian routines.
+    // True while a convoy trip is actually running (moving or en route). A car
+    // that is merely registered or parked no longer blocks pedestrian routines.
+    // Starts true until the convoy module publishes its first state.
+    bool convoyActive{true};
 };
 inline ChauffeurServiceBridge& SharedChauffeurService() noexcept {
     static ChauffeurServiceBridge bridge;

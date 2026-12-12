@@ -156,16 +156,28 @@ LivingWorldDirectorDebugModule::LivingWorldDirectorDebugModule() {
 }
 
 bool LivingWorldDirectorDebugModule::IsHouseActorReserved(const CPed* actor) noexcept {
-    if (!actor || !s_Instance || s_Instance->m_DirectorReadOnly) return true;
-    if (s_Instance->m_Lieutenants.IsAssigned(actor) || s_Instance->m_Staff.HasActor(actor)) return true;
-    const auto* fleet = LivingWorldGarageDebugModule::GetFleet();
-    return fleet && std::any_of(fleet->Entries().begin(), fleet->Entries().end(),
-        [actor](const auto& entry) { return entry.driver == actor; });
+    if (!actor) return true;
+    // A read-only director runs no routine (Update returns early), so it
+    // cannot compete with house tasks for any ped.
+    if (!s_Instance || s_Instance->m_DirectorReadOnly) return false;
+    const auto& self = *s_Instance;
+    // Being linked is not enough to block house activities: only routines
+    // that actually issue tasks to this ped reserve it.
+    if (self.m_StaffRoutine.Enabled() && self.m_Staff.HasActor(actor)) return true;
+    if (self.m_HqRoutine.Enabled()) {
+        for (const auto& entry : self.m_Lieutenants.Entries()) {
+            if (entry.actor == actor && self.m_Headquarters.Find(entry.contactId)) return true;
+        }
+    }
+    // Fleet drivers are only used while seated in their car, and seated peds
+    // never receive house tasks (bInVehicle is checked first).
+    return false;
 }
 
 bool LivingWorldDirectorDebugModule::HouseContextReady() noexcept {
-    return s_Instance && !s_Instance->m_DirectorReadOnly &&
-        !SharedChauffeurService().directorBusy;
+    // Only a running HQ meeting moves the same followers around; contracts,
+    // a read-only save or idle bindings no longer block house activities.
+    return !s_Instance || s_Instance->m_DirectorReadOnly || !s_Instance->m_Meeting.Active();
 }
 
 LivingWorldDirectorDebugModule::~LivingWorldDirectorDebugModule() {
@@ -262,7 +274,7 @@ void LivingWorldDirectorDebugModule::UpdateLieutenantContracts(
 void LivingWorldDirectorDebugModule::UpdateHeadquartersRoutine(
     CPlayerPed* player, std::uint32_t now, bool playerAlive, bool scriptedMission
 ) {
-    if (SharedChauffeurService().service.Active() || SharedChauffeurService().convoyRegistered ||
+    if (SharedChauffeurService().service.Active() || SharedChauffeurService().convoyActive ||
         m_Meeting.Active() || SharedHqConvoyOrder().Pending() ||
         SharedHqConvoyOrder().Dispatched() || !m_HqRoutine.Poll(now)) return;
     if (!playerAlive || scriptedMission || player->bInVehicle ||
@@ -968,7 +980,7 @@ void LivingWorldDirectorDebugModule::UpdateStaffRoutines(CPlayerPed* player, std
     if (!player || !player->IsAlive() || player->bInVehicle ||
         player->GetWantedLevel() != 0 || CTheScripts::IsPlayerOnAMission() ||
         !m_Headquarters.HasCenter() || m_Meeting.Active() ||
-        SharedChauffeurService().service.Active() || SharedChauffeurService().convoyRegistered ||
+        SharedChauffeurService().service.Active() || SharedChauffeurService().convoyActive ||
         SharedHqConvoyOrder().Pending() || SharedHqConvoyOrder().Dispatched() ||
         m_World.Missions().State() == WorldMissionState::Active) return;
     for (const auto& member : m_Lieutenants.Entries())
