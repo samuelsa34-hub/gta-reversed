@@ -3,6 +3,7 @@
 #include "DebugModule.h"
 #include "extensions/LivingWorld/HouseActivityPolicy.h"
 #include "extensions/LivingWorld/HouseGuestManager.h"
+#include "extensions/LivingWorld/HouseholdState.h"
 #include <cstdint>
 #include <string>
 #include <string_view>
@@ -22,6 +23,10 @@ public:
 private:
     std::size_t AssignFollowers();
     void ClearBoundObject();
+    void RenderHousehold();
+    livingworld::household::State m_Household{};
+    unsigned m_SelectedItem{};
+    int m_ItemKind{};
     bool m_IsOpen{};
     bool m_ReadOnly{};
     json m_RawState{};
