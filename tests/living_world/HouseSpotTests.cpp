@@ -12,8 +12,8 @@ int main() {
     HouseActivityPolicy p;
     CHECK(!p.AddSpot(HouseStation::Music, {1, 0, 0}));
     CHECK(p.SetHome({100, 100, 10}));
-    CHECK(!p.AddSpot(HouseStation::Music, {140, 100, 10}));
-    CHECK(!p.AddSpot(HouseStation::Music, {100, 100, 30}));
+    CHECK(!p.AddSpot(HouseStation::Music, {230, 100, 10}));
+    CHECK(!p.AddSpot(HouseStation::Music, {100, 100, 40}));
     CHECK(p.AddSpot(HouseStation::Music, {101, 100, 10}) == 1);
     CHECK(!p.AddSpot(HouseStation::Lounge, {101, 100, 10}));
     CHECK(p.AddSpot(HouseStation::Television, {110, 110, 10}) == 2);
@@ -27,6 +27,13 @@ int main() {
     CHECK(p.Restore(true, {100,100,10}, old, 30));
     CHECK(p.NextId() == 30);
     CHECK(p.AddSpot(HouseStation::Computer, {115,115,10}) == 30);
+    CHECK(p.AddSpot(HouseStation::Pool, {140,140,10}) == 31);
+    CHECK(p.AddSpot(HouseStation::Barbecue, {142,140,10}) == 32);
+    CHECK(p.AddSpot(HouseStation::LieutenantOffice, {146,140,10}) == 33);
+    CHECK(p.AddSpot(HouseStation::Cinema, {148,140,10}) == 34);
+    CHECK(p.AddSpot(HouseStation::PetPlay, {150,140,10}) == 35);
+    CHECK(p.AddSpot(HouseStation::PrivateSuite, {152,140,10}) == 36);
+    CHECK(p.Spots().size() == 9);
     CHECK(p.SetHome({0,0,0}));
     CHECK(p.Spots().empty());
     CHECK(!p.SetHome({std::numeric_limits<float>::quiet_NaN(),0,0}));

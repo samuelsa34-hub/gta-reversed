@@ -12,18 +12,38 @@ namespace livingworld {
 // Mark a real, reachable position in an existing game-world interior.
 // These are virtual activity stations, not spawned physical furniture.
 enum class HouseStation : std::uint8_t {
-    Lounge, Television, VideoGames, Kitchen, Music, Fitness, Computer
+    Lounge, Television, VideoGames, Kitchen, Music, Fitness, Computer,
+    Pool, PoolLoungers, BallGames, Barbecue, DiningRoom, Bedroom, Sofa,
+    Cinema, LieutenantOffice, ExecutiveMeeting, GarageShowroom, PetPlay,
+    Sauna, Spa, GuestSuite, Terrace, PrivateSuite
 };
 
 constexpr const char* HouseStationName(HouseStation kind) noexcept {
     switch (kind) {
     case HouseStation::Lounge: return "Lounge / relax";
     case HouseStation::Television: return "Watch TV";
-    case HouseStation::VideoGames: return "Video games";
+    case HouseStation::VideoGames: return "PlayStation / gaming";
     case HouseStation::Kitchen: return "Kitchen / chat";
     case HouseStation::Music: return "Music / party";
     case HouseStation::Fitness: return "Workout area";
     case HouseStation::Computer: return "Computer / tablet";
+    case HouseStation::Pool: return "Pool / swimming area";
+    case HouseStation::PoolLoungers: return "Poolside loungers";
+    case HouseStation::BallGames: return "Ball games";
+    case HouseStation::Barbecue: return "Barbecue / grill";
+    case HouseStation::DiningRoom: return "Dining / meals";
+    case HouseStation::Bedroom: return "Bedroom / sleep";
+    case HouseStation::Sofa: return "Sofa / resting";
+    case HouseStation::Cinema: return "Private cinema";
+    case HouseStation::LieutenantOffice: return "Lieutenants office";
+    case HouseStation::ExecutiveMeeting: return "Private meeting";
+    case HouseStation::GarageShowroom: return "Garage / car showroom";
+    case HouseStation::PetPlay: return "Play with pet";
+    case HouseStation::Sauna: return "Sauna";
+    case HouseStation::Spa: return "Spa / wellness";
+    case HouseStation::GuestSuite: return "Guest suite";
+    case HouseStation::Terrace: return "Garden / terrace";
+    case HouseStation::PrivateSuite: return "Private adult suite (non-explicit)";
     }
     return "Unknown";
 }
@@ -42,9 +62,9 @@ constexpr bool CanRequestHouseAction(bool missionActive, bool onFoot, bool alive
 
 class HouseActivityPolicy final {
 public:
-    static constexpr std::size_t MaxSpots = 12;
-    static constexpr float MaxHomeRadius = 35.f;
-    static constexpr float MaxStationHeight = 12.f;
+    static constexpr std::size_t MaxSpots = 48;
+    static constexpr float MaxHomeRadius = 120.f;
+    static constexpr float MaxStationHeight = 25.f;
 
     bool HasHome() const noexcept { return m_HasHome; }
     const std::array<float, 3>& Home() const noexcept { return m_Home; }
@@ -101,7 +121,7 @@ public:
     }
 
 private:
-    static bool Valid(HouseStation t) noexcept { return t <= HouseStation::Computer; }
+    static bool Valid(HouseStation t) noexcept { return t <= HouseStation::PrivateSuite; }
     static bool Finite(const std::array<float, 3>& p) {
         for (const auto value : p) if (!std::isfinite(value)) return false;
         return true;

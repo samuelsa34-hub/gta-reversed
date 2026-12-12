@@ -23,6 +23,26 @@ CTask* MakeIdleAction(HouseStation type) {
         return new CTaskSimpleLookAbout{8'000};
     case HouseStation::Fitness:
         return new CTaskSimpleStandStill{8'000, false, true};
+    case HouseStation::Barbecue:
+    case HouseStation::DiningRoom:
+    case HouseStation::ExecutiveMeeting:
+    case HouseStation::LieutenantOffice:
+    case HouseStation::Terrace:
+        return new CTaskSimpleChat{8'000};
+    case HouseStation::Pool:
+    case HouseStation::PoolLoungers:
+    case HouseStation::BallGames:
+    case HouseStation::Bedroom:
+    case HouseStation::Sofa:
+    case HouseStation::Cinema:
+    case HouseStation::GarageShowroom:
+    case HouseStation::PetPlay:
+    case HouseStation::Sauna:
+    case HouseStation::Spa:
+    case HouseStation::GuestSuite:
+    case HouseStation::PrivateSuite:
+        // Context only. No pool physics, sex animation, cinema, or sleep system.
+        return new CTaskSimpleLookAbout{8'000};
     }
     return nullptr;
 }
@@ -63,8 +83,8 @@ bool RequestHomeGuestActivity(CPed* guest, const HouseSpot& spot, int homeArea) 
     }
     const CVector target{spot.point[0], spot.point[1], spot.point[2]};
     if (!CanRequestHouseAction(false, true, true,
-        (target - guest->GetPosition()).SquaredMagnitude2D(), 45.f)
-        || std::fabs(target.z - guest->GetPosition().z) > 12.f) {
+        (target - guest->GetPosition()).SquaredMagnitude2D(), 115.f)
+        || std::fabs(target.z - guest->GetPosition().z) > 25.f) {
         return false;
     }
     auto* const action = MakeIdleAction(spot.type);
