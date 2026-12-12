@@ -125,4 +125,46 @@ struct SocialContext { bool playerSafe{},actorSafe{},ambient{},unreserved{},task
 inline bool CanChat(const SocialContext& c) noexcept {
  return c.playerSafe&&c.actorSafe&&c.ambient&&c.unreserved&&c.tasksFree&&!c.transition&&Near(c.player,c.actor,3.f,1.5f);
 }
+
+enum class Age { Adult, Child, Senior };
+struct Resident { std::uint64_t id{}; std::uint32_t household{}; Age age{}; Role role{}; unsigned offset{}; };
+constexpr Resident HouseholdMember(std::uint32_t building,unsigned slot) noexcept {
+ if(!building || slot>=6) return {};
+ // Family records are deterministic virtual identities; never mapped to arbitrary native peds.
+ constexpr std::array<Age,6> ages{Age::Adult,Age::Adult,Age::Child,Age::Child,Age::Senior,Age::Adult};
+ constexpr std::array<Role,6> roles{Role::Worker,Role::Service,Role::Student,Role::Student,Role::Resident,Role::Fisher};
+ return {(static_cast<std::uint64_t>(building)<<8)|(slot+1u),building,ages[slot],roles[slot],(building+slot)%2u};
+}
+constexpr bool AtHome(Resident r,unsigned hour) noexcept {
+ if(!r.id||hour>=24) return false;
+ const auto a=Routine(r.role,hour,r.offset);
+ return a==Activity::Sleep||a==Activity::Breakfast||a==Activity::Dinner||
+   a==Activity::Relax||a==Activity::Clean;
+}
+constexpr const char* AgeName(Age age) noexcept {
+ switch(age){case Age::Adult:return "Adult";case Age::Child:return "Child";case Age::Senior:return "Senior";}
+ return "Unknown";
+}
+struct RoomPlan { std::array<std::string_view,6> rooms{}; };
+constexpr RoomPlan Rooms(Venue v) noexcept {
+ switch(v) {
+ case Venue::House:case Venue::Apartment:return {{{"Entrance","Living room","Kitchen","Bedroom","Bathroom","Dining room"}}};
+ case Venue::Office:case Venue::Bank:return {{{"Lobby","Reception","Open office","Meeting room","Break room","Restroom"}}};
+ case Venue::Restaurant:case Venue::Club:return {{{"Entrance","Dining area","Kitchen","Bar","Storage","Restroom"}}};
+ case Venue::Hotel:return {{{"Lobby","Reception","Guest room","Bathroom","Restaurant","Service room"}}};
+ case Venue::Hospital:return {{{"Reception","Waiting room","Consultation","Ward","Staff room","Restroom"}}};
+ case Venue::School:case Venue::University:return {{{"Entrance","Classroom","Library","Staff room","Cafeteria","Restroom"}}};
+ case Venue::Gym:return {{{"Reception","Weights","Cardio","Studio","Changing room","Restroom"}}};
+ case Venue::Cinema:return {{{"Lobby","Ticket counter","Screening room","Concessions","Projection","Restroom"}}};
+ case Venue::Workshop:case Venue::Factory:case Venue::Warehouse:return {{{"Entrance","Workshop","Storage","Office","Loading bay","Break room"}}};
+ case Venue::Marina:case Venue::Beach:return {{{"Shore","Pier","Fishing spot","Boat storage","Service point","Rest area"}}};
+ case Venue::Airport:case Venue::Station:return {{{"Entrance","Ticket desk","Waiting area","Platform","Service area","Restroom"}}};
+ case Venue::Police:case Venue::FireStation:return {{{"Reception","Office","Staff room","Equipment","Garage","Restroom"}}};
+ case Venue::Farm:return {{{"Farmhouse","Barn","Field","Storage","Workshop","Yard"}}};
+ case Venue::Church:case Venue::Library:case Venue::Museum:return {{{"Entrance","Main hall","Reception","Quiet area","Storage","Restroom"}}};
+ case Venue::Store:case Venue::Market:return {{{"Entrance","Sales area","Checkout","Storage","Staff room","Restroom"}}};
+ case Venue::Park:return {{{"Entrance","Path","Bench","Exercise area","Garden","Rest area"}}};
+ default:return {};
+ }
+}
 } // namespace livingworld::city
