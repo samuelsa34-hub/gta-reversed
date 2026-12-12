@@ -4,6 +4,7 @@
 #include "extensions/LivingWorld/FreeRoamContractPolicy.h"
 #include "extensions/LivingWorld/LieutenantRoster.h"
 #include "extensions/LivingWorld/HeadquartersPolicy.h"
+#include "extensions/LivingWorld/HeadquartersRoutinePolicy.h"
 #include <cstdint>
 #include <string>
 #include <string_view>
@@ -28,6 +29,7 @@ private:
     void RenderSocial();
     void RenderEconomy();
     void RenderHeadquarters();
+    void UpdateHeadquartersRoutine(CPlayerPed* player, std::uint32_t now, bool playerAlive, bool scriptedMission);
     void ClearBoundLieutenants();
     void UpdateLieutenantContracts(CPlayerPed* player, std::uint32_t now, bool playerAlive, bool scriptedMission);
     bool TargetAvailable(livingworld::FreeRoamPoint target) const;
@@ -43,6 +45,7 @@ private:
     livingworld::LieutenantRoster<CPed> m_Lieutenants{};
     livingworld::HeadquartersPolicy m_Headquarters{};
     int m_HeadquartersDuty{};
+    livingworld::HqRoutineClock m_HqRoutine{};
     bool m_ObserveWanted{};
     bool m_WantedBaselineReady{};
     unsigned m_LastWantedLevel{};
