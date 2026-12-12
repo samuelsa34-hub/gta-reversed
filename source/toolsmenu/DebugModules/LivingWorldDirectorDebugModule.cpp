@@ -59,6 +59,16 @@ LieutenantPresenceReading ReadLieutenantPresence(
     };
 }
 
+HeadquartersPosition ReadHeadquartersPosition(CPed* ped) {
+    if (!ped) return {0.f, 0.f, 0.f, -1};
+    const auto p = ped->GetPosition();
+    return {p.x, p.y, p.z, static_cast<int>(ped->GetAreaCode())};
+}
+
+constexpr const char* HeadquartersDutyNames[] = {
+    "Planning", "Security", "Transport / convoys", "Estate management", "Personnel"
+};
+
 bool IsLieutenantContact(const SocialRelations& social, std::uint32_t id) {
     for (const auto& contact : social.Contacts()) {
         if (contact.id == id) return contact.role == SocialRole::Lieutenant;
@@ -255,6 +265,10 @@ void LivingWorldDirectorDebugModule::RenderWindow() {
                 RenderSocial();
                 ImGui::EndTabItem();
             }
+            if (ImGui::BeginTabItem("Headquarters")) {
+                RenderHeadquarters();
+                ImGui::EndTabItem();
+            }
             if (ImGui::BeginTabItem("Estate budget")) {
                 RenderEconomy();
                 ImGui::EndTabItem();
@@ -304,11 +318,16 @@ void LivingWorldDirectorDebugModule::RenderContracts() {
     const auto id = m_SelectedContactId > 0 ? static_cast<std::uint32_t>(m_SelectedContactId) : 0u;
     auto* entry = m_Lieutenants.Find(id);
     ImGui::Text("Selected lieutenant: %u", id);
-    if (ImGui::Button("Accept selected lieutenant's meeting contract")) {
+    const bool fieldBriefing = ImGui::Button("Accept selected lieutenant's meeting contract");
+    const bool officeBriefing = ImGui::Button("Accept contract at assigned HQ office");
+    if (fieldBriefing || officeBriefing) {
         auto* player = FindPlayerPed();
         if (!entry || !CanOfferLieutenantContract(m_World.Social(), id) ||
             !IsBoundLieutenantReady(player, id)) {
             m_Status = "Select a linked lieutenant within 5m with trust >=60 and a Meeting invitation.";
+        } else if (officeBriefing && !m_Headquarters.CanBriefAtOffice(id,
+            ReadHeadquartersPosition(player), ReadHeadquartersPosition(entry->actor), true)) {
+            m_Status = "CJ and this lieutenant must both be at the assigned HQ office, on the same floor.";
         } else if (!m_HasWaypoint || !CanStartFreeRoamContract(
             GetPlayerPosition(player), target, player && player->IsAlive(),
             CTheScripts::IsPlayerOnAMission()) || !TargetAvailable(target)) {
@@ -318,7 +337,8 @@ void LivingWorldDirectorDebugModule::RenderContracts() {
         ) && entry->mission.Start(static_cast<std::uint32_t>(CTimer::GetTimeInMS()))) {
             entry->target = target;
             entry->actor->GetTaskManager().SetTask(new CTaskSimpleChat{3'000u}, TASK_PRIMARY_PRIMARY);
-            m_Status = "Lieutenant briefed CJ; independent contract started.";
+            m_Status = officeBriefing ? "HQ office briefing requested; independent contract started."
+                                      : "Lieutenant briefed CJ; independent contract started.";
         } else {
             m_Status = "This lieutenant already has an active contract.";
         }
@@ -423,6 +443,65 @@ void LivingWorldDirectorDebugModule::RenderSocial() {
     }
 }
 
+void LivingWorldDirectorDebugModule::RenderHeadquarters() {
+    auto* player = FindPlayerPed();
+    const bool canMark = player && player->IsAlive() && !player->bInVehicle &&
+        !CTheScripts::IsPlayerOnAMission();
+    ImGui::TextWrapped("Mark real positions in an existing interior or estate. No new building or furniture is created.");
+    if (m_Headquarters.HasCenter()) {
+        const auto center = m_Headquarters.Center();
+        ImGui::Text("HQ: %.1f, %.1f, %.1f | Area %d", center.x, center.y, center.z, center.area);
+    } else {
+        ImGui::TextUnformatted("HQ not configured.");
+    }
+    if (ImGui::Button("Mark HQ center at CJ")) {
+        m_Status = canMark && m_Headquarters.SetCenter(ReadHeadquartersPosition(player))
+            ? "HQ center marked for this session."
+            : "Stand alive on foot off mission; remove all assigned offices before moving HQ.";
+    }
+    for (const auto& contact : m_World.Social().Contacts()) {
+        if (contact.role != SocialRole::Lieutenant) continue;
+        ImGui::PushID(static_cast<int>(contact.id));
+        if (ImGui::Selectable(contact.nickname.c_str(),
+            m_SelectedContactId == static_cast<int>(contact.id))) {
+            m_SelectedContactId = static_cast<int>(contact.id);
+        }
+        ImGui::PopID();
+    }
+    const auto id = m_SelectedContactId > 0 ? static_cast<std::uint32_t>(m_SelectedContactId) : 0u;
+    ImGui::Combo("Department", &m_HeadquartersDuty, HeadquartersDutyNames, 5);
+    if (ImGui::Button("Assign selected lieutenant an office at CJ")) {
+        m_Status = canMark && IsLieutenantContact(m_World.Social(), id) &&
+            m_Headquarters.Assign(id, static_cast<HeadquartersDuty>(m_HeadquartersDuty),
+                                  ReadHeadquartersPosition(player))
+            ? "Personal office and department assigned."
+            : "Select a lieutenant and mark a free office within 120m of HQ, same area.";
+    }
+    ImGui::SameLine();
+    if (ImGui::Button("Remove selected office")) {
+        m_Status = m_Headquarters.Remove(id) ? "Office assignment removed; missions unchanged."
+                                            : "No selected office.";
+    }
+    ImGui::Separator();
+    for (const auto& office : m_Headquarters.Offices()) {
+        if (!office.contactId) continue;
+        const auto* entry = m_Lieutenants.Find(office.contactId);
+        const bool present = entry && entry->actor && entry->actor->IsAlive() &&
+            m_Headquarters.AtOffice(office.contactId, ReadHeadquartersPosition(entry->actor));
+        const bool ready = present && IsBoundLieutenantReady(player, office.contactId) &&
+            m_Headquarters.AtOffice(office.contactId, ReadHeadquartersPosition(player));
+        ImGui::Text("Lieutenant #%u | %s", office.contactId,
+            HeadquartersDutyNames[static_cast<std::size_t>(office.duty)]);
+        ImGui::TextDisabled("Office: %.1f, %.1f, %.1f | Area %d", office.position.x,
+            office.position.y, office.position.z, office.position.area);
+        ImGui::TextDisabled("%s", ready ? "CJ and lieutenant ready at office"
+            : present ? "Lieutenant at office" : "Lieutenant not observed at office");
+        if (entry && entry->mission.State() == WorldMissionState::Active)
+            ImGui::TextDisabled("CJ has an active contract from this lieutenant.");
+    }
+    ImGui::TextWrapped("Use GPS contract > Accept contract at assigned HQ office for an office briefing. Department is a label, not autonomous AI. Office assignments survive unbinding within this session only.");
+}
+
 void LivingWorldDirectorDebugModule::RenderEconomy() {
     ImGui::Text("Virtual estate funds: $%llu",
         static_cast<unsigned long long>(m_World.Economy().Balance()));
@@ -472,6 +551,8 @@ json LivingWorldDirectorDebugModule::Serialize() const {
 void LivingWorldDirectorDebugModule::Deserialize(const json& state) {
     // A serialized contact ID can never identify the same native GTA ped.
     ClearBoundLieutenants();
+    m_Headquarters = {};
+    m_HeadquartersDuty = 0;
     if (!state.is_object()) return;
     if (const auto it = state.find("open"); it != state.end() && it->is_boolean()) {
         m_IsOpen = it->get<bool>();
