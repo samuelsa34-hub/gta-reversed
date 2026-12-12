@@ -4,6 +4,7 @@
 #include "extensions/LivingWorld/HouseActivityPolicy.h"
 #include "extensions/LivingWorld/HouseGuestManager.h"
 #include "extensions/LivingWorld/HouseholdState.h"
+#include "extensions/LivingWorld/EliteVillaCatalog.h"
 #include <array>
 #include <cstdint>
 #include <string>
@@ -25,6 +26,9 @@ private:
     std::size_t AssignFollowers();
     void ClearBoundObject();
     void RenderHousehold();
+    void RenderEliteVillas();
+    livingworld::elite::District m_EliteVillas{};
+    int m_EliteSelected{};
     void RenderHouseholdRoutines();
     livingworld::household::LocalClock m_HouseClock{};
     bool m_AutoPets{}, m_AutoClean{};
