@@ -35,6 +35,15 @@ class ExpandedCatalogueTests(unittest.TestCase):
         self.assertTrue(all(e["status"] == "candidate" for e in buggies))
         self.assertTrue(all(e["donor"] == 0 for e in buggies if e["body"] == "four-seat-ssv"))
 
+    def test_aviation_categories(self):
+        by_key = {e["key"]: e for e in self.entries}
+        self.assertEqual(by_key["lw/460/0"]["kind"], "amphibious")
+        self.assertEqual(by_key["lw/592/1"]["kind"], "bomber")
+        self.assertEqual(by_key["lw/592/1"]["donor"], 0)
+        self.assertGreaterEqual(sum(e["kind"] == "fighter" for e in self.entries), 30)
+        self.assertGreaterEqual(sum(e["kind"] == "amphibious" for e in self.entries), 15)
+        self.assertTrue(all(e["donor"] == 0 for e in self.entries if e["kind"] == "carrier"))
+
     def test_attribution(self):
         notice = (ROOT / "tools/modern_vehicles/vehiclesdb/ATTRIBUTION.md").read_text(encoding="utf-8")
         self.assertIn("VehiclesDB", notice)

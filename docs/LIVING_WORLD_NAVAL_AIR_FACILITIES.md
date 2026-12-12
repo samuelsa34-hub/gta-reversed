@@ -1,0 +1,11 @@
+# Fictional air and naval facilities — prototype
+
+Catalogue now includes 18 amphibious candidates, 35 fighter candidates, 12 bomber candidates, 3 fictional aviation ships. Aircraft include modern, historic and developmental models, not a claim that all are operational. The names are art/game targets; no military performance parameters or real base layout are included.
+
+## C++ sandbox
+
+Five independent fictional facility presets: two airfields, a naval station and two carriers. Crew role counts (pilots, technicians, deck teams and services) vary by day/night shift. A session-only simulation in the Garage debug UI tracks finite hangar capacity, takeoff/recovery, training completion after three recoveries, and an abstract five-point arcade carrier challenge which assigns a simulated control flag. Active activities block changing facility; aircraft cannot be duplicated or lost in inventory. No native NPCs, entities, missions, world placement, ship navigation, save persistence, flight physics or real access procedures are implemented. The challenge points are debug buttons, not a finished heist or infiltration mechanic.
+
+## Native acceptance backlog
+
+Build original fictional carrier and base environments with interior hangar, bridge, crew quarters, canteen, medical room, maintenance workshop, and recreational spaces. Export separate world meshes and collision; define fictional world anchors, streaming sectors and pedestrian path graphs; map crew slots onto actual GTA peds, task scheduler and bounded spawn budget. Native deck surface, aircraft docking, transition between water and air (ICON A5), launch/recovery animations, save persistence, and an entirely fictional arcade mission require integration and in-game validation. No real military facility coordinates or intrusion methods are modeled.

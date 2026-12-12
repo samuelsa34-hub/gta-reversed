@@ -104,8 +104,8 @@
     {
       "key": "lw/460/0",
       "label": "ICON A5 amphibious aircraft",
-      "kind": "aircraft",
-      "body": "",
+      "kind": "amphibious",
+      "body": "aviation-review",
       "donor": 460,
       "source": "Living World",
       "status": "candidate"
@@ -293,8 +293,8 @@
     {
       "key": "lw/520/0",
       "label": "F-35B Lightning II",
-      "kind": "aircraft",
-      "body": "",
+      "kind": "fighter",
+      "body": "aviation-review",
       "donor": 520,
       "source": "Living World",
       "status": "candidate"
@@ -302,35 +302,35 @@
     {
       "key": "lw/520/1",
       "label": "Dassault Rafale",
-      "kind": "aircraft",
-      "body": "",
-      "donor": 520,
+      "kind": "fighter",
+      "body": "aviation-review",
+      "donor": 0,
       "source": "Living World",
       "status": "candidate"
     },
     {
       "key": "lw/520/2",
       "label": "F-22 Raptor",
-      "kind": "aircraft",
-      "body": "",
-      "donor": 520,
+      "kind": "fighter",
+      "body": "aviation-review",
+      "donor": 0,
       "source": "Living World",
       "status": "candidate"
     },
     {
       "key": "lw/520/3",
       "label": "Eurofighter Typhoon",
-      "kind": "aircraft",
-      "body": "",
-      "donor": 520,
+      "kind": "fighter",
+      "body": "aviation-review",
+      "donor": 0,
       "source": "Living World",
       "status": "candidate"
     },
     {
       "key": "lw/539/0",
       "label": "Modern hovercraft",
-      "kind": "aircraft",
-      "body": "",
+      "kind": "hovercraft",
+      "body": "aviation-review",
       "donor": 539,
       "source": "Living World",
       "status": "candidate"
@@ -391,10 +391,10 @@
     },
     {
       "key": "lw/592/1",
-      "label": "B-2 Spirit (visual prototype; flight class mismatch)",
-      "kind": "aircraft",
-      "body": "",
-      "donor": 592,
+      "label": "Northrop Grumman B-2 Spirit",
+      "kind": "bomber",
+      "body": "aviation-review",
+      "donor": 0,
       "source": "Living World",
       "status": "candidate"
     },
@@ -422,6 +422,960 @@
       "kind": "watercraft",
       "body": "",
       "donor": 595,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/aircraft/airbus-a220",
+      "label": "Airbus A220",
+      "kind": "aircraft",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/aircraft/airbus-a320",
+      "label": "Airbus A320",
+      "kind": "aircraft",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/aircraft/boeing-737-max",
+      "label": "Boeing 737 MAX",
+      "kind": "aircraft",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/aircraft/boeing-777",
+      "label": "Boeing 777",
+      "kind": "aircraft",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/aircraft/boeing-787-dreamliner",
+      "label": "Boeing 787 Dreamliner",
+      "kind": "aircraft",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/aircraft/bombardier-global-7500",
+      "label": "Bombardier Global 7500",
+      "kind": "aircraft",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/aircraft/cessna-citation-longitude",
+      "label": "Cessna Citation Longitude",
+      "kind": "aircraft",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/aircraft/dassault-falcon-8x",
+      "label": "Dassault Falcon 8X",
+      "kind": "aircraft",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/aircraft/embraer-phenom-300e",
+      "label": "Embraer Phenom 300E",
+      "kind": "aircraft",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/aircraft/gulfstream-g650",
+      "label": "Gulfstream G650",
+      "kind": "aircraft",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/aircraft/hondajet-elite-ii",
+      "label": "HondaJet Elite II",
+      "kind": "aircraft",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/aircraft/pilatus-pc-24",
+      "label": "Pilatus PC-24",
+      "kind": "aircraft",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/amphibious/avic-ag600",
+      "label": "AVIC AG600",
+      "kind": "amphibious",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/amphibious/beriev-be-200",
+      "label": "Beriev Be-200",
+      "kind": "amphibious",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/amphibious/canadair-cl-415",
+      "label": "Canadair CL-415",
+      "kind": "amphibious",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/amphibious/cessna-208-caravan-amphibian",
+      "label": "Cessna 208 Caravan Amphibian",
+      "kind": "amphibious",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/amphibious/de-havilland-canada-dhc-2-beaver-amphibian",
+      "label": "de Havilland Canada DHC-2 Beaver Amphibian",
+      "kind": "amphibious",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/amphibious/dhc-515-firefighter",
+      "label": "DHC-515 Firefighter",
+      "kind": "amphibious",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/amphibious/dhc-6-twin-otter-amphibian",
+      "label": "DHC-6 Twin Otter Amphibian",
+      "kind": "amphibious",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/amphibious/dornier-seastar",
+      "label": "Dornier Seastar",
+      "kind": "amphibious",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/amphibious/grumman-g-21-goose",
+      "label": "Grumman G-21 Goose",
+      "kind": "amphibious",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/amphibious/grumman-g-44-widgeon",
+      "label": "Grumman G-44 Widgeon",
+      "kind": "amphibious",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/amphibious/lake-la-4-buccaneer",
+      "label": "Lake LA-4 Buccaneer",
+      "kind": "amphibious",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/amphibious/pby-catalina",
+      "label": "PBY Catalina",
+      "kind": "amphibious",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/amphibious/progressive-aerodyne-searey",
+      "label": "Progressive Aerodyne SeaRey",
+      "kind": "amphibious",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/amphibious/republic-rc-3-seabee",
+      "label": "Republic RC-3 Seabee",
+      "kind": "amphibious",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/amphibious/seamax-m-22",
+      "label": "SeaMax M-22",
+      "kind": "amphibious",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/amphibious/shinmaywa-us-2",
+      "label": "ShinMaywa US-2",
+      "kind": "amphibious",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/amphibious/super-petrel-ls",
+      "label": "Super Petrel LS",
+      "kind": "amphibious",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/bomber/avro-vulcan",
+      "label": "Avro Vulcan",
+      "kind": "bomber",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/bomber/boeing-b-47-stratojet",
+      "label": "Boeing B-47 Stratojet",
+      "kind": "bomber",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/bomber/boeing-b-52-stratofortress",
+      "label": "Boeing B-52 Stratofortress",
+      "kind": "bomber",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/bomber/convair-b-58-hustler",
+      "label": "Convair B-58 Hustler",
+      "kind": "bomber",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/bomber/english-electric-canberra",
+      "label": "English Electric Canberra",
+      "kind": "bomber",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/bomber/northrop-grumman-b-21-raider",
+      "label": "Northrop Grumman B-21 Raider",
+      "kind": "bomber",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/bomber/rockwell-b-1b-lancer",
+      "label": "Rockwell B-1B Lancer",
+      "kind": "bomber",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/bomber/tupolev-tu-160",
+      "label": "Tupolev Tu-160",
+      "kind": "bomber",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/bomber/tupolev-tu-22m",
+      "label": "Tupolev Tu-22M",
+      "kind": "bomber",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/bomber/tupolev-tu-95",
+      "label": "Tupolev Tu-95",
+      "kind": "bomber",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/bomber/xian-h-6",
+      "label": "Xian H-6",
+      "kind": "bomber",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/carrier/lw-liberty-amphibious-aviation-ship",
+      "label": "LW Liberty amphibious aviation ship",
+      "kind": "carrier",
+      "body": "fictional-facility",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/carrier/lw-ocean-crown-fleet-carrier",
+      "label": "LW Ocean Crown fleet carrier",
+      "kind": "carrier",
+      "body": "fictional-facility",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/carrier/lw-pacific-horizon-light-carrier",
+      "label": "LW Pacific Horizon light carrier",
+      "kind": "carrier",
+      "body": "fictional-facility",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/fighter/av-8b-harrier-ii",
+      "label": "AV-8B Harrier II",
+      "kind": "fighter",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/fighter/chengdu-j-10",
+      "label": "Chengdu J-10",
+      "kind": "fighter",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/fighter/chengdu-j-20",
+      "label": "Chengdu J-20",
+      "kind": "fighter",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/fighter/dassault-mirage-2000",
+      "label": "Dassault Mirage 2000",
+      "kind": "fighter",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/fighter/dassault-mirage-f1",
+      "label": "Dassault Mirage F1",
+      "kind": "fighter",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/fighter/dassault-rafale-m",
+      "label": "Dassault Rafale M",
+      "kind": "fighter",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/fighter/f-14-tomcat",
+      "label": "F-14 Tomcat",
+      "kind": "fighter",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/fighter/f-15e-strike-eagle",
+      "label": "F-15E Strike Eagle",
+      "kind": "fighter",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/fighter/f-15ex-eagle-ii",
+      "label": "F-15EX Eagle II",
+      "kind": "fighter",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/fighter/f-16-fighting-falcon",
+      "label": "F-16 Fighting Falcon",
+      "kind": "fighter",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/fighter/f-35a-lightning-ii",
+      "label": "F-35A Lightning II",
+      "kind": "fighter",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/fighter/f-35c-lightning-ii",
+      "label": "F-35C Lightning II",
+      "kind": "fighter",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/fighter/f-4-phantom-ii",
+      "label": "F-4 Phantom II",
+      "kind": "fighter",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/fighter/f-5-tiger-ii",
+      "label": "F-5 Tiger II",
+      "kind": "fighter",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/fighter/f-a-18e-super-hornet",
+      "label": "F/A-18E Super Hornet",
+      "kind": "fighter",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/fighter/f-a-18f-super-hornet",
+      "label": "F/A-18F Super Hornet",
+      "kind": "fighter",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/fighter/hal-tejas",
+      "label": "HAL Tejas",
+      "kind": "fighter",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/fighter/jf-17-thunder",
+      "label": "JF-17 Thunder",
+      "kind": "fighter",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/fighter/kai-kf-21-boramae",
+      "label": "KAI KF-21 Boramae",
+      "kind": "fighter",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/fighter/mikoyan-mig-29",
+      "label": "Mikoyan MiG-29",
+      "kind": "fighter",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/fighter/mikoyan-mig-35",
+      "label": "Mikoyan MiG-35",
+      "kind": "fighter",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/fighter/panavia-tornado-adv",
+      "label": "Panavia Tornado ADV",
+      "kind": "fighter",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/fighter/saab-jas-39-gripen-c",
+      "label": "Saab JAS 39 Gripen C",
+      "kind": "fighter",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/fighter/saab-jas-39-gripen-e",
+      "label": "Saab JAS 39 Gripen E",
+      "kind": "fighter",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/fighter/shenyang-j-15",
+      "label": "Shenyang J-15",
+      "kind": "fighter",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/fighter/shenyang-j-16",
+      "label": "Shenyang J-16",
+      "kind": "fighter",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/fighter/sukhoi-su-27",
+      "label": "Sukhoi Su-27",
+      "kind": "fighter",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/fighter/sukhoi-su-30",
+      "label": "Sukhoi Su-30",
+      "kind": "fighter",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/fighter/sukhoi-su-33",
+      "label": "Sukhoi Su-33",
+      "kind": "fighter",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/fighter/sukhoi-su-35",
+      "label": "Sukhoi Su-35",
+      "kind": "fighter",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/fighter/sukhoi-su-57",
+      "label": "Sukhoi Su-57",
+      "kind": "fighter",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/helicopter/airbus-h175",
+      "label": "Airbus H175",
+      "kind": "helicopter",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/helicopter/airbus-tiger",
+      "label": "Airbus Tiger",
+      "kind": "helicopter",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/helicopter/bell-505-jet-ranger-x",
+      "label": "Bell 505 Jet Ranger X",
+      "kind": "helicopter",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/helicopter/bell-ah-1z-viper",
+      "label": "Bell AH-1Z Viper",
+      "kind": "helicopter",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/helicopter/bell-uh-1y-venom",
+      "label": "Bell UH-1Y Venom",
+      "kind": "helicopter",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/helicopter/kamov-ka-27",
+      "label": "Kamov Ka-27",
+      "kind": "helicopter",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/helicopter/kamov-ka-52",
+      "label": "Kamov Ka-52",
+      "kind": "helicopter",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/helicopter/leonardo-aw101",
+      "label": "Leonardo AW101",
+      "kind": "helicopter",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/helicopter/leonardo-aw139",
+      "label": "Leonardo AW139",
+      "kind": "helicopter",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/helicopter/leonardo-aw159-wildcat",
+      "label": "Leonardo AW159 Wildcat",
+      "kind": "helicopter",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/helicopter/mil-mi-24",
+      "label": "Mil Mi-24",
+      "kind": "helicopter",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/helicopter/mil-mi-28",
+      "label": "Mil Mi-28",
+      "kind": "helicopter",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/helicopter/nhindustries-nh90",
+      "label": "NHIndustries NH90",
+      "kind": "helicopter",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/helicopter/sikorsky-ch-53k-king-stallion",
+      "label": "Sikorsky CH-53K King Stallion",
+      "kind": "helicopter",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/helicopter/sikorsky-mh-60-seahawk",
+      "label": "Sikorsky MH-60 Seahawk",
+      "kind": "helicopter",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/helicopter/sikorsky-uh-60-black-hawk",
+      "label": "Sikorsky UH-60 Black Hawk",
+      "kind": "helicopter",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/military-aircraft/airbus-a330-mrtt",
+      "label": "Airbus A330 MRTT",
+      "kind": "military-aircraft",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/military-aircraft/alenia-c-27j-spartan",
+      "label": "Alenia C-27J Spartan",
+      "kind": "military-aircraft",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/military-aircraft/bell-boeing-v-22-osprey",
+      "label": "Bell Boeing V-22 Osprey",
+      "kind": "military-aircraft",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/military-aircraft/boeing-kc-46-pegasus",
+      "label": "Boeing KC-46 Pegasus",
+      "kind": "military-aircraft",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/military-aircraft/boeing-p-8-poseidon",
+      "label": "Boeing P-8 Poseidon",
+      "kind": "military-aircraft",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/military-aircraft/boeing-t-7a-red-hawk",
+      "label": "Boeing T-7A Red Hawk",
+      "kind": "military-aircraft",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/military-aircraft/e-2d-hawkeye",
+      "label": "E-2D Hawkeye",
+      "kind": "military-aircraft",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/military-aircraft/e-3-sentry",
+      "label": "E-3 Sentry",
+      "kind": "military-aircraft",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/military-aircraft/ea-18g-growler",
+      "label": "EA-18G Growler",
+      "kind": "military-aircraft",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/military-aircraft/embraer-c-390-millennium",
+      "label": "Embraer C-390 Millennium",
+      "kind": "military-aircraft",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/military-aircraft/fairchild-republic-a-10-thunderbolt-ii",
+      "label": "Fairchild Republic A-10 Thunderbolt II",
+      "kind": "military-aircraft",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/military-aircraft/kai-t-50-golden-eagle",
+      "label": "KAI T-50 Golden Eagle",
+      "kind": "military-aircraft",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/military-aircraft/leonardo-m-346-master",
+      "label": "Leonardo M-346 Master",
+      "kind": "military-aircraft",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/military-aircraft/panavia-tornado-ids",
+      "label": "Panavia Tornado IDS",
+      "kind": "military-aircraft",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/military-aircraft/sukhoi-su-25",
+      "label": "Sukhoi Su-25",
+      "kind": "military-aircraft",
+      "body": "aviation-review",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/aviation/military-aircraft/sukhoi-su-34",
+      "label": "Sukhoi Su-34",
+      "kind": "military-aircraft",
+      "body": "aviation-review",
+      "donor": 0,
       "source": "Living World",
       "status": "candidate"
     },
@@ -15086,5 +16040,13 @@
       "https://utvwholesaler.com/pages/ride-hub",
       "https://www.motor1.com/news/603222/2023-meyers-manx-electric/"
     ]
+  },
+  "aviationSources": {
+    "references": [
+      "https://www.iconaircraft.com/a5/",
+      "https://www.af.mil/About-Us/Fact-Sheets/Aircraft-Factsheets/",
+      "https://www.dassault-aviation.com/en/defense/rafale/"
+    ],
+    "note": "Manual model-name selection, including historic and developmental aircraft. No actual military capability data or native spawn permission. Carrier names are fictional facilities, not native boats. Amphibious flight/water transition requires native validation."
   }
 }

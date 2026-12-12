@@ -100,6 +100,36 @@ void LivingWorldGarageDebugModule::RenderWindow() {
             }
         }
 
+        if (ImGui::CollapsingHeader("Fictional military facilities (sandbox prototype)")) {
+            ImGui::TextWrapped("Session-only simulation. No world actors, actual aircraft or native ship control yet.");
+            for (std::size_t i = 0; i < livingworld::FictionalFacilities.size(); ++i) {
+                const auto& spec = livingworld::FictionalFacilities[i];
+                ImGui::PushID(static_cast<int>(i));
+                if (ImGui::Button(spec.name.data())) m_FacilitySandbox.Select(i);
+                ImGui::PopID();
+            }
+            const auto& spec = m_FacilitySandbox.Spec();
+            const auto crew = m_FacilitySandbox.Crew();
+            ImGui::Text("Facility: %s", spec.name.data());
+            ImGui::Text("Pilots %d | technicians %d | deck crew %d | services %d",
+                crew.pilots, crew.technicians, crew.deckCrew, crew.services);
+            ImGui::Text("Aircraft parked %d | in flight %d | points %d",
+                m_FacilitySandbox.Parked(), m_FacilitySandbox.Airborne(), m_FacilitySandbox.Score());
+            ImGui::Text("Shift: %s | arcade control: %s | activity: %d",
+                m_FacilitySandbox.Night() ? "night" : "day",
+                m_FacilitySandbox.Controlled() ? "player" : "facility",
+                static_cast<int>(m_FacilitySandbox.Activity()));
+            if (ImGui::Button("Change simulated shift")) m_FacilitySandbox.ToggleShift();
+            if (ImGui::Button("Start flight training")) m_FacilitySandbox.StartTraining();
+            ImGui::SameLine();
+            if (ImGui::Button("Simulate takeoff")) m_FacilitySandbox.Launch();
+            ImGui::SameLine();
+            if (ImGui::Button("Simulate recovery")) m_FacilitySandbox.Recover();
+            if (ImGui::Button("Start arcade carrier challenge")) m_FacilitySandbox.StartChallenge();
+            if (ImGui::Button("Award fictional challenge point")) m_FacilitySandbox.AwardChallengePoint();
+            ImGui::SameLine();
+            if (ImGui::Button("Cancel activity")) m_FacilitySandbox.Cancel();
+        }
         if (ImGui::CollapsingHeader("Extended vehicle catalogue (planning only)")) {
             ImGui::Text("%zu distinct catalogue entries; no installation implied.", livingworld::ExpandedTransportCatalog.size());
             ImGui::TextDisabled("Vehicle data by VehiclesDB (vehiclesdb.com), CC BY 4.0.");
