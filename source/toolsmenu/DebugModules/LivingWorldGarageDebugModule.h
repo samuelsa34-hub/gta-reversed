@@ -33,6 +33,10 @@ private:
     bool m_GarageReadOnly{};
     json m_UnreadableGarageState{};
     std::uint32_t m_SelectedId{};
+    CVehicle* m_SessionCar{};
+    std::uint32_t m_SessionCarId{};
+    void BindSessionCar(CVehicle* car, std::uint32_t id);
+    void ClearSessionCar();
     char m_Nickname[49]{"My car"};
     char m_Plate[13]{"LW-001"};
     char m_GarageName[33]{"Grove Street"};

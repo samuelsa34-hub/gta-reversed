@@ -31,6 +31,20 @@ LivingWorldGarageDebugModule::LivingWorldGarageDebugModule() {
 LivingWorldGarageDebugModule::~LivingWorldGarageDebugModule() {
     if (s_Fleet == &m_Fleet) s_Fleet = nullptr;
     m_Fleet.ClearAll(ReleaseFleetRef);
+    ClearSessionCar();
+}
+
+void LivingWorldGarageDebugModule::ClearSessionCar() {
+    if (m_SessionCar) ReleaseFleetRef(m_SessionCar);
+    m_SessionCar = nullptr;
+    m_SessionCarId = 0;
+}
+
+void LivingWorldGarageDebugModule::BindSessionCar(CVehicle* car, std::uint32_t id) {
+    ClearSessionCar();
+    m_SessionCar = car;
+    RegisterFleetRef(m_SessionCar);
+    if (m_SessionCar) m_SessionCarId = id;
 }
 
 void LivingWorldGarageDebugModule::Update() {
@@ -74,7 +88,8 @@ void LivingWorldGarageDebugModule::RenderWindow() {
                 );
                 if (registered) {
                     m_SelectedId = *registered;
-                    m_Status = "Metadata recorded; vehicle is NOT stored or protected in game.";
+                    BindSessionCar(vehicle, *registered);
+                    m_Status = "Metadata recorded; parking identity tracked for this session only if reference registered.";
                 } else {
                     m_Status = "Invalid name/plate/garage, duplicate plate or garage registry full.";
                 }
@@ -113,6 +128,7 @@ void LivingWorldGarageDebugModule::RenderWindow() {
         }
         if (toRemove) {
             m_Fleet.Clear(toRemove, ReleaseFleetRef);
+            if (m_SessionCarId == toRemove) ClearSessionCar();
             m_Garage.Remove(toRemove);
             if (m_SelectedId == toRemove) m_SelectedId = 0;
             m_Status = "Registration removed; no live GTA vehicle was deleted.";
@@ -145,16 +161,20 @@ void LivingWorldGarageDebugModule::RenderWindow() {
         }
         ImGui::TextDisabled("Live references reset on reload. Existing vehicle metadata is saved as before.");
         ImGui::Separator();
-        if (ImGui::Button("Mark current car parked near saved spot")) {
-            if (auto* car = FindPlayerVehicle(0, true)) {
+        if (ImGui::Button("Mark this session's linked car parked")) {
+            auto* car = FindPlayerVehicle(0, true);
+            const auto* binding = m_Fleet.Find(m_SelectedId);
+            const bool same = car && ((car == m_SessionCar && m_SelectedId == m_SessionCarId) ||
+                (binding && binding->car == car));
+            if (same) {
                 const auto p = car->GetPosition();
                 const bool stationary = car->GetMoveSpeed().SquaredMagnitude2D() <= sq(0.02f);
                 m_Status = m_Garage.MarkParked(m_SelectedId, static_cast<int>(car->GetModelIndex()),
-                    {p.x, p.y, p.z}, stationary, CTheScripts::IsPlayerOnAMission())
-                    ? "Parking position recorded. Vehicle is not physically saved or frozen."
-                    : "Select matching registered car within 35m of saved location; stop, exit mission.";
+                    {p.x, p.y, p.z}, stationary, CTheScripts::IsPlayerOnAMission(), true)
+                    ? "New parking position recorded; vehicle is not physically saved or frozen."
+                    : "Stop the linked car and exit scripted missions.";
             } else {
-                m_Status = "CJ must be in the registered car for parking metadata.";
+                m_Status = "Use the exact car registered or explicitly fleet-linked during this session.";
             }
         }
         ImGui::SameLine();
@@ -229,6 +249,7 @@ json LivingWorldGarageDebugModule::Serialize() const {
 }
 
 void LivingWorldGarageDebugModule::Deserialize(const json& state) {
+    ClearSessionCar();
     m_Fleet.ClearAll(ReleaseFleetRef);
     // Restore UI visibility independently from vehicle record validation.
     if (state.is_object()) {

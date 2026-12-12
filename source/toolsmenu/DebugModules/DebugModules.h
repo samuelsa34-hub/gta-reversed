@@ -55,4 +55,5 @@ private:
     std::vector<std::unique_ptr<DebugModule>> m_Modules{};
     ImGuiContext*                             m_ImCtx{};
     time_t                                    m_LastSerializationTimeMs{};
+    bool                                      m_SerializationBlocked{};
 };
