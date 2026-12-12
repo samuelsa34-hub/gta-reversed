@@ -6,9 +6,11 @@ add_executable(living_world_convoy_tests
     ConvoyManagerTests.cpp
     ../../source/extensions/LivingWorld/ConvoyRuntime.cpp
     ../../source/extensions/LivingWorld/ConvoyManager.cpp)
+add_executable(living_world_seat_tests PassengerSeatTests.cpp)
+target_include_directories(living_world_seat_tests PRIVATE ../../source/extensions/LivingWorld)
 target_include_directories(living_world_runtime_tests PRIVATE stubs)
 target_include_directories(living_world_convoy_tests PRIVATE stubs)
-foreach(target living_world_safety_tests living_world_runtime_tests living_world_convoy_tests)
+foreach(target living_world_safety_tests living_world_runtime_tests living_world_convoy_tests living_world_seat_tests)
     target_compile_features(${target} PRIVATE cxx_std_20)
     if(MSVC)
         target_compile_options(${target} PRIVATE /W4 /WX)
@@ -20,3 +22,4 @@ enable_testing()
 add_test(NAME living_world_safety_tests COMMAND living_world_safety_tests)
 add_test(NAME living_world_runtime_tests COMMAND living_world_runtime_tests)
 add_test(NAME living_world_convoy_tests COMMAND living_world_convoy_tests)
+add_test(NAME living_world_seat_tests COMMAND living_world_seat_tests)

@@ -1,6 +1,7 @@
 #include "StdInc.h"
 
 #include "LivingWorldDebugModule.h"
+#include "extensions/LivingWorld/ChauffeurBoarding.h"
 #include "Pools/Pools.h"
 #include "Pools/VehiclePool.h"
 #include "Radar.h"
@@ -75,6 +76,11 @@ void LivingWorldDebugModule::RenderWindow() {
             } else {
                 m_Status = "No eligible nearby NPC vehicle found.";
             }
+        }
+        if (ImGui::Button("Ask CJ to board leader as passenger")) {
+            m_Status = livingworld::RequestPlayerBoardAsPassenger(m_Convoy.GetLeader(), FindPlayerPed())
+                ? "Boarding task requested; allow CJ to enter before dispatch."
+                : "Cannot board: register a parked NPC-driven car with a free passenger seat nearby.";
         }
         ImGui::Separator();
         ImGui::InputFloat3("Destination XYZ", m_Destination);
