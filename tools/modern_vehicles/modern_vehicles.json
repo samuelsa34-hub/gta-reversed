@@ -1,0 +1,301 @@
+{
+  "schema": 1,
+  "note": "Candidate replacements only; assets not bundled. Obtain assets designed for each original slot, with permission. Check mission compatibility; this is not an addon-ID pack.",
+  "vehicles": [
+    {
+      "id": 400,
+      "name": "Mercedes-Benz G-Class",
+      "category": "SUV"
+    },
+    {
+      "id": 402,
+      "name": "Dodge Challenger SRT Hellcat",
+      "category": "Sport"
+    },
+    {
+      "id": 405,
+      "name": "BMW M5 G90",
+      "category": "Berline"
+    },
+    {
+      "id": 409,
+      "name": "Mercedes-Maybach S-Class limousine",
+      "category": "Luxe"
+    },
+    {
+      "id": 411,
+      "name": "Lamborghini Revuelto",
+      "category": "Supercar"
+    },
+    {
+      "id": 415,
+      "name": "Ferrari 296 GTB",
+      "category": "Supercar"
+    },
+    {
+      "id": 418,
+      "name": "Mercedes-Benz V-Class",
+      "category": "Van"
+    },
+    {
+      "id": 421,
+      "name": "Audi A8 L",
+      "category": "Luxe"
+    },
+    {
+      "id": 422,
+      "name": "Ford Ranger Raptor",
+      "category": "Pickup"
+    },
+    {
+      "id": 426,
+      "name": "Tesla Model S",
+      "category": "Electrique"
+    },
+    {
+      "id": 429,
+      "name": "Chevrolet Corvette C8 Z06",
+      "category": "Supercar"
+    },
+    {
+      "id": 436,
+      "name": "Toyota GR86",
+      "category": "Sport"
+    },
+    {
+      "id": 439,
+      "name": "Ford Mustang Dark Horse",
+      "category": "Sport"
+    },
+    {
+      "id": 440,
+      "name": "Ford Transit",
+      "category": "Van"
+    },
+    {
+      "id": 445,
+      "name": "Mercedes-AMG E 53",
+      "category": "Berline"
+    },
+    {
+      "id": 451,
+      "name": "Ferrari SF90 Stradale",
+      "category": "Supercar"
+    },
+    {
+      "id": 458,
+      "name": "Audi RS6 Avant",
+      "category": "Break"
+    },
+    {
+      "id": 461,
+      "name": "Ducati Monster",
+      "category": "Moto"
+    },
+    {
+      "id": 462,
+      "name": "Vespa GTS 300",
+      "category": "Moto"
+    },
+    {
+      "id": 463,
+      "name": "Harley-Davidson Low Rider S",
+      "category": "Moto"
+    },
+    {
+      "id": 468,
+      "name": "KTM 450 EXC-F",
+      "category": "Moto"
+    },
+    {
+      "id": 475,
+      "name": "Dodge Charger",
+      "category": "Sport"
+    },
+    {
+      "id": 477,
+      "name": "Mazda MX-5 ND",
+      "category": "Sport"
+    },
+    {
+      "id": 480,
+      "name": "Porsche 911 GT3 RS",
+      "category": "Sport"
+    },
+    {
+      "id": 482,
+      "name": "Volkswagen Transporter",
+      "category": "Van"
+    },
+    {
+      "id": 489,
+      "name": "Land Rover Defender 110",
+      "category": "SUV"
+    },
+    {
+      "id": 495,
+      "name": "Ford Bronco Raptor",
+      "category": "SUV"
+    },
+    {
+      "id": 496,
+      "name": "Volkswagen Golf R",
+      "category": "Compacte"
+    },
+    {
+      "id": 500,
+      "name": "Jeep Wrangler Rubicon",
+      "category": "SUV"
+    },
+    {
+      "id": 506,
+      "name": "McLaren 750S",
+      "category": "Supercar"
+    },
+    {
+      "id": 507,
+      "name": "BMW i7",
+      "category": "Electrique"
+    },
+    {
+      "id": 516,
+      "name": "Hyundai Ioniq 6",
+      "category": "Electrique"
+    },
+    {
+      "id": 521,
+      "name": "Yamaha MT-09",
+      "category": "Moto"
+    },
+    {
+      "id": 522,
+      "name": "BMW M 1000 RR",
+      "category": "Moto"
+    },
+    {
+      "id": 529,
+      "name": "Toyota Camry",
+      "category": "Berline"
+    },
+    {
+      "id": 533,
+      "name": "Mercedes-AMG SL 63",
+      "category": "Sport"
+    },
+    {
+      "id": 540,
+      "name": "BMW M3 G80",
+      "category": "Berline"
+    },
+    {
+      "id": 541,
+      "name": "Ford GT",
+      "category": "Supercar"
+    },
+    {
+      "id": 546,
+      "name": "Honda Civic Type R",
+      "category": "Compacte"
+    },
+    {
+      "id": 547,
+      "name": "Audi RS3",
+      "category": "Berline"
+    },
+    {
+      "id": 550,
+      "name": "Hyundai Elantra N",
+      "category": "Berline"
+    },
+    {
+      "id": 551,
+      "name": "Tesla Model 3",
+      "category": "Electrique"
+    },
+    {
+      "id": 554,
+      "name": "RAM 1500 RHO",
+      "category": "Pickup"
+    },
+    {
+      "id": 555,
+      "name": "Porsche 718 Boxster",
+      "category": "Sport"
+    },
+    {
+      "id": 558,
+      "name": "BMW M2 G87",
+      "category": "Sport"
+    },
+    {
+      "id": 559,
+      "name": "Toyota GR Supra",
+      "category": "Sport"
+    },
+    {
+      "id": 560,
+      "name": "Subaru WRX",
+      "category": "Sport"
+    },
+    {
+      "id": 561,
+      "name": "BMW M3 Touring",
+      "category": "Break"
+    },
+    {
+      "id": 562,
+      "name": "Nissan GT-R R35",
+      "category": "Sport"
+    },
+    {
+      "id": 565,
+      "name": "MINI John Cooper Works",
+      "category": "Compacte"
+    },
+    {
+      "id": 579,
+      "name": "Range Rover SV",
+      "category": "SUV"
+    },
+    {
+      "id": 580,
+      "name": "Rolls-Royce Phantom",
+      "category": "Luxe"
+    },
+    {
+      "id": 581,
+      "name": "Kawasaki Z900",
+      "category": "Moto"
+    },
+    {
+      "id": 585,
+      "name": "Lexus LS",
+      "category": "Luxe"
+    },
+    {
+      "id": 586,
+      "name": "Indian Scout",
+      "category": "Moto"
+    },
+    {
+      "id": 587,
+      "name": "Nissan Z",
+      "category": "Sport"
+    },
+    {
+      "id": 589,
+      "name": "Audi S3 Sportback",
+      "category": "Compacte"
+    },
+    {
+      "id": 602,
+      "name": "Aston Martin Vantage",
+      "category": "Sport"
+    },
+    {
+      "id": 603,
+      "name": "Chevrolet Camaro ZL1",
+      "category": "Sport"
+    }
+  ]
+}
