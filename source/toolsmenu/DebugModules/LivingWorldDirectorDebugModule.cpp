@@ -417,9 +417,9 @@ void LivingWorldDirectorDebugModule::Update() {
 
     // Only the fictional estate balance changes; no GTA cash/stat writes.
     if (!scriptedMission) {
-        const auto cycle = m_World.Economy().SettleCycle(now);
+        const auto cycle = m_World.Economy().SettleCycle(now, OperatingCosts());
         if (cycle == EstateCycleResult::Settled) {
-            m_Status = "Simulated business cycle: income and upkeep posted.";
+            m_Status = "Simulated estate cycle: income, upkeep, payroll and household expenses posted.";
         } else if (cycle == EstateCycleResult::Insolvent &&
                    m_LastCycleResult != EstateCycleResult::Insolvent) {
             m_Status = "Business settlement blocked: insufficient virtual funds.";
@@ -427,6 +427,8 @@ void LivingWorldDirectorDebugModule::Update() {
                    m_LastCycleResult != EstateCycleResult::BalanceFull) {
             m_Status = "Business settlement blocked: virtual account cap.";
         }
+        if (cycle == EstateCycleResult::InvalidCosts && m_LastCycleResult != cycle)
+            m_Status = "Invalid estate operating costs; settlement refused.";
         m_LastCycleResult = cycle;
     }
 
@@ -1013,6 +1015,12 @@ void LivingWorldDirectorDebugModule::RenderStaff() {
                 ToStaffPoint(ReadHeadquartersPosition(player)), ToStaffPoint(m_Headquarters.Center()))
             ? "Staff post and shift recorded." : "Select Friend contact, valid shift and position inside HQ.";
     }
+    ImGui::InputInt("Salary per accounting cycle", &m_StaffSalary);
+    if (ImGui::Button("Set selected employee salary")) {
+        m_Status = eligible && m_StaffSalary >= 0 &&
+            m_Staff.SetSalary(id, static_cast<std::uint64_t>(m_StaffSalary))
+            ? "Salary set for future statements." : "Select assigned staff; salary must be 0-10000.";
+    }
     if (ImGui::Button("Mark second guard patrol point at CJ")) {
         m_Status = eligible && safe && m_Headquarters.HasCenter() &&
             m_Staff.SetPatrol(id, ToStaffPoint(ReadHeadquartersPosition(player)),
@@ -1052,6 +1060,7 @@ void LivingWorldDirectorDebugModule::RenderStaff() {
             StaffStatusName(status), e.post.x, e.post.y, e.post.z, e.post.area);
         const auto minute = hour * 60u + static_cast<unsigned>(CClock::GetGameClockMinutes());
         const auto phase = StaffShiftPhase(minute, e.start, e.end, e.contactId);
+        ImGui::TextDisabled("Salary per cycle: $%llu", static_cast<unsigned long long>(e.salary));
         ImGui::TextDisabled("Planned phase: %s", phase == StaffRoutineAction::Break ? "Break" :
             phase == StaffRoutineAction::OffDuty ? "Off duty" : "Work");
         if (e.patrol.area >= 0)
@@ -1059,18 +1068,44 @@ void LivingWorldDirectorDebugModule::RenderStaff() {
                 StaffPatrolSecond(minute, e.contactId) ? "Second point" : "Main post");
     }
     ImGui::Text("Staff assignments: %u | Scheduled on duty: %u | Observed at post: %u", total, onDuty, present);
-    ImGui::TextWrapped("Shift times use the GTA clock. Routines request walking and ambient standing only; no combat, cooking, cleaning, payroll or persistence.");
+    ImGui::TextWrapped("Shift times use the GTA clock. Routines request walking and ambient standing only; no combat, cooking, cleaning or persistence. Salary accounting is virtual, independent of actual attendance.");
+}
+
+EstateOperatingCosts LivingWorldDirectorDebugModule::OperatingCosts() const noexcept {
+    return {m_Staff.Payroll(), static_cast<std::uint64_t>(m_HouseholdCost)};
 }
 
 void LivingWorldDirectorDebugModule::RenderEconomy() {
     ImGui::Text("Virtual estate funds: $%llu",
         static_cast<unsigned long long>(m_World.Economy().Balance()));
-    ImGui::Text("Daily expenses: $%llu",
-        static_cast<unsigned long long>(m_World.Economy().DailyUpkeep()));
+    auto& economy = m_World.Economy();
+    const auto forecast = economy.Forecast(OperatingCosts());
+    ImGui::Text("Asset upkeep / cycle: $%llu", static_cast<unsigned long long>(forecast.upkeep));
+    ImGui::Text("Staff payroll / cycle: $%llu", static_cast<unsigned long long>(forecast.payroll));
+    ImGui::Text("Household / cycle: $%llu", static_cast<unsigned long long>(forecast.household));
+    ImGui::Text("Total forecast expenses: $%llu", static_cast<unsigned long long>(forecast.Expenses()));
+    ImGui::Text("Forecast net: $%lld", static_cast<long long>(forecast.Net()));
+    ImGui::InputInt("Household cost per cycle", &m_HouseholdDraft);
+    if (ImGui::Button("Apply household budget")) {
+        if (m_HouseholdDraft >= 0 && static_cast<std::uint64_t>(m_HouseholdDraft) <= EstateOperatingCosts::MaxHousehold) {
+            m_HouseholdCost = m_HouseholdDraft;
+            m_Status = "Household budget updated for future statements.";
+        } else m_Status = "Household cost must be between 0 and 100000.";
+    }
+    if (const auto& pending = economy.PendingStatement(); pending) {
+        ImGui::TextWrapped("Pending statement frozen: revenue $%llu, upkeep $%llu, payroll $%llu, household $%llu, net $%lld.",
+            static_cast<unsigned long long>(pending->gross), static_cast<unsigned long long>(pending->upkeep),
+            static_cast<unsigned long long>(pending->payroll), static_cast<unsigned long long>(pending->household),
+            static_cast<long long>(pending->Net()));
+    }
     ImGui::Text("Business gross / 20-minute cycle: $%llu",
         static_cast<unsigned long long>(m_World.Economy().BusinessGrossRevenue()));
     ImGui::Text("Completed business cycles: %u", m_World.Economy().SettledCycles());
-    ImGui::TextDisabled("Business accounting begins after the first business purchase.");
+    ImGui::TextDisabled("Accounting starts on first business purchase or explicit activation.");
+    if (!economy.AccountingStarted() && ImGui::Button("Start household accounting")) {
+        m_Status = economy.StartAccounting(static_cast<std::uint32_t>(CTimer::GetTimeInMS()), OperatingCosts())
+            ? "Estate accounting started." : "Add a business or positive operating expense first.";
+    }
     if (ImGui::Button("Seed virtual funds ($10,000)")) {
         m_Status = m_World.Economy().Credit(10'000)
             ? "Simulated funds added; CJ money unchanged." : "Simulated balance limit reached.";
@@ -1089,14 +1124,25 @@ void LivingWorldDirectorDebugModule::RenderEconomy() {
                 static_cast<std::uint64_t>(m_AssetUpkeep));
             if (id && m_AssetKind == static_cast<int>(EstateAssetKind::Business)) {
                 m_World.Economy().StartAccounting(
-                    static_cast<std::uint32_t>(CTimer::GetTimeInMS())
+                    static_cast<std::uint32_t>(CTimer::GetTimeInMS()), OperatingCosts()
                 );
             }
             m_Status = id ? "Virtual asset added; no GTA building or car created."
                           : "Insufficient balance or input invalid.";
         }
     }
-    ImGui::TextDisabled("Revenue minus upkeep posted automatically each 20-minute play cycle.");
+    ImGui::TextDisabled("One atomic statement each 20-minute play cycle; no catch-up days.");
+    ImGui::TextDisabled("All assigned staff are paid, whether linked or on duty. Lieutenants are excluded.");
+    if (ImGui::CollapsingHeader("Last 12 settled statements")) {
+        for (std::size_t offset = 0; offset < economy.Journal().size() && offset < economy.SettledCycles(); ++offset) {
+            const auto index = (economy.SettledCycles() - 1u - offset) % economy.Journal().size();
+            const auto& entry = economy.Journal()[index];
+            ImGui::Text("#%u Revenue $%llu | Expenses $%llu | Net $%lld | Close $%llu",
+                entry.cycle, static_cast<unsigned long long>(entry.statement.gross),
+                static_cast<unsigned long long>(entry.statement.Expenses()),
+                static_cast<long long>(entry.statement.Net()), static_cast<unsigned long long>(entry.closingBalance));
+        }
+    }
     ImGui::TextDisabled("No manual daily charge and no real GTA property purchase.");
     for (const auto& asset : m_World.Economy().Assets()) {
         ImGui::TextDisabled("#%u %s: $%llu", asset.id, asset.label.c_str(),
@@ -1116,6 +1162,11 @@ void LivingWorldDirectorDebugModule::Deserialize(const json& state) {
     m_StaffRole = 0;
     m_StaffStart = 8;
     m_StaffEnd = 16;
+    m_StaffSalary = 200;
+    m_HouseholdCost = 0;
+    m_HouseholdDraft = 0;
+    m_World.Economy() = {};
+    m_LastCycleResult = EstateCycleResult::NotStarted;
     m_Headquarters = {};
     m_HeadquartersDuty = 0;
     m_HqRoutine.Disable();
