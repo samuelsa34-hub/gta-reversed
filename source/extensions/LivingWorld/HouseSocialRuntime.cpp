@@ -6,6 +6,7 @@
 #include "TaskSimpleChat.h"
 #include "TaskSimpleLookAbout.h"
 #include "TaskSimpleStandStill.h"
+#include <cmath>
 
 namespace livingworld {
 namespace {
@@ -49,6 +50,26 @@ bool RequestGangHouseActivity(CPed* follower, CPlayerPed* player, const HouseSpo
     // Real game-side behavior: follower walks to the marked reachable point
     // and performs a short ambient animation. No collision/props are spawned.
     follower->GetTaskManager().SetTask(new CTaskComplexSequence{
+        new CTaskComplexGoToPointAndStandStill{PEDMOVE_WALK, target, 1.25f, 2.f, false, false},
+        action
+    }, TASK_PRIMARY_PRIMARY);
+    return true;
+}
+
+bool RequestHomeGuestActivity(CPed* guest, const HouseSpot& spot, int homeArea) {
+    if (!guest || !guest->IsAlive() || guest->bInVehicle || CTheScripts::IsPlayerOnAMission()
+        || static_cast<int>(guest->GetAreaCode()) != homeArea) {
+        return false;
+    }
+    const CVector target{spot.point[0], spot.point[1], spot.point[2]};
+    if (!CanRequestHouseAction(false, true, true,
+        (target - guest->GetPosition()).SquaredMagnitude2D(), 45.f)
+        || std::fabs(target.z - guest->GetPosition().z) > 12.f) {
+        return false;
+    }
+    auto* const action = MakeIdleAction(spot.type);
+    if (!action) return false;
+    guest->GetTaskManager().SetTask(new CTaskComplexSequence{
         new CTaskComplexGoToPointAndStandStill{PEDMOVE_WALK, target, 1.25f, 2.f, false, false},
         action
     }, TASK_PRIMARY_PRIMARY);

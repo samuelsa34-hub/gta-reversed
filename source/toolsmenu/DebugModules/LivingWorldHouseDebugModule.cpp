@@ -1,11 +1,17 @@
 #include "StdInc.h"
 #include "LivingWorldHouseDebugModule.h"
 #include "extensions/LivingWorld/HouseSocialRuntime.h"
+#include "extensions/LivingWorld/HomeGuestPolicy.h"
+#include "Pools/Pools.h"
+#include "Pools/ObjectPool.h"
+#include "Object.h"
+#include "Entity.h"
 #include "PlayerPed.h"
 
 #include <imgui.h>
 #include <array>
 #include <cstdint>
+#include <cmath>
 #include <utility>
 #include <vector>
 
@@ -20,6 +26,43 @@ bool NearHouse(const CPlayerPed* player, const HouseActivityPolicy& house) {
     const float dy = p.y - centre[1];
     return std::fabs(p.z - centre[2]) <= 12.f && dx * dx + dy * dy <= sq(50.f);
 }
+}
+
+namespace {
+CObject* FindNearestObject(CPlayerPed* player, const HouseSpot& station) {
+    auto* pool = GetObjectPool();
+    if (!pool || !player || player->bInVehicle) return nullptr;
+    CObject* best{};
+    float bestDistance = 9.f;
+    const auto playerPos = player->GetPosition();
+    for (auto& obj : pool->GetAllValid()) {
+        if (obj.objectFlags.bDoNotRender || obj.GetAreaCode() != player->GetAreaCode()) continue;
+        const auto p = obj.GetPosition();
+        const float dx = p.x - playerPos.x;
+        const float dy = p.y - playerPos.y;
+        const float sx = p.x - station.point[0];
+        const float sy = p.y - station.point[1];
+        const float distSq = dx * dx + dy * dy;
+        if (distSq < bestDistance && sx * sx + sy * sy <= 9.f
+            && std::fabs(p.z - playerPos.z) <= 2.f
+            && std::fabs(p.z - station.point[2]) <= 2.f) {
+            bestDistance = distSq;
+            best = &obj;
+        }
+    }
+    return best;
+}
+}
+
+LivingWorldHouseDebugModule::~LivingWorldHouseDebugModule() {
+    ClearBoundObject();
+    m_Guests.Release(nullptr, m_House, false);
+}
+
+void LivingWorldHouseDebugModule::ClearBoundObject() {
+    CEntity::SafeCleanUpRef(m_BoundObject);
+    m_BoundObject = nullptr;
+    m_BoundSpot = 0;
 }
 
 std::size_t LivingWorldHouseDebugModule::AssignFollowers() {
@@ -38,9 +81,24 @@ std::size_t LivingWorldHouseDebugModule::AssignFollowers() {
 }
 
 void LivingWorldHouseDebugModule::Update() {
-    if (!m_PartyEnabled || m_ReadOnly) return;
+    if (m_ReadOnly) {
+        if (m_Guests.Active()) m_Guests.Release(nullptr, m_House, false);
+        return;
+    }
     const auto now = static_cast<std::uint32_t>(CTimer::GetTimeInMS());
-    if (!m_HasDispatched || static_cast<std::uint32_t>(now - m_LastDispatchMs) >= 30'000u) {
+    const bool previouslyActive = m_Guests.Active();
+    m_Guests.Update(FindPlayerPed(), m_House, now);
+    if (previouslyActive && !m_Guests.Active()) {
+        m_Status = "House guest session ended; NPC ownership restored.";
+    }
+    if (m_Guests.Active() &&
+        (!m_HasGuestDispatch || static_cast<std::uint32_t>(now - m_LastGuestDispatchMs) >= 30'000u)) {
+        m_LastGuestDispatchMs = now;
+        m_HasGuestDispatch = true;
+        m_CommandsSent += m_Guests.Dispatch(m_House);
+    }
+    if (m_PartyEnabled &&
+        (!m_HasDispatched || static_cast<std::uint32_t>(now - m_LastDispatchMs) >= 30'000u)) {
         m_LastDispatchMs = now;
         m_HasDispatched = true;
         AssignFollowers();
@@ -65,8 +123,11 @@ void LivingWorldHouseDebugModule::RenderWindow() {
         }
         ImGui::BeginDisabled(m_ReadOnly);
         if (ImGui::Button("Set CJ position as house centre")) {
-            if (auto* player = FindPlayerPed(); player && !player->bInVehicle && !CTheScripts::IsPlayerOnAMission()) {
+            if (m_Guests.Active()) {
+                m_Status = "Release temporary house guests before changing the home.";
+            } else if (auto* player = FindPlayerPed(); player && !player->bInVehicle && !CTheScripts::IsPlayerOnAMission()) {
                 const auto p = player->GetPosition();
+                ClearBoundObject();
                 m_House.SetHome({p.x, p.y, p.z});
                 m_SelectedSpot = 0;
                 m_PartyEnabled = false;
@@ -105,6 +166,21 @@ void LivingWorldHouseDebugModule::RenderWindow() {
             ImGui::PopID();
         }
         ImGui::Separator();
+        ImGui::Text("Temporary house guests: %zu / %zu", m_Guests.Count(), livingworld::HouseGuestManager::MaxGuests);
+        if (ImGui::Button("Let gang members stay here (3 min)")) {
+            const auto sent = m_Guests.Start(FindPlayerPed(), m_House,
+                static_cast<std::uint32_t>(CTimer::GetTimeInMS()));
+            m_PartyEnabled = false;
+            m_HasGuestDispatch = false;
+            m_Status = sent
+                ? "Up to three ordinary recruited NPCs detached temporarily; they may stay when CJ leaves."
+                : "Recruit ordinary nearby NPCs first; on foot, off mission, with activity spots marked.";
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Release guests / rejoin if nearby")) {
+            m_Guests.Release(FindPlayerPed(), m_House, true);
+            m_Status = "Temporary NPC ownership restored. Nearby guests may rejoin CJ.";
+        }
         if (ImGui::Button("Give gang separate house activities now")) {
             const auto sent = AssignFollowers();
             m_Status = sent ? "Native gang activity tasks requested; group AI may override them."
@@ -115,6 +191,55 @@ void LivingWorldHouseDebugModule::RenderWindow() {
             m_HasDispatched = false;
             m_Status = m_PartyEnabled ? "Local NPC activities run while CJ is nearby. No remote simulation."
                 : "Automatic house activity requests stopped.";
+        }
+        ImGui::Separator();
+        if (ImGui::Button("Bind nearby physical GTA object to selected station")) {
+            const auto* spot = m_House.Find(m_SelectedSpot);
+            auto* player = FindPlayerPed();
+            if (spot && player && !CTheScripts::IsPlayerOnAMission()) {
+                auto* obj = FindNearestObject(player, *spot);
+                if (obj) {
+                    ClearBoundObject();
+                    m_BoundObject = obj;
+                    CEntity::SafeRegisterRef(m_BoundObject);
+                    m_BoundSpot = spot->id;
+                    m_Status = "Bound a real loaded CObject for contextual action in this session.";
+                } else {
+                    m_Status = "No loaded dynamic CObject near CJ and selected station (static furniture may be buildings).";
+                }
+            } else {
+                m_Status = "Select a station and leave scripted missions first.";
+            }
+        }
+        ImGui::Text("Physical object: %s", m_BoundObject ? "bound to station" : "none");
+        if (m_BoundObject) {
+            ImGui::TextDisabled("Current GTA object model: %u", m_BoundObject->GetModelIndex());
+        }
+        if (ImGui::Button("CJ: interact with bound physical object")) {
+            auto* player = FindPlayerPed();
+            const auto* spot = m_House.Find(m_SelectedSpot);
+            bool authorized = false;
+            if (player && spot && m_BoundObject) {
+                const auto cp = player->GetPosition();
+                const auto op = m_BoundObject->GetPosition();
+                const float dx = cp.x - op.x;
+                const float dy = cp.y - op.y;
+                const float sx = op.x - spot->point[0];
+                const float sy = op.y - spot->point[1];
+                authorized = livingworld::CanUsePhysicalHouseObject({
+                    .playerOnFoot = !player->bInVehicle && player->IsAlive(),
+                    .missionActive = CTheScripts::IsPlayerOnAMission(),
+                    .sameArea = m_BoundObject->GetAreaCode() == player->GetAreaCode(),
+                    .boundObjectPresent = true,
+                    .matchingStation = m_BoundSpot == spot->id,
+                    .playerDistanceSquared = dx * dx + dy * dy,
+                    .stationDistanceSquared = sx * sx + sy * sy,
+                    .heightDifference = cp.z - op.z
+                });
+            }
+            m_Status = authorized && RequestPlayerHouseActivity(player, *spot)
+                ? "Ambient task requested beside the real object (no functional TV/gameplay yet)."
+                : "Move near the bound object and station; check area, mission, and object presence.";
         }
         if (ImGui::Button("CJ: use selected nearby station")) {
             const auto* spot = m_House.Find(m_SelectedSpot);
@@ -143,6 +268,9 @@ json LivingWorldHouseDebugModule::Serialize() const {
 }
 
 void LivingWorldHouseDebugModule::Deserialize(const json& state) {
+    // Never resurrect live NPC sessions or object refs from settings JSON.
+    m_Guests.Release(nullptr, m_House, false);
+    ClearBoundObject();
     if (state.is_object()) {
         if (auto it = state.find("open"); it != state.end() && it->is_boolean()) {
             m_IsOpen = it->get<bool>();
