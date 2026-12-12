@@ -127,3 +127,13 @@ add_test(NAME living_world_convoy_security_tests COMMAND living_world_convoy_sec
 add_test(NAME living_world_house_task_gate_tests COMMAND living_world_house_task_gate_tests)
 
 add_test(NAME living_world_vehicle_interaction_tests COMMAND living_world_vehicle_interaction_tests)
+
+add_executable(living_world_city_life_tests CityLifeTests.cpp)
+target_include_directories(living_world_city_life_tests PRIVATE ../../source/extensions/LivingWorld)
+target_compile_features(living_world_city_life_tests PRIVATE cxx_std_20)
+if(MSVC)
+    target_compile_options(living_world_city_life_tests PRIVATE /W4 /WX)
+else()
+    target_compile_options(living_world_city_life_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
+endif()
+add_test(NAME living_world_city_life_tests COMMAND living_world_city_life_tests)
