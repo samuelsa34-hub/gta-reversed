@@ -5,7 +5,7 @@
 #include <algorithm>
 
 namespace livingworld {
-enum class EstatePropKind : unsigned { Door, Gate, Crate, Chair, Table, TV, Lamp, Count };
+enum class EstatePropKind : unsigned { Door, Gate, Crate, Chair, Table, TV, Lamp, Sofa, Bed, Fridge, Stove, Sink, Shower, Toilet, Computer, Count };
 struct EstatePropSpec { int model; const char* name; float maxRadius; };
 constexpr EstatePropSpec PropSpec(EstatePropKind kind) noexcept {
     switch(kind){
@@ -16,6 +16,14 @@ constexpr EstatePropSpec PropSpec(EstatePropKind kind) noexcept {
     case EstatePropKind::Table:return {1432,"Table",2.f};
     case EstatePropKind::TV:return {1429,"Television",1.5f};
     case EstatePropKind::Lamp:return {2238,"Decorative lamp",1.f};
+    case EstatePropKind::Sofa:return {1753,"Sofa",3.f};
+    case EstatePropKind::Bed:return {1798,"Bed",3.f};
+    case EstatePropKind::Fridge:return {2131,"Fridge",2.5f};
+    case EstatePropKind::Stove:return {2170,"Stove",2.5f};
+    case EstatePropKind::Sink:return {2150,"Sink",1.5f};
+    case EstatePropKind::Shower:return {2517,"Shower",2.5f};
+    case EstatePropKind::Toilet:return {2514,"Toilet",1.5f};
+    case EstatePropKind::Computer:return {2190,"Computer",1.5f};
     default:return {0,"Unknown",0.f};
     }
 }
