@@ -31,6 +31,8 @@ private:
     void RenderEconomy();
     void RenderHeadquarters();
     void RenderMeeting();
+    void RenderTransportOrders();
+    void UpdateTransportOrder(CPlayerPed* player, std::uint32_t now);
     void UpdateMeeting(CPlayerPed* player, std::uint32_t now);
     bool MeetingContextSafe(CPlayerPed* player) const;
     void UpdateHeadquartersRoutine(CPlayerPed* player, std::uint32_t now, bool playerAlive, bool scriptedMission);
@@ -49,6 +51,7 @@ private:
     livingworld::LieutenantRoster<CPed> m_Lieutenants{};
     livingworld::HeadquartersPolicy m_Headquarters{};
     int m_HeadquartersDuty{};
+    int m_HqTransportSpeed{35};
     livingworld::HqRoutineClock m_HqRoutine{};
     struct MeetingSeat {
         std::uint32_t contactId{};
