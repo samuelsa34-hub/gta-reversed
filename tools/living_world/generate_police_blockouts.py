@@ -17,6 +17,28 @@ class Mesh:
             self.lines.append("f "+" ".join(str(self.n+i) for i in face))
         self.n+=8
 
+ROOMS = ("reception","office","breakroom","meeting","locker","washroom","records","clinic","workshop","dispatch")
+FURNITURE = {
+    "reception": [("counter",.5,.7,1.8,.65,1.1),("bench",.5,2.1,1.6,.55,.48)],
+    "office": [("desk",.5,.7,1.4,.7,.75),("chair",.8,1.6,.5,.5,.48),("cabinet",.5,2.6,.8,.45,1.8)],
+    "breakroom": [("table",.5,.7,1.4,.8,.75),("sofa",.5,2.2,1.8,.7,.8),("fridge",2.5,.5,.65,.65,1.8)],
+    "meeting": [("table",.6,1,2.2,1,.75),("chair",.7,2.2,.5,.5,.48),("chair",2,2.2,.5,.5,.48)],
+    "locker": [("cabinet",.5,.5,1.8,.5,1.9),("bench",.5,2,1.5,.5,.48)],
+    "washroom": [("sink",.5,.5,.7,.55,.85),("toilet",.5,2,.5,.7,.45)],
+    "records": [("cabinet",.5,.5,2,.5,1.9),("cabinet",.5,2,2,.5,1.9)],
+    "clinic": [("bed",.5,.5,1,2,.65),("cabinet",2,.5,.7,.5,1.5)],
+    "workshop": [("workbench",.5,.5,2,.7,.9),("cabinet",.5,2,.8,.5,1.8)],
+    "dispatch": [("desk",.5,.5,2,.7,.75),("screen",.7,.6,.7,.15,.45),("chair",.8,1.5,.5,.5,.48)],
+}
+def furnish(m, room, role, x,y,z):
+    room["role"]=role
+    room["objects"]=[]
+    for i,(name,dx,dy,w,d,h) in enumerate(FURNITURE[role]):
+        oid=room["id"]+"_obj"+str(i)
+        lift=.75 if name=="screen" else 0
+        m.box(oid+"_"+name,x+dx,y+dy,z+lift,w,d,h)
+        room["objects"].append(dict(id=oid,kind=name,position=[x+dx,y+dy,z+lift],size=[w,d,h],status="proxy"))
+    
 def build(site,kind):
     m=Mesh(); rooms=[]; width=4.5+(site%5)*.4; depth=5+(site%3)*.5
     cols=3 if kind=="Local" else 4 if kind in ("Air","Marine") else 5
@@ -37,7 +59,9 @@ def build(site,kind):
                 m.box(tag+"_front_a",x,inner,z+.2,half,.12,3.2)
                 m.box(tag+"_front_b",x+half+gap,inner,z+.2,half,.12,3.2)
                 m.box(tag+"_lintel",x+half,inner,z+2.4,gap,.12,1)
-                m.box(tag+"_desk",x+.5,y+1,z+.2,1.4,.7,.75)
+                role=ROOMS[(floor*3+side*cols+col+site-1)%len(ROOMS)]
+                if floor==0 and side==0 and col==0: role="reception"
+                furnish(m,rooms[-1],role,x,y,z+.2)
             m.box(f"end_{floor}_{side}",length-.12,y,z+.2,.12,depth,3.2)
     return m,rooms
 
