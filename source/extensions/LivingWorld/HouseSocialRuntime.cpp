@@ -1,5 +1,10 @@
 #include "StdInc.h"
 #include "HouseSocialRuntime.h"
+#include "HouseTaskGate.h"
+#include "ChauffeurService.h"
+#include "HqConvoyOrder.h"
+#include "toolsmenu/DebugModules/LivingWorldDirectorDebugModule.h"
+#include "TaskManager.h"
 #include "PlayerPed.h"
 #include "TaskComplexGoToPointAndStandStill.h"
 #include "TaskComplexSequence.h"
@@ -53,17 +58,40 @@ bool SameWorldArea(const CPed* ped, const CPed* player) {
     return ped->GetAreaCode() == player->GetAreaCode();
 }
 
+bool IntegratedHouseTaskAllowed(CPed* actor, CPlayerPed* player, bool follower) {
+    if (!actor || !player) return false;
+    auto& tasks = actor->GetTaskManager();
+    const auto& bridge = SharedChauffeurService();
+    const auto& order = SharedHqConvoyOrder();
+    return CanRequestIntegratedHouseTask({
+        .safePlayer = player->IsAlive() && !player->bInVehicle &&
+            player->GetWantedLevel() == 0 && !CTheScripts::IsPlayerOnAMission(),
+        .directorReady = !follower || LivingWorldDirectorDebugModule::HouseContextReady(),
+        .transportBusy = follower && (bridge.convoyRegistered || bridge.service.Active() ||
+            order.Pending() || order.Dispatched()),
+        .reservedActor = follower && LivingWorldDirectorDebugModule::IsHouseActorReserved(actor),
+        .taskSlotsFree = !tasks.GetTaskPrimary(TASK_PRIMARY_PHYSICAL_RESPONSE) &&
+            !tasks.GetTaskPrimary(TASK_PRIMARY_EVENT_RESPONSE_TEMP) &&
+            !tasks.GetTaskPrimary(TASK_PRIMARY_EVENT_RESPONSE_NONTEMP) &&
+            !tasks.GetTaskPrimary(TASK_PRIMARY_PRIMARY) &&
+            !tasks.GetTaskSecondary(TASK_SECONDARY_ATTACK) &&
+            !tasks.GetTaskSecondary(TASK_SECONDARY_DUCK)
+    });
+}
+
 } // namespace
 
 bool RequestGangHouseActivity(CPed* follower, CPlayerPed* player, const HouseSpot& spot) {
     if (!follower || !player || follower == player || CTheScripts::IsPlayerOnAMission()
         || !follower->IsAlive() || follower->bInVehicle || !SameWorldArea(follower, player)
-        || !player->GetPlayerGroup().GetMembership().IsFollower(follower)) {
+        || !player->GetPlayerGroup().GetMembership().IsFollower(follower)
+        || !IntegratedHouseTaskAllowed(follower, player, true)) {
         return false;
     }
     const CVector target{spot.point[0], spot.point[1], spot.point[2]};
     if (!CanRequestHouseAction(false, true, true,
-        (target - follower->GetPosition()).SquaredMagnitude2D(), 45.f)) {
+        (target - follower->GetPosition()).SquaredMagnitude2D(), 45.f) ||
+        std::fabs(target.z - follower->GetPosition().z) > 2.5f) {
         return false;
     }
     auto* const action = MakeIdleAction(spot.type);
@@ -80,7 +108,8 @@ bool RequestGangHouseActivity(CPed* follower, CPlayerPed* player, const HouseSpo
 
 bool RequestHomeGuestActivity(CPed* guest, const HouseSpot& spot, int homeArea) {
     if (!guest || !guest->IsAlive() || guest->bInVehicle || CTheScripts::IsPlayerOnAMission()
-        || static_cast<int>(guest->GetAreaCode()) != homeArea) {
+        || static_cast<int>(guest->GetAreaCode()) != homeArea
+        || !IntegratedHouseTaskAllowed(guest, FindPlayerPed(), false)) {
         return false;
     }
     const CVector target{spot.point[0], spot.point[1], spot.point[2]};
@@ -100,10 +129,15 @@ bool RequestHomeGuestActivity(CPed* guest, const HouseSpot& spot, int homeArea) 
 
 bool RequestPlayerHouseActivity(CPlayerPed* player, const HouseSpot& spot) {
     if (!player || !player->IsAlive() || player->bInVehicle
-        || CTheScripts::IsPlayerOnAMission()) return false;
+        || CTheScripts::IsPlayerOnAMission() ||
+        !IntegratedHouseTaskAllowed(player, player, false) ||
+        !LivingWorldDirectorDebugModule::HouseContextReady() ||
+        SharedChauffeurService().service.Active() || SharedHqConvoyOrder().Pending() ||
+        SharedHqConvoyOrder().Dispatched()) return false;
     const CVector target{spot.point[0], spot.point[1], spot.point[2]};
     if (!CanRequestHouseAction(false, true, true,
-        (target - player->GetPosition()).SquaredMagnitude2D(), 3.f)) {
+        (target - player->GetPosition()).SquaredMagnitude2D(), 3.f) ||
+        std::fabs(target.z - player->GetPosition().z) > 1.5f) {
         return false;
     }
     auto* action = MakeIdleAction(spot.type);

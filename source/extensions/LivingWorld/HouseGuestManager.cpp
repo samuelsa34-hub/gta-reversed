@@ -176,7 +176,8 @@ std::size_t HouseGuestManager::Dispatch(const HouseActivityPolicy& home) {
         const auto& spot = home.Spots()[ChooseEstateStationIndex(home.Spots(), m_FormerFollower[i], i)];
         if (m_FormerFollower[i]) {
             if (player && PlayerNearHome(player, home) && RequestGangHouseActivity(guest, player, spot)) ++count;
-        } else if (RequestHomeGuestActivity(guest, spot, m_HomeArea)) {
+        } else if (player && !player->GetPlayerGroup().GetMembership().IsFollower(guest) &&
+                   RequestHomeGuestActivity(guest, spot, m_HomeArea)) {
             ++count;
         }
     }
