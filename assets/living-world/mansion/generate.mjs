@@ -216,10 +216,48 @@ function buildEstate(){
  const manifest={schema:1,units:"metres",axes:"X east, Y north, Z up; local unplaced origin",site:[-55,-35,65,65],villa:[-30,-18,30,18],garage:[32,-18,62,18],floorElevations:[0,4,8,12],rooms,doors,parking,stations:markers,stats:{rooms:rooms.length,stations:markers.length,types:types.size,parking:parking.length,boxes:geometry.length,triangles:geometry.length*12,collisionBoxes:geometry.filter(g=>g.solid).length,zones:zones.length}};
  return {manifest,geometry,materials,mtl,meshes:Object.fromEntries([...zones,"all"].flatMap(z=>[[z+".obj",mesh(z)],[z+".collision.obj",mesh(z,true)]]))};
 }
+function glb(result){
+ const {geometry,materials}=result,chunks=[],views=[],accessors=[],meshes=[],nodes=[],mats=Object.keys(materials),faceIndices=[[0,3,2,1],[4,5,6,7],[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7]],normals=[[0,0,-1],[0,0,1],[0,-1,0],[1,0,0],[0,1,0],[-1,0,0]];
+ let offset=0;
+ const rotate=([x,y,z])=>[x,z,-y];
+ function append(data,component,type,count,target,min,max){
+  const width=component===5126?4:2,raw=new Uint8Array(Math.ceil(data.length*width/4)*4),v=new DataView(raw.buffer);
+  for(let i=0;i<data.length;i++)component===5126?v.setFloat32(i*4,data[i],true):v.setUint16(i*2,data[i],true);
+  const bufferView=views.length;views.push({buffer:0,byteOffset:offset,byteLength:data.length*width,target});offset+=raw.length;chunks.push(raw);
+  const index=accessors.length;accessors.push({bufferView,componentType:component,count,type,...(min?{min,max}:{})});return index;
+ }
+ for(const zone of [...new Set(geometry.map(g=>g.zone))]){
+  const primitives=[];
+  for(const mat of mats){
+   const boxes=geometry.filter(g=>g.zone===zone&&g.mat===mat);if(!boxes.length)continue;
+   const pos=[],norm=[],ix=[],min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];
+   for(const g of boxes){
+    const [x,y,z]=g.lo,[X,Y,Z]=g.hi;
+    const vs=[[x,y,z],[X,y,z],[X,Y,z],[x,Y,z],[x,y,Z],[X,y,Z],[X,Y,Z],[x,Y,Z]];
+    for(let i=0;i<6;i++){
+     const start=pos.length/3,n=rotate(normals[i]);
+     for(const j of faceIndices[i]){const p=rotate(vs[j]);for(let k=0;k<3;k++){min[k]=Math.min(min[k],p[k]);max[k]=Math.max(max[k],p[k]);}pos.push(...p);norm.push(...n);}
+     ix.push(start,start+1,start+2,start,start+2,start+3);
+    }
+   }
+   if(pos.length/3>65535||ix.some(i=>i>=pos.length/3))throw Error("index overflow");
+   primitives.push({attributes:{POSITION:append(pos,5126,"VEC3",pos.length/3,34962,min,max),NORMAL:append(norm,5126,"VEC3",norm.length/3,34962)},indices:append(ix,5123,"SCALAR",ix.length,34963),material:mats.indexOf(mat),mode:4});
+  }
+  nodes.push({name:zone,mesh:meshes.length});meshes.push({name:zone,primitives});
+ }
+ const doc={asset:{version:"2.0",generator:"Living World mansion procedural blockout",copyright:"CC0-1.0"},scene:0,scenes:[{nodes:nodes.map((_,i)=>i)}],nodes,meshes,materials:mats.map(name=>({name,pbrMetallicRoughness:{baseColorFactor:[...materials[name],name==="water"?.7:name==="glass"?.48:1],metallicFactor:name==="metal"?.4:0,roughnessFactor:.8},...(["water","glass"].includes(name)?{alphaMode:"BLEND",doubleSided:true}:{})})),buffers:[{byteLength:offset}],bufferViews:views,accessors};
+ const json=JSON.stringify(doc),jsonSize=Math.ceil(json.length/4)*4,total=12+8+jsonSize+8+offset,output=new Uint8Array(total),view=new DataView(output.buffer);
+ view.setUint32(0,0x46546c67,true);view.setUint32(4,2,true);view.setUint32(8,total,true);view.setUint32(12,jsonSize,true);view.setUint32(16,0x4e4f534a,true);
+ output.fill(32,20,20+jsonSize);for(let i=0;i<json.length;i++){if(json.charCodeAt(i)>127)throw Error("non-ASCII GLB JSON");output[20+i]=json.charCodeAt(i);}
+ const bin=20+jsonSize;view.setUint32(bin,offset,true);view.setUint32(bin+4,0x004e4942,true);let cursor=bin+8;for(const c of chunks){output.set(c,cursor);cursor+=c.length;}
+ if(cursor!==total||doc.meshes.reduce((s,m)=>s+m.primitives.reduce((t,p)=>t+accessors[p.indices].count/3,0),0)!==result.manifest.stats.triangles)throw Error("GLB count mismatch");
+ return output;
+}
 const result=buildEstate();
 const out=process.argv[2]||fileURLToPath(new URL('./generated/',import.meta.url));
 mkdirSync(out,{recursive:true});
 writeFileSync(join(out,'estate.mtl'),result.mtl);
 writeFileSync(join(out,'estate.json'),JSON.stringify(result.manifest,null,2)+'\n');
 for(const [name,content] of Object.entries(result.meshes))writeFileSync(join(out,name),content);
+writeFileSync(join(out,'estate.glb'),glb(result));
 console.log(JSON.stringify(result.manifest.stats,null,2));
