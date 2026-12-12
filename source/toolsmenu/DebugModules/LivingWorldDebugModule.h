@@ -17,6 +17,8 @@ private:
     void RenderChauffeurService();
     void UpdateChauffeurService(std::uint32_t now);
     bool StartChauffeurService(livingworld::ServiceKind kind, livingworld::ServicePoint target);
+    bool SelectedFleetReady(CVehicle* car) const;
+    std::uint32_t m_FleetRecordId{};
     bool m_HasGaragePoint{};
     livingworld::ServicePoint m_GaragePoint{};
     bool m_IsOpen{};
