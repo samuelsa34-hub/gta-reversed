@@ -12,3 +12,17 @@
 Tests: `cd tools/modern_vehicles && python -m unittest -v`. Fixtures are synthetic header samples, not playable models. The actual pack and Windows/in-game tests require local game assets.
 
 References: https://wiki.gtaconnected.com/wiki/Resources/GTASA/VehicleModels and https://www.gtainside.com/tutorials/how-to-install-gta-san-andreas_beginner-guide/ .
+
+## Automatic IMG construction (V0.3 integration)
+
+Instead of a manual IMG editor, build a **new** archive from your own copy of the classic PC game:
+
+```powershell
+python tools/modern_vehicles/build_vehicle_img.py --vehicles-ide "C:/Games/GTA SA/data/vehicles.ide" --assets assets --source-img "C:/Games/GTA SA/models/gta3.img" --output-img gta3-modern.img
+```
+
+The builder preserves original entry names and order, packs files contiguously on 2048-byte sectors, checks bounds and duplicate/overlapping entries, verifies replacement payloads, and refuses an existing output or the original archive as output. It does not install anything in the game folder. Back up your game; use the resulting archive named gta3.img only inside a separate test installation. No guarantee of streaming stability, tuning or physical compatibility until tested in the engine. Assets must be supplied by the user; no third-party game content is distributed.
+
+Source format: https://www.grandtheftwiki.com/IMG_Archive (VER2); see also source/game_sa/Streaming.cpp, CStreaming::LoadCdDirectory.
+
+Model discovery (verify actual slots, platform, instructions and rights before use): https://libertycity.net/files/gta-san-andreas/220195-bmw-m5-g90.html ; https://libertycity.net/files/gta-san-andreas/ ; https://www.gtainside.com/tutorials/how-to-install-gta-san-andreas_beginner-guide/ . These are leads, not verified or redistributed assets. The catalogue slot assignments may need revision to match author-approved replacements.
