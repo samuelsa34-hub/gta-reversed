@@ -14,6 +14,11 @@
 
 namespace livingworld {
 
+struct TrunkItem {
+    std::string name;
+    std::uint16_t quantity{};
+};
+
 struct GarageVehicle {
     std::uint32_t id{};
     int modelId{};
@@ -21,6 +26,7 @@ struct GarageVehicle {
     std::string plate;
     std::string garage;
     std::array<float, 3> lastPosition{};
+    std::vector<TrunkItem> trunk{};
 };
 
 // Owns garage metadata, never live GTA vehicle pointers or game assets.
@@ -28,6 +34,8 @@ struct GarageVehicle {
 class GarageRegistry final {
 public:
     static constexpr std::size_t MaxRecords = 32;
+    static constexpr std::size_t MaxTrunkItemTypes = 12;
+    static constexpr std::uint16_t MaxTrunkQuantity = 99;
 
     [[nodiscard]] const std::vector<GarageVehicle>& Records() const noexcept { return m_Records; }
     [[nodiscard]] std::uint32_t NextId() const noexcept { return m_NextId; }
@@ -46,6 +54,38 @@ public:
         }
         m_Records.push_back(std::move(record));
         return m_NextId++;
+    }
+
+    bool AddTrunkItem(std::uint32_t id, std::string name, std::uint16_t quantity) {
+        if (!ValidLabel(name, 32) || quantity == 0 || quantity > MaxTrunkQuantity) return false;
+        for (auto& vehicle : m_Records) {
+            if (vehicle.id != id) continue;
+            for (auto& item : vehicle.trunk) {
+                if (!SameLabel(item.name, name)) continue;
+                if (item.quantity > MaxTrunkQuantity - quantity) return false;
+                item.quantity = static_cast<std::uint16_t>(item.quantity + quantity);
+                return true;
+            }
+            if (vehicle.trunk.size() >= MaxTrunkItemTypes) return false;
+            vehicle.trunk.push_back({std::move(name), quantity});
+            return true;
+        }
+        return false;
+    }
+
+    bool RemoveTrunkItem(std::uint32_t id, std::string_view name, std::uint16_t quantity) {
+        if (quantity == 0) return false;
+        for (auto& vehicle : m_Records) {
+            if (vehicle.id != id) continue;
+            for (auto it = vehicle.trunk.begin(); it != vehicle.trunk.end(); ++it) {
+                if (!SameLabel(it->name, name)) continue;
+                if (quantity > it->quantity) return false;
+                it->quantity = static_cast<std::uint16_t>(it->quantity - quantity);
+                if (it->quantity == 0) vehicle.trunk.erase(it);
+                return true;
+            }
+        }
+        return false;
     }
 
     bool Remove(std::uint32_t id) {
@@ -102,6 +142,17 @@ private:
         return out;
     }
 
+    static bool SameLabel(std::string_view a, std::string_view b) {
+        if (a.size() != b.size()) return false;
+        for (std::size_t i = 0; i < a.size(); ++i) {
+            auto norm = [](unsigned char ch) {
+                return ch >= 'A' && ch <= 'Z' ? static_cast<unsigned char>(ch - 'A' + 'a') : ch;
+            };
+            if (norm(static_cast<unsigned char>(a[i])) != norm(static_cast<unsigned char>(b[i]))) return false;
+        }
+        return true;
+    }
+
     static bool ValidPlate(std::string_view plate) {
         if (plate.size() < 3 || plate.size() > 12) return false;
         for (const unsigned char c : plate) {
@@ -114,6 +165,14 @@ private:
         if (v.id == 0 || v.id > 1'000'000 || v.modelId <= 0 ||
             !ValidLabel(v.nickname, 48) || !ValidLabel(v.garage, 32) || !ValidPlate(v.plate)) return false;
         for (const float coord : v.lastPosition) if (!std::isfinite(coord)) return false;
+        if (v.trunk.size() > MaxTrunkItemTypes) return false;
+        for (std::size_t i = 0; i < v.trunk.size(); ++i) {
+            const auto& item = v.trunk[i];
+            if (!ValidLabel(item.name, 32) || item.quantity == 0 || item.quantity > MaxTrunkQuantity) return false;
+            for (std::size_t j = 0; j < i; ++j) {
+                if (SameLabel(v.trunk[j].name, item.name)) return false;
+            }
+        }
         return true;
     }
 

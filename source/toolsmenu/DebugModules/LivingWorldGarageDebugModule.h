@@ -21,5 +21,7 @@ private:
     char m_Nickname[49]{"My car"};
     char m_Plate[13]{"LW-001"};
     char m_GarageName[33]{"Grove Street"};
+    char m_TrunkItem[33]{"First aid"};
+    int m_TrunkQuantity{1};
     std::string m_Status{"Register a vehicle to create a persistent garage record."};
 };

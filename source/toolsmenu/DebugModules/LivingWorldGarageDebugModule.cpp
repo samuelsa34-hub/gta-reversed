@@ -80,6 +80,33 @@ void LivingWorldGarageDebugModule::RenderWindow() {
                 : "Select a registered vehicle and enter a valid garage label.";
         }
         ImGui::Separator();
+        ImGui::TextDisabled("Trunk manifest: records only, no game-world item transfers.");
+        ImGui::InputText("Trunk item", m_TrunkItem, sizeof(m_TrunkItem));
+        ImGui::InputInt("Trunk quantity", &m_TrunkQuantity);
+        if (ImGui::Button("Record trunk items")) {
+            if (m_TrunkQuantity > 0 && m_TrunkQuantity <= livingworld::GarageRegistry::MaxTrunkQuantity &&
+                m_Garage.AddTrunkItem(m_SelectedId, m_TrunkItem, static_cast<std::uint16_t>(m_TrunkQuantity))) {
+                m_Status = "Cargo metadata saved for the selected vehicle.";
+            } else {
+                m_Status = "Select vehicle; enter a valid item and quantity (1-99).";
+            }
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Remove trunk items")) {
+            if (m_TrunkQuantity > 0 && m_TrunkQuantity <= livingworld::GarageRegistry::MaxTrunkQuantity &&
+                m_Garage.RemoveTrunkItem(m_SelectedId, m_TrunkItem, static_cast<std::uint16_t>(m_TrunkQuantity))) {
+                m_Status = "Cargo metadata reduced for the selected vehicle.";
+            } else {
+                m_Status = "Selected cargo item or amount is unavailable.";
+            }
+        }
+        for (const auto& vehicle : m_Garage.Records()) {
+            if (vehicle.id != m_SelectedId) continue;
+            for (const auto& item : vehicle.trunk) {
+                ImGui::BulletText("%s : %u", item.name.c_str(), static_cast<unsigned>(item.quantity));
+            }
+        }
+        ImGui::Separator();
         ImGui::TextWrapped("%s", m_Status.c_str());
         ImGui::TextDisabled("Metadata is auto-saved by GTA Reversed DebugModules.json.");
     }
@@ -89,13 +116,18 @@ void LivingWorldGarageDebugModule::RenderWindow() {
 json LivingWorldGarageDebugModule::Serialize() const {
     json records = json::array();
     for (const auto& record : m_Garage.Records()) {
+        json cargo = json::array();
+        for (const auto& item : record.trunk) {
+            cargo.push_back({{"name", item.name}, {"quantity", item.quantity}});
+        }
         records.push_back({
             {"id", record.id},
             {"model", record.modelId},
             {"nickname", record.nickname},
             {"plate", record.plate},
             {"garage", record.garage},
-            {"position", record.lastPosition}
+            {"position", record.lastPosition},
+            {"cargo", std::move(cargo)}
         });
     }
     return json{{"open", m_IsOpen}, {"vehicles", std::move(records)}};
@@ -117,6 +149,18 @@ void LivingWorldGarageDebugModule::Deserialize(const json& state) {
                     data.at("garage").get<std::string>(),
                     data.at("position").get<std::array<float, 3>>()
                 });
+                // Missing cargo is accepted for backwards compatibility with step 8.
+                if (const auto cargoIt = data.find("cargo"); cargoIt != data.end()) {
+                    if (!cargoIt->is_array() ||
+                        cargoIt->size() > livingworld::GarageRegistry::MaxTrunkItemTypes) return;
+                    for (const auto& item : *cargoIt) {
+                        if (!item.is_object()) return;
+                        records.back().trunk.push_back(livingworld::TrunkItem{
+                            item.at("name").get<std::string>(),
+                            item.at("quantity").get<std::uint16_t>()
+                        });
+                    }
+                }
             }
         } catch (const json::exception&) {
             return;
