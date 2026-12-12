@@ -18,6 +18,9 @@
 #include "EntryExitManager.h"
 #include "Pools/Pools.h"
 #include "Pools/PedPool.h"
+#include "Pools/ObjectPool.h"
+#include "Object.h"
+#include <cmath>
 #include "extensions/LivingWorld/CityLifePolicy.h"
 #include "extensions/LivingWorld/EmergencyServicePolicy.h"
 #include "extensions/LivingWorld/PoliceStationPolicy.h"
@@ -615,6 +618,33 @@ void LivingWorldDirectorDebugModule::RenderWindow() {
         }
         ImGui::TextWrapped("Independent GPS contracts for recruited lieutenants; police, social and budget are simulated.");
         if (ImGui::BeginTabBar("WorldDirectorTabs")) {
+            if (ImGui::BeginTabItem("Native objects")) {
+                ImGui::TextWrapped("Live streamed objects; read-only inspection. No locks or mission objects modified.");
+                auto* player=FindPlayerPed();
+                auto* pool=GetObjectPool();
+                if(player && pool && !CEntryExitManager::WeAreInInteriorTransition()){
+                    const auto p=player->GetPosition();
+                    unsigned count=0, shown=0;
+                    for(auto& obj:pool->GetAllValid()){
+                        if(obj.GetAreaCode()!=player->GetAreaCode()) continue;
+                        const auto q=obj.GetPosition();
+                        const float dx=q.x-p.x,dy=q.y-p.y,dz=q.z-p.z;
+                        const float d=dx*dx+dy*dy+dz*dz;
+                        if(!std::isfinite(d)||d>100.f)continue;
+                        ++count;
+                        if(shown>=32)continue;
+                        ++shown;
+                        const bool swing=obj.m_nSpecialColResponseCase==COL_SPECIAL_RESPONSE_SWINGDOOR;
+                        const bool locked=obj.m_nSpecialColResponseCase==COL_SPECIAL_RESPONSE_LOCKDOOR;
+                        ImGui::Text("Model %u | %.1fm | %s | health %.0f",
+                            static_cast<unsigned>(obj.GetModelIndex()),std::sqrt(d),
+                            swing?"Swing door":locked?"Lock door":"Object",obj.m_fHealth);
+                        if(swing||locked) ImGui::Text("  Native door flag: %s",obj.objectFlags.bIsDoorOpen?"open":"closed");
+                    }
+                    ImGui::Text("Nearby streamed objects: %u (first 32 shown)",count);
+                } else ImGui::TextUnformatted("World unavailable or transitioning.");
+                ImGui::EndTabItem();
+            }
             if (ImGui::BeginTabItem("Building objects")) {
                 namespace ob = livingworld::objects;
                 static ob::Registry<210> registry{};
