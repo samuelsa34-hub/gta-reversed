@@ -5,6 +5,7 @@
 #include "extensions/LivingWorld/LieutenantRoster.h"
 #include "extensions/LivingWorld/HeadquartersPolicy.h"
 #include "extensions/LivingWorld/HeadquartersRoutinePolicy.h"
+#include "extensions/LivingWorld/HeadquartersMeetingPolicy.h"
 #include <cstdint>
 #include <string>
 #include <string_view>
@@ -29,6 +30,9 @@ private:
     void RenderSocial();
     void RenderEconomy();
     void RenderHeadquarters();
+    void RenderMeeting();
+    void UpdateMeeting(CPlayerPed* player, std::uint32_t now);
+    bool MeetingContextSafe(CPlayerPed* player) const;
     void UpdateHeadquartersRoutine(CPlayerPed* player, std::uint32_t now, bool playerAlive, bool scriptedMission);
     void ClearBoundLieutenants();
     void UpdateLieutenantContracts(CPlayerPed* player, std::uint32_t now, bool playerAlive, bool scriptedMission);
@@ -46,6 +50,15 @@ private:
     livingworld::HeadquartersPolicy m_Headquarters{};
     int m_HeadquartersDuty{};
     livingworld::HqRoutineClock m_HqRoutine{};
+    struct MeetingSeat {
+        std::uint32_t contactId{};
+        livingworld::HeadquartersPosition position{};
+    };
+    livingworld::HqMeetingSession m_Meeting{};
+    std::array<MeetingSeat, livingworld::HqMeetingSession::Capacity> m_MeetingSeats{};
+    livingworld::HeadquartersPosition m_MeetingRoom{};
+    bool m_HasMeetingRoom{};
+    std::uint32_t m_MeetingLastDispatch{};
     bool m_ObserveWanted{};
     bool m_WantedBaselineReady{};
     unsigned m_LastWantedLevel{};
