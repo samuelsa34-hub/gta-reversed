@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "note": "External reference projects, not vendored or executable dependencies. Review exact revision and license before copying. Generic CC0 assets do not imply branded asset rights.",
+  "note": "Reference tools are not vendored or executable dependencies. The source assets separately listed in assets/transport/source/manifest.json are imported from pinned repositories. Generic CC0 assets do not imply branded asset rights.",
   "sources": [
     {
       "url": "https://github.com/Parik27/DragonFF",
@@ -46,6 +46,21 @@
       "url": "https://open.mp/docs/scripting/resources/vehicleid",
       "role": "native model ID reference",
       "license": "reference only"
+    },
+    {
+      "url": "https://github.com/Mcamento8/omnimod-3d-library",
+      "role": "imported Kenney OBJ/MTL/PNG source meshes, pinned provenance in manifest",
+      "license": "CC0-1.0"
+    },
+    {
+      "url": "https://github.com/zuujis-cc0/free-game-assets-aircraft",
+      "role": "imported aircraft GLB source meshes",
+      "license": "CC0-1.0"
+    },
+    {
+      "url": "https://github.com/trebeljahr/quaternius-showcase",
+      "role": "imported Quaternius animated horse GLB; showcase code not imported",
+      "license": "CC0-1.0 for model"
     }
   ]
 }
