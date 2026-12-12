@@ -238,8 +238,9 @@ void LivingWorldDebugModule::RenderChauffeurService() {
 }
 
 void LivingWorldDebugModule::PublishConvoyActivity() {
-    livingworld::SharedChauffeurService().convoyActive =
-        m_Convoy.IsMoving() || m_Convoy.GetTripState() == livingworld::TripState::EnRoute;
+    livingworld::SharedChauffeurService().PublishConvoyState(
+        m_Convoy.GetVehicleCount() != 0,
+        m_Convoy.IsMoving() || m_Convoy.GetTripState() == livingworld::TripState::EnRoute);
 }
 
 void LivingWorldDebugModule::Update() {

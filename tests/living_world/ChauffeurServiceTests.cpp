@@ -9,6 +9,20 @@ int main() {
     using K = ServiceKind;
     using S = ServiceState;
     using A = ServiceAction;
+    ChauffeurServiceBridge bridge{};
+    CHECK(bridge.convoyActive && bridge.convoyRegistered); // conservative startup
+    bridge.PublishConvoyState(false, false);
+    CHECK(!bridge.convoyActive && !bridge.convoyRegistered);
+    bridge.PublishConvoyState(true, false); // parked convoy: house tasks allowed
+    CHECK(!bridge.convoyActive && bridge.convoyRegistered);
+    bridge.PublishConvoyState(true, true);
+    CHECK(bridge.convoyActive && bridge.convoyRegistered);
+    bridge.PublishConvoyState(false, true); // transient inconsistent snapshot: fail closed
+    CHECK(bridge.convoyActive && bridge.convoyRegistered);
+    bridge.PublishConvoyState(true, false); // stopped, still reserved
+    CHECK(!bridge.convoyActive && bridge.convoyRegistered);
+    bridge.PublishConvoyState(false, false);
+    CHECK(!bridge.convoyActive && !bridge.convoyRegistered);
     ChauffeurService s;
     constexpr ServicePoint target{0,0,0}, car{100,0,0};
     const float nan = std::numeric_limits<float>::quiet_NaN();
