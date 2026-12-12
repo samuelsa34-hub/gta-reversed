@@ -33,7 +33,9 @@ public:
         StaffPoint post{};
         Actor* actor{};
         StaffPoint patrol{};
+        std::uint64_t salary{200};
     };
+    static constexpr std::uint64_t MaxSalary = 10'000;
     EstateStaffRoster() = default;
     EstateStaffRoster(const EstateStaffRoster&) = delete;
     EstateStaffRoster& operator=(const EstateStaffRoster&) = delete;
@@ -57,8 +59,18 @@ public:
             if (!e.contactId && !slot) slot = &e;
         }
         if (!slot) return false;
-        *slot = {id, role, start, end, post, slot->actor, {}};
+        *slot = {id, role, start, end, post, slot->actor, {}, slot->salary};
         return true;
+    }
+    bool SetSalary(std::uint32_t id, std::uint64_t salary) noexcept {
+        if (!id || salary > MaxSalary) return false;
+        for (auto& e : m_Entries) if (e.contactId == id) { e.salary = salary; return true; }
+        return false;
+    }
+    std::uint64_t Payroll() const noexcept {
+        std::uint64_t total = 0;
+        for (const auto& e : m_Entries) if (e.contactId) total += e.salary;
+        return total;
     }
     bool SetPatrol(std::uint32_t id, StaffPoint point, StaffPoint center) noexcept {
         if (id) for (auto& e : m_Entries) if (e.contactId == id) {
