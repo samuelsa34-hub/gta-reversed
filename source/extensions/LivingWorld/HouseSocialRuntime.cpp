@@ -27,7 +27,7 @@ CTask* MakeIdleAction(HouseStation type) {
 }
 
 bool SameWorldArea(const CPed* ped, const CPed* player) {
-    return ped->m_nAreaCode == player->m_nAreaCode;
+    return ped->GetAreaCode() == player->GetAreaCode();
 }
 
 } // namespace
