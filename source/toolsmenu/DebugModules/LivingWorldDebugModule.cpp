@@ -242,8 +242,14 @@ void LivingWorldDebugModule::RenderChauffeurService() {
     ImGui::TextWrapped("One registered exterior car, recruited driver, no passengers, local 300m range. Pick a reachable roadside position; no automatic path validation.");
 }
 
+void LivingWorldDebugModule::PublishConvoyActivity() {
+    livingworld::SharedChauffeurService().PublishConvoyState(
+        m_Convoy.GetVehicleCount() != 0,
+        m_Convoy.IsMoving() || m_Convoy.GetTripState() == livingworld::TripState::EnRoute);
+}
+
 void LivingWorldDebugModule::Update() {
-    livingworld::SharedChauffeurService().convoyRegistered = m_Convoy.GetVehicleCount() != 0;
+    PublishConvoyActivity();
     // Pre-render debug updates run even when F7 menu is hidden.
     // Drop destroyed vehicles first; promotes a new leader if needed.
     auto& order = livingworld::SharedHqConvoyOrder();
@@ -433,7 +439,7 @@ void LivingWorldDebugModule::RenderWindow() {
         }
         ImGui::Separator();
         ImGui::TextWrapped("%s", m_Status.c_str());
-        livingworld::SharedChauffeurService().convoyRegistered = m_Convoy.GetVehicleCount() != 0;
+        PublishConvoyActivity();
         ImGui::TextDisabled("F7 toggles tools. Do not use during a mission.");
     }
     ImGui::End();

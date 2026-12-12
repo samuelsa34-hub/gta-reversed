@@ -13,6 +13,7 @@
 #include <iterator>
 #include <cstdint>
 #include <cmath>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -26,6 +27,26 @@ bool NearHouse(const CPlayerPed* player, const HouseActivityPolicy& house) {
     const float dx = p.x - centre[0];
     const float dy = p.y - centre[1];
     return std::fabs(p.z - centre[2]) <= 25.f && dx * dx + dy * dy <= sq(120.f);
+}
+
+// Explains why no recruited follower could receive a house task, without
+// issuing any task. The most global reason wins (lowest enum value).
+std::string ExplainGangRefusal(CPlayerPed* player, const HouseActivityPolicy& house) {
+    if (!player) return "Player unavailable.";
+    if (!house.HasHome()) return "Mark the house centre first.";
+    if (house.Spots().empty()) return "Mark at least one activity station first.";
+    if (!NearHouse(player, house)) return "CJ must be on foot within 120m of the house centre.";
+    auto worst = HouseTaskBlock::NotEligible;
+    bool anyFollower = false;
+    std::size_t slot = 0;
+    for (auto* follower : player->GetPlayerGroup().GetMembership().GetFollowers()) {
+        anyFollower = true;
+        const auto& spot = house.Spots()[slot++ % house.Spots().size()];
+        const auto block = CheckGangHouseActivity(follower, player, spot);
+        if (block != HouseTaskBlock::None && block < worst) worst = block;
+    }
+    if (!anyFollower) return "Recruit gang members first (no follower in CJ's group).";
+    return HouseTaskBlockMessage(worst);
 }
 }
 
@@ -186,7 +207,7 @@ void LivingWorldHouseDebugModule::RenderWindow() {
             m_HasGuestDispatch = false;
             m_Status = sent
                 ? "Recruited lieutenants assigned activities; they remain in CJ's group."
-                : "Recruit ordinary nearby NPCs first; on foot, off mission, with activity spots marked.";
+                : ExplainGangRefusal(FindPlayerPed(), m_House);
         }
         if (ImGui::Button("Fill the house to 12 total guests")) {
             const auto added = m_Guests.PopulateTo(FindPlayerPed(), m_House,
@@ -210,7 +231,7 @@ void LivingWorldHouseDebugModule::RenderWindow() {
         if (ImGui::Button("Give gang separate house activities now")) {
             const auto sent = AssignFollowers();
             m_Status = sent ? "Native gang activity tasks requested; group AI may override them."
-                : "No available recruited followers near the marked house.";
+                : ExplainGangRefusal(FindPlayerPed(), m_House);
         }
         if (ImGui::Button(m_PartyEnabled ? "Stop local house activity loop" : "Start local house activity loop")) {
             m_PartyEnabled = !m_PartyEnabled;
@@ -263,15 +284,25 @@ void LivingWorldHouseDebugModule::RenderWindow() {
                     .heightDifference = cp.z - op.z
                 });
             }
-            m_Status = authorized && RequestPlayerHouseActivity(player, *spot)
-                ? "Ambient task requested beside the real object (no functional TV/gameplay yet)."
-                : "Move near the bound object and station; check area, mission, and object presence.";
+            auto block = HouseTaskBlock::NotEligible;
+            if (authorized && RequestPlayerHouseActivity(player, *spot, &block)) {
+                m_Status = "Ambient task requested beside the real object (no functional TV/gameplay yet).";
+            } else if (authorized && block != HouseTaskBlock::NotEligible) {
+                m_Status = HouseTaskBlockMessage(block);
+            } else {
+                m_Status = "Move near the bound object and station; check area, mission, and object presence.";
+            }
         }
         if (ImGui::Button("CJ: use selected nearby station")) {
             const auto* spot = m_House.Find(m_SelectedSpot);
-            m_Status = spot && RequestPlayerHouseActivity(FindPlayerPed(), *spot)
-                ? "Native CJ ambient action requested (not a functional 3D object)."
-                : "Select a station, stand within 3m, and exit any mission.";
+            auto block = HouseTaskBlock::NotEligible;
+            if (spot && RequestPlayerHouseActivity(FindPlayerPed(), *spot, &block)) {
+                m_Status = "Native CJ ambient action requested (not a functional 3D object).";
+            } else if (spot && block != HouseTaskBlock::NotEligible) {
+                m_Status = HouseTaskBlockMessage(block);
+            } else {
+                m_Status = "Select a station, stand within 3m on the same floor.";
+            }
         }
         ImGui::EndDisabled();
         ImGui::Separator();
