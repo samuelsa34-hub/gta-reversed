@@ -238,6 +238,7 @@ void LivingWorldDebugModule::RenderChauffeurService() {
 }
 
 void LivingWorldDebugModule::Update() {
+    livingworld::SharedChauffeurService().convoyRegistered = m_Convoy.GetVehicleCount() != 0;
     // Pre-render debug updates run even when F7 menu is hidden.
     // Drop destroyed vehicles first; promotes a new leader if needed.
     auto& order = livingworld::SharedHqConvoyOrder();
@@ -420,6 +421,7 @@ void LivingWorldDebugModule::RenderWindow() {
         }
         ImGui::Separator();
         ImGui::TextWrapped("%s", m_Status.c_str());
+        livingworld::SharedChauffeurService().convoyRegistered = m_Convoy.GetVehicleCount() != 0;
         ImGui::TextDisabled("F7 toggles tools. Do not use during a mission.");
     }
     ImGui::End();
