@@ -9,7 +9,7 @@ import placement
 class AssetTests(unittest.TestCase):
     def test_all_catalog_meshes(self):
         rows=generate.catalog()
-        self.assertEqual(len(rows),78)
+        self.assertEqual(len(rows),84)
         with tempfile.TemporaryDirectory() as tmp:
             out=Path(tmp)/"models"
             manifest=generate.generate(out)
