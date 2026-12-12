@@ -32,6 +32,7 @@ private:
     void RenderHeadquarters();
     void RenderMeeting();
     void RenderTransportOrders();
+    void SyncChauffeurGate() const;
     void UpdateTransportOrder(CPlayerPed* player, std::uint32_t now);
     void UpdateMeeting(CPlayerPed* player, std::uint32_t now);
     bool MeetingContextSafe(CPlayerPed* player) const;
