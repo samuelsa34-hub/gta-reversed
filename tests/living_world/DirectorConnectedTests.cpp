@@ -56,6 +56,20 @@ int main() {
     CHECK(wrapped.SettleCycle(1'199'948u) == EstateCycleResult::NotDue);
     CHECK(wrapped.SettleCycle(1'199'949u) == EstateCycleResult::Settled);
     CHECK(wrapped.Balance() == 300);
+    EstateEconomy profitable;
+    CHECK(profitable.Credit(1'000'000));
+    CHECK(profitable.Purchase(EstateAssetKind::Business, "Store", 100'000, 100));
+    CHECK(profitable.BusinessGrossRevenue() == 500);
+    CHECK(profitable.StartAccounting(0));
+    CHECK(profitable.SettleCycle(1'200'000) == EstateCycleResult::Settled);
+    CHECK(profitable.Balance() == 900'400);
+    EstateEconomy saturated;
+    CHECK(saturated.Credit(EstateEconomy::MaxBalance));
+    CHECK(saturated.Purchase(EstateAssetKind::Business, "Cloud", 100, 0));
+    CHECK(saturated.Credit(100));
+    CHECK(saturated.StartAccounting(0));
+    CHECK(saturated.SettleCycle(1'200'000) == EstateCycleResult::BalanceFull);
+    CHECK(saturated.Balance() == EstateEconomy::MaxBalance);
     // Insufficient funds must not partially debit or advance cycle.
     EstateEconomy insolvent;
     CHECK(insolvent.Credit(100));

@@ -2,10 +2,12 @@
 #include "LivingWorldDirectorDebugModule.h"
 #include "PlayerPed.h"
 #include "Radar.h"
+#include "extensions/LivingWorld/DirectorConnectedPolicy.h"
 
 #include <imgui.h>
 #include <cstdint>
 #include <string>
+#include <algorithm>
 
 using namespace livingworld;
 
@@ -42,26 +44,74 @@ const char* MissionStateName(WorldMissionState state) {
 }
 
 void LivingWorldDirectorDebugModule::Update() {
-    m_World.Tick(static_cast<std::uint32_t>(CTimer::GetTimeInMS()));
-    if (m_World.Missions().State() != WorldMissionState::Active) return;
+    const auto now = static_cast<std::uint32_t>(CTimer::GetTimeInMS());
+    m_World.Tick(now);
     auto* player = FindPlayerPed();
-    if (!player || !player->IsAlive() || CTheScripts::IsPlayerOnAMission()) {
+    const bool playerAlive = player && player->IsAlive();
+    const bool scriptedMission = CTheScripts::IsPlayerOnAMission();
+
+    // Read-only observation of native GTA wanted level. The ledger is fictional.
+    if (m_ObserveWanted && player) {
+        const auto level = static_cast<unsigned>(player->GetWantedLevel());
+        if (ShouldReportWantedRise(m_WantedBaselineReady, true, scriptedMission,
+                                   playerAlive, m_LastWantedLevel, level,
+                                   now, m_LastPoliceReportMs, m_HasPoliceReport)) {
+            const auto report = m_World.Police().Record(
+                EvidenceKind::Witness, WantedReportConfidence(level), now
+            );
+            if (report) {
+                m_LastPoliceReportMs = now;
+                m_HasPoliceReport = true;
+                m_Status = "GTA wanted-level increased: simulated witness report created.";
+            }
+        }
+        m_WantedBaselineReady = true;
+        m_LastWantedLevel = level;
+    } else {
+        m_WantedBaselineReady = false;
+    }
+
+    // Only the fictional estate balance changes; no GTA cash/stat writes.
+    if (!scriptedMission) {
+        const auto cycle = m_World.Economy().SettleCycle(now);
+        if (cycle == EstateCycleResult::Settled) {
+            m_Status = "Simulated business cycle: income and upkeep posted.";
+        } else if (cycle == EstateCycleResult::Insolvent &&
+                   m_LastCycleResult != EstateCycleResult::Insolvent) {
+            m_Status = "Business settlement blocked: insufficient virtual funds.";
+        } else if (cycle == EstateCycleResult::BalanceFull &&
+                   m_LastCycleResult != EstateCycleResult::BalanceFull) {
+            m_Status = "Business settlement blocked: virtual account cap.";
+        }
+        m_LastCycleResult = cycle;
+    }
+
+    if (m_World.Missions().State() != WorldMissionState::Active) return;
+    if (!playerAlive || scriptedMission) {
         m_World.Missions().Abort();
-        m_Status = "Contract aborted: scripted GTA mission started or CJ unavailable.";
+        m_ActiveLieutenantId = 0;
+        m_Status = "Contract aborted: scripted GTA mission or CJ unavailable.";
         return;
     }
-    if (m_HasWaypoint && ReachedFreeRoamWaypoint(
+    if (!m_HasWaypoint || !ReachedFreeRoamWaypoint(
         GetPlayerPosition(player), {m_Target[0], m_Target[1], m_Target[2]}, true, false
-    ) && m_World.Missions().FinishCurrentObjective()) {
-        if (m_World.Missions().State() == WorldMissionState::Completed && !m_DeliveryCredited) {
-            m_DeliveryCredited = m_World.Economy().Credit(
-                m_World.Missions().RewardIfCompleted()
-            );
-            m_Status = m_DeliveryCredited
-                ? "Delivery completed: simulated estate funds credited."
-                : "Delivery completed; simulated balance has reached its limit.";
+    ) || !m_World.Missions().FinishCurrentObjective()) return;
+    if (m_World.Missions().State() != WorldMissionState::Completed || m_DeliveryCredited) return;
+    const auto credited = m_World.Economy().Credit(m_World.Missions().RewardIfCompleted());
+    m_DeliveryCredited = true; // One reward attempt per completed contract.
+    if (credited && m_ActiveLieutenantId) {
+        for (const auto& contact : m_World.Social().Contacts()) {
+            if (contact.id != m_ActiveLieutenantId) continue;
+            const auto bonus = static_cast<int>(std::min(5u, 100u - contact.trust));
+            if (bonus > 0) m_World.Social().AdjustTrust(contact.id, bonus);
+            m_World.Social().ClearInvitation(contact.id);
+            break;
         }
     }
+    m_ActiveLieutenantId = 0;
+    m_Status = credited
+        ? "Contract complete: virtual payment posted; assigned lieutenant trust updated."
+        : "Contract complete; virtual budget cannot accept reward.";
 }
 
 void LivingWorldDirectorDebugModule::RenderMenuEntry() {
@@ -126,18 +176,42 @@ void LivingWorldDirectorDebugModule::RenderContracts() {
             15u * 60u * 1000u, 1'000u
         ) && m_World.Missions().Start(static_cast<std::uint32_t>(CTimer::GetTimeInMS()))) {
             m_DeliveryCredited = false;
+            m_ActiveLieutenantId = 0;
             m_Status = "Contract active: arrive within 12m of the waypoint in 15 minutes.";
         } else {
             m_Status = "Another contract is active or could not start.";
         }
     }
-    ImGui::SameLine();
+    if (ImGui::Button("Accept selected lieutenant's meeting contract")) {
+        auto* player = FindPlayerPed();
+        if (m_SelectedContactId <= 0 ||
+            !CanOfferLieutenantContract(m_World.Social(),
+                static_cast<std::uint32_t>(m_SelectedContactId))) {
+            m_Status = "Choose a lieutenant (trust >=60) and give them a Meeting invitation first.";
+        } else if (!m_HasWaypoint || !CanStartFreeRoamContract(
+            GetPlayerPosition(player), {m_Target[0], m_Target[1], m_Target[2]},
+            player && player->IsAlive(), CTheScripts::IsPlayerOnAMission()
+        )) {
+            m_Status = "Set a distant waypoint; CJ must be alive and off scripted missions.";
+        } else if (m_World.Missions().Configure(
+            WorldMissionKind::GangMeeting, {"Reach the lieutenant's meeting location"},
+            20u * 60u * 1000u, 2'500u
+        ) && m_World.Missions().Start(static_cast<std::uint32_t>(CTimer::GetTimeInMS()))) {
+            m_ActiveLieutenantId = static_cast<std::uint32_t>(m_SelectedContactId);
+            m_DeliveryCredited = false;
+            m_Status = "Lieutenant meeting accepted: travel to waypoint (20 min, 2,500 virtual dollars).";
+        } else {
+            m_Status = "Another contract is already running.";
+        }
+    }
     if (ImGui::Button("Abort")) {
-        m_Status = m_World.Missions().Abort() ? "Contract abandoned." : "No active contract.";
+        const bool aborted = m_World.Missions().Abort();
+        if (aborted) m_ActiveLieutenantId = 0;
+        m_Status = aborted ? "Contract abandoned." : "No running contract.";
     }
     ImGui::Text("Objectives: %zu / %zu", m_World.Missions().ObjectiveIndex(),
         m_World.Missions().ObjectiveCount());
-    ImGui::TextDisabled("Reward: 1,000 simulated estate dollars, not CJ cash.");
+    ImGui::TextDisabled("Normal: $1,000; lieutenant meeting: $2,500 simulated. No GTA cash.");
 }
 
 void LivingWorldDirectorDebugModule::RenderPolice() {
@@ -145,6 +219,14 @@ void LivingWorldDirectorDebugModule::RenderPolice() {
     const auto now = static_cast<std::uint32_t>(CTimer::GetTimeInMS());
     ImGui::Combo("Evidence type", &m_EvidenceType, labels, 5);
     ImGui::SliderInt("Report confidence", &m_Confidence, 1, 100);
+    if (ImGui::Checkbox("Observe GTA wanted-level increases (read-only)", &m_ObserveWanted)) {
+        m_WantedBaselineReady = false;
+    }
+    if (auto* player = FindPlayerPed()) {
+        ImGui::Text("Actual GTA wanted level: %u",
+            static_cast<unsigned>(player->GetWantedLevel()));
+    }
+    ImGui::TextDisabled("Upward changes yield fictional reports, at most every 20 seconds.");
     if (ImGui::Button("Record fictional evidence")) {
         const auto id = m_World.Police().Record(
             static_cast<EvidenceKind>(m_EvidenceType), static_cast<unsigned>(m_Confidence), now
@@ -203,6 +285,10 @@ void LivingWorldDirectorDebugModule::RenderEconomy() {
         static_cast<unsigned long long>(m_World.Economy().Balance()));
     ImGui::Text("Daily expenses: $%llu",
         static_cast<unsigned long long>(m_World.Economy().DailyUpkeep()));
+    ImGui::Text("Business gross / 20-minute cycle: $%llu",
+        static_cast<unsigned long long>(m_World.Economy().BusinessGrossRevenue()));
+    ImGui::Text("Completed business cycles: %u", m_World.Economy().SettledCycles());
+    ImGui::TextDisabled("Business accounting begins after the first business purchase.");
     if (ImGui::Button("Seed virtual funds ($10,000)")) {
         m_Status = m_World.Economy().Credit(10'000)
             ? "Simulated funds added; CJ money unchanged." : "Simulated balance limit reached.";
@@ -219,14 +305,17 @@ void LivingWorldDirectorDebugModule::RenderEconomy() {
             const auto id = m_World.Economy().Purchase(static_cast<EstateAssetKind>(m_AssetKind),
                 m_AssetName, static_cast<std::uint64_t>(m_AssetPrice),
                 static_cast<std::uint64_t>(m_AssetUpkeep));
+            if (id && m_AssetKind == static_cast<int>(EstateAssetKind::Business)) {
+                m_World.Economy().StartAccounting(
+                    static_cast<std::uint32_t>(CTimer::GetTimeInMS())
+                );
+            }
             m_Status = id ? "Virtual asset added; no GTA building or car created."
                           : "Insufficient balance or input invalid.";
         }
     }
-    if (ImGui::Button("Charge one day of virtual upkeep")) {
-        m_Status = m_World.Economy().ChargeDailyUpkeep()
-            ? "Virtual upkeep paid." : "Insufficient virtual funds.";
-    }
+    ImGui::TextDisabled("Revenue minus upkeep posted automatically each 20-minute play cycle.");
+    ImGui::TextDisabled("No manual daily charge and no real GTA property purchase.");
     for (const auto& asset : m_World.Economy().Assets()) {
         ImGui::TextDisabled("#%u %s: $%llu", asset.id, asset.label.c_str(),
             static_cast<unsigned long long>(asset.purchasePrice));

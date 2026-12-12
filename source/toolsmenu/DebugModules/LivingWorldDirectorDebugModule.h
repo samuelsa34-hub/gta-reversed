@@ -26,6 +26,13 @@ private:
     bool m_HasWaypoint{};
     float m_Target[3]{};
     bool m_DeliveryCredited{};
+    std::uint32_t m_ActiveLieutenantId{};
+    bool m_ObserveWanted{};
+    bool m_WantedBaselineReady{};
+    unsigned m_LastWantedLevel{};
+    bool m_HasPoliceReport{};
+    std::uint32_t m_LastPoliceReportMs{};
+    livingworld::EstateCycleResult m_LastCycleResult{livingworld::EstateCycleResult::NotStarted};
     int m_EvidenceType{};
     int m_Confidence{75};
     int m_SocialRole{3};
