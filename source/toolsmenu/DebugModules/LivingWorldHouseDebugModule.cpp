@@ -91,6 +91,7 @@ void LivingWorldHouseDebugModule::Update() {
         return;
     }
     const auto now = static_cast<std::uint32_t>(CTimer::GetTimeInMS());
+    m_Utilities.Tick(now,HomeUtilityContext(),m_HomeLife);
     if(m_HomeSession.Active()) {
         const bool safe=HomeLifeSafe(m_HomeSession.Id(),m_HomeSession.Area());
         if(m_HomeSession.Update(now,safe,m_HomeLife))m_Status="Home activity completed; virtual resources and wellness updated.";
@@ -140,6 +141,7 @@ void LivingWorldHouseDebugModule::RenderWindow() {
                 ClearBoundObject();
                 m_House.SetHome({p.x, p.y, p.z});
                 m_HomeSession.Cancel();
+                m_Utilities.Reset();
                 m_HomeLifeArea=static_cast<int>(player->GetAreaCode());
                 m_SelectedSpot = 0;
                 m_PartyEnabled = false;
@@ -260,6 +262,13 @@ void LivingWorldHouseDebugModule::RenderWindow() {
         ImGui::Text("Physical object: %s", m_BoundObject ? "bound to station" : "none");
         if (m_BoundObject) {
             ImGui::TextDisabled("Current GTA object model: %u", m_BoundObject->GetModelIndex());
+            ImGui::TextDisabled("Observed physical object: health %.0f | mass %.1f | collision %s",
+                m_BoundObject->m_fHealth,m_BoundObject->GetMass(),
+                m_BoundObject->GetUsesCollision()?"on":"off");
+            if(m_BoundObject->physicalFlags.bDisableMoveForce&&
+                std::isfinite(m_BoundObject->m_fDoorStartAngle)&&m_BoundObject->m_fDoorStartAngle>-1000.f)
+                ImGui::TextDisabled("Native hinged object: %s",m_BoundObject->objectFlags.bIsDoorOpen?"open":"closed");
+            ImGui::TextDisabled("Observation only: arbitrary base-game doors/props are not forcibly moved.");
         }
         if (ImGui::Button("CJ: interact with bound physical object")) {
             auto* player = FindPlayerPed();
@@ -303,6 +312,13 @@ void LivingWorldHouseDebugModule::RenderWindow() {
     ImGui::End();
 }
 
+bool LivingWorldHouseDebugModule::HomeUtilityContext() const {
+    auto* player=FindPlayerPed();
+    return !m_ReadOnly&&player&&player->IsAlive()&&!player->bInVehicle&&
+        player->GetWantedLevel()==0&&!CTheScripts::IsPlayerOnAMission()&&
+        static_cast<int>(player->GetAreaCode())==m_HomeLifeArea&&NearHouse(player,m_House);
+}
+
 bool LivingWorldHouseDebugModule::HomeLifeSafe(std::uint32_t id,int area) const {
     auto* player=FindPlayerPed();
     const auto* spot=m_House.Find(id);
@@ -328,7 +344,7 @@ void LivingWorldHouseDebugModule::RenderHomeLife() {
             const auto p=player->GetPosition();const auto centre=m_House.Home();
             const auto dx=p.x-centre[0],dy=p.y-centre[1];
             if(dx*dx+dy*dy<=9.f&&std::fabs(p.z-centre[2])<=1.5f){
-                m_HomeSession.Cancel();m_HomeLifeArea=static_cast<int>(player->GetAreaCode());
+                m_HomeSession.Cancel();m_Utilities.Reset();m_HomeLifeArea=static_cast<int>(player->GetAreaCode());
             }
         }
     }
@@ -371,6 +387,22 @@ void LivingWorldHouseDebugModule::RenderHomeLife() {
         ImGui::PopID();
     }
     ImGui::EndDisabled();
+    ImGui::Separator();
+    ImGui::Text("House utility controller (virtual devices)");
+    const char* devices[]={"Lighting","Air conditioning","Security system","Pool pump","TV / cinema",
+        "Audio","Gaming console","Kitchen appliances","Computer","Garage equipment"};
+    ImGui::BeginDisabled(!HomeUtilityContext());
+    for(unsigned i=0;i<HomeUtilities::Count;i++){
+        auto kind=static_cast<HomeDevice>(i);
+        bool enabled=m_Utilities.Enabled(kind);
+        if(ImGui::Checkbox(devices[i],&enabled)&&!m_Utilities.Set(kind,enabled,m_HomeLife))
+            m_Status="Not enough electricity or water.";
+        ImGui::SameLine();
+        const auto cost=DeviceCost(kind);
+        ImGui::TextDisabled("-%u power / -%u water per cycle",cost.power,cost.water);
+    }
+    ImGui::EndDisabled();
+    ImGui::TextDisabled("A local 60-second cycle consumes utilities and gradually lowers needs; devices shut off on shortage. No remote/offline simulation.");
     ImGui::TextWrapped("Virtual needs and resource units only; no native health/stat changes, actual running water, electrical lighting, pet spawn or food object. Completion requires local presence, not proof of animation completion.");
 }
 
@@ -393,6 +425,7 @@ void LivingWorldHouseDebugModule::Deserialize(const json& state) {
     m_Guests.Release(nullptr, m_House, false);
     ClearBoundObject();
     m_HomeSession.Cancel();
+    m_Utilities.Reset();
     if (state.is_object()) {
         if (auto it = state.find("open"); it != state.end() && it->is_boolean()) {
             m_IsOpen = it->get<bool>();

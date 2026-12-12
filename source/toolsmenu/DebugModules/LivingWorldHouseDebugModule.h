@@ -4,6 +4,7 @@
 #include "extensions/LivingWorld/HouseActivityPolicy.h"
 #include "extensions/LivingWorld/HouseGuestManager.h"
 #include "extensions/LivingWorld/HomeLifePolicy.h"
+#include "extensions/LivingWorld/HomeUtilities.h"
 #include <cstdint>
 #include <string>
 #include <string_view>
@@ -27,6 +28,8 @@ private:
     bool HomeLifeSafe(std::uint32_t id,int area) const;
     livingworld::HomeLifeState m_HomeLife{};
     livingworld::HomeActivitySession m_HomeSession{};
+    livingworld::HomeUtilities m_Utilities{};
+    bool HomeUtilityContext() const;
     int m_HomeLifeArea{-1};
     bool m_IsOpen{};
     bool m_ReadOnly{};

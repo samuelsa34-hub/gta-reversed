@@ -54,7 +54,7 @@ bool LivingWorldGarageDebugModule::BindSessionCar(CVehicle* car, std::uint32_t i
         if (e.car && ((e.id == id && e.car != car) || (e.car == car && e.id != id))) return false;
     if (m_Cars.Find(id) == car) return true;
     const bool bound=m_Cars.Bind(id, car, RegisterFleetRef);
-    if(bound)m_HaveSample=false;
+    if(bound){m_HaveSample=false;m_PoweredId=0;}
     return bound;
 }
 
@@ -153,6 +153,7 @@ void LivingWorldGarageDebugModule::RenderWindow() {
             ImGui::PopID();
         }
         if (toRemove) {
+            m_HaveSample=false;m_PoweredId=0;
             m_Fleet.Clear(toRemove, ReleaseFleetRef);
             m_Cars.Clear(toRemove, ReleaseFleetRef);
             m_Garage.Remove(toRemove);
@@ -171,6 +172,7 @@ void LivingWorldGarageDebugModule::RenderWindow() {
                 : "Stop in the matching car; record/car must not already have another identity.";
         }
         if (ImGui::Button("Unlink selected physical identity")) {
+            m_HaveSample=false;m_PoweredId=0;
             m_Status = m_Cars.Clear(m_SelectedId, ReleaseFleetRef)
                 ? "Car identity released; fleet link, if any, remains." : "No live identity to release.";
         }
