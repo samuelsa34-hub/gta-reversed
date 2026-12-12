@@ -31,3 +31,17 @@ An explicit Garage UI button now attempts to place ONE civilian visitor using th
 ## Visual art V2
 
 Fifteen additional original OBJ scenes in `assets/facilities/visual_v2/`: three carriers, three fictional installation exteriors, nine furnished modular room cutaways. 6,406 vertices, 9,944 triangles, 717 object groups. They are in arbitrary art units, with 19 solid material definitions, not real base plans or connected GTA interiors. No native collision, LODs, textures, DFF/TXD or placement. The generator is deterministic and can be re-run with Node.js. Read-back geometry validation checked all fifteen published files against their manifest (counts, finite vertices, face indices, nondegenerate triangles, materials and bounds); automated regeneration and geometry tests added, not yet executed in CI. The earlier prototypes remain for comparison.
+
+## Native static room conversion adapter
+
+The nine modular room cutaways now have a dedicated offline adapter under `tools/facility_art/`. It validates source vertices, groups, material names, triangle indices and manifest bounds; prepares a single 128×128 opaque palette texture with per-face UVs; and uses the same DragonFF export operators as the household asset branch (#44). The output draft contains one DFF, TXD and COL3 per selected room, plus a PNG atlas and SHA-256 report. Native filenames lwfr01–lwfr09 are labels only, not allocated model IDs. The source ships and bases are deliberately rejected by this static converter. A full-size moving ship, an aircraft, or a connected interior requires a different native runtime.
+
+Preflight from repo root: `python tools/facility_art/facility_export_core.py --source assets/facilities/visual_v2`.
+
+With a compatible DragonFF-enabled fresh Blender 4.x background session:
+
+```sh
+blender --background --python-exit-code 1 --python tools/facility_art/export_static_rooms.py -- --source assets/facilities/visual_v2 --output facility-rw-draft --room lounge
+```
+
+Remove --room to request all nine rooms. Output must not exist; failure removes the newly created output directory. No changes to GTA files or ID tables. Collisions use original decorative triangles as a draft, not a validated walkable mesh. DFF/TXD/COL outer header checks are not a full native validation. The adapter has not been run with Blender/DragonFF here. No actual RenderWare output is shipped. Test first in a separate game installation after surveying a suitable location and reserving unused native IDs.
