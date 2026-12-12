@@ -7,6 +7,10 @@
 #include "Object.h"
 #include "Entity.h"
 #include "PlayerPed.h"
+#include "Glass.h"
+#include "Clock.h"
+#include "CollisionData.h"
+#include "ColTriangle.h"
 
 #include <imgui.h>
 #include <array>
@@ -55,6 +59,45 @@ CObject* FindNearestObject(CPlayerPed* player, const HouseSpot& station, int exp
     return best;
 }
 }
+
+namespace {
+// These adapters are restricted to ordinary game-owned dynamic objects;
+// no script/mission, temporary, pickup, attached or garage object is mutated.
+bool OrdinaryHouseProp(const CObject& obj) {
+    return obj.m_nObjectType == OBJECT_GAME && !obj.objectFlags.bIsPickup &&
+        !obj.m_pAttachedTo && !obj.objectFlags.bDoNotRender &&
+        obj.m_nGarageDoorGarageIndex < 0 && obj.GetIsVisible();
+}
+
+bool CanBreakHousePane(CObject& obj) {
+    if (!OrdinaryHouseProp(obj) || obj.objectFlags.bGlassBrokenAltogether ||
+        !obj.GetUsesCollision() || !CGlass::IsObjectGlass(&obj)) return false;
+    const auto* model=obj.GetColModel();
+    const auto* cd=model ? model->m_pColData : nullptr;
+    if (!cd || cd->m_nNumTriangles != 2 || !cd->m_pVertices || !cd->m_pTriangles) return false;
+    // CGlass reads vertices 0..3. Require both triangles to reference exactly those four.
+    unsigned mask=0;
+    for (unsigned t=0;t<2;++t) {
+        const auto& tri=cd->m_pTriangles[t];
+        for (auto v:tri.m_vertIndices) {
+            if (v>3) return false;
+            mask|=1u<<v;
+        }
+    }
+    return mask==15u;
+}
+
+bool IsNativeHingedDoor(const CObject& obj) {
+    return OrdinaryHouseProp(obj) && obj.GetUsesCollision() &&
+        obj.physicalFlags.bDisableMoveForce && !obj.physicalFlags.bDisableCollisionForce &&
+        std::isfinite(obj.m_fDoorStartAngle) && std::fabs(obj.m_fDoorStartAngle)<7.f &&
+        std::isfinite(obj.GetHeading()) && !obj.objectFlags.bIsBroken;
+}
+
+float DoorAngleDelta(const CObject& obj) {
+    return std::remainder(obj.GetHeading()-obj.m_fDoorStartAngle,6.28318530718f);
+}
+} // namespace
 
 LivingWorldHouseDebugModule::~LivingWorldHouseDebugModule() {
     ClearHouseholdBindings();
@@ -114,8 +157,17 @@ std::size_t LivingWorldHouseDebugModule::AssignFollowers() {
 void LivingWorldHouseDebugModule::Update() {
     for (auto& b : m_HouseholdBindings) if (b.item && !ValidHouseholdBinding(b)) ClearHouseholdBinding(b);
     if (m_ReadOnly) {
+        m_HouseClock.Reset();
         if (m_Guests.Active()) m_Guests.Release(nullptr, m_House, false);
         return;
+    }
+    auto* routinePlayer=FindPlayerPed();
+    const bool localRoutine=(m_AutoPets||m_AutoClean) && routinePlayer &&
+        NearHouse(routinePlayer,m_House) && routinePlayer->IsAlive() &&
+        routinePlayer->GetWantedLevel()==0 && !CTheScripts::IsPlayerOnAMission();
+    if (m_HouseClock.Observe(static_cast<int>(CClock::GetGameClockHours())*60+
+        static_cast<int>(CClock::GetGameClockMinutes()),localRoutine)) {
+        m_Household.RoutineHour(m_AutoPets,m_AutoClean);
     }
     const auto now = static_cast<std::uint32_t>(CTimer::GetTimeInMS());
     const bool previouslyActive = m_Guests.Active();
@@ -163,6 +215,8 @@ void LivingWorldHouseDebugModule::RenderWindow() {
                 m_House.SetHome({p.x, p.y, p.z});
                 ClearHouseholdBindings();
                 m_Household.Clear();
+                m_HouseClock.Reset();
+                m_AutoPets=m_AutoClean=false;
                 m_SelectedItem = 0;
                 m_SelectedSpot = 0;
                 m_PartyEnabled = false;
@@ -321,7 +375,7 @@ void LivingWorldHouseDebugModule::RenderHousehold() {
     namespace hh = livingworld::household;
     ImGui::Separator();
     if (!ImGui::CollapsingHeader("Household objects and pets (simulation)")) return;
-    ImGui::TextWrapped("Persistent virtual objects at marked stations. These controls do not spawn models, move doors, play videos or break real glass.");
+    ImGui::TextWrapped("Persistent household objects. Native glass and hinged-door controls require compatible loaded objects; all other effects are simulations.");
     ImGui::Text("Objects: %zu / %u", m_Household.Items().size(), hh::State::Limit);
     auto* player = FindPlayerPed();
     const auto* station = m_House.Find(m_SelectedSpot);
@@ -358,6 +412,7 @@ void LivingWorldHouseDebugModule::RenderHousehold() {
         m_Status="Virtual pet needs advanced by one hour.";
     }
     ImGui::EndDisabled();
+    RenderHouseholdRoutines();
     for (const auto& x:m_Household.Items()) {
         ImGui::PushID(static_cast<int>(x.id));
         const auto label = std::string(hh::Catalog[x.kind].name) + " #" + std::to_string(x.id);
@@ -375,7 +430,7 @@ void LivingWorldHouseDebugModule::RenderHousehold() {
     if (hh::Has(*item,hh::Pet)) ImGui::Text("Hunger %d | Mood %d | Energy %d",item->hunger,item->mood,item->energy);
     ImGui::BeginDisabled(!authorized);
     ImGui::Separator();
-    ImGui::TextWrapped("Optional physical binding: use the exact model ID of a loaded dynamic object. No object is spawned or altered.");
+    ImGui::TextWrapped("Optional physical binding: use the exact model ID of a loaded dynamic object. No model is spawned.");
     ImGui::InputInt("Expected GTA model ID", &m_ExpectedModel);
     HouseholdBinding* bound = nullptr;
     HouseholdBinding* freeSlot = nullptr;
@@ -423,6 +478,46 @@ void LivingWorldHouseDebugModule::RenderHousehold() {
             ? "Native ambient task accepted; completion not tracked."
             : "Native task unavailable; move closer or finish the active task.";
     }
+    if (bound && player && ValidHouseholdBinding(*bound)) {
+        auto& obj=*bound->object;
+        const auto p=obj.GetPosition(), cp=player->GetPosition();
+        const float dx=p.x-cp.x, dy=p.y-cp.y;
+        const bool close=dx*dx+dy*dy<=4.f && std::fabs(p.z-cp.z)<=1.5f;
+        if (item->kind==hh::WindowKind) {
+            if (CGlass::IsObjectGlass(&obj) && obj.objectFlags.bGlassBrokenAltogether) {
+                if (ImGui::Button("Record observed native broken pane")) m_Household.ObserveBreak(id);
+            } else {
+                ImGui::BeginDisabled(!close || !CanBreakHousePane(obj));
+                if (ImGui::Button("Break native glass pane (test copy only)")) {
+                    CGlass::WindowRespondsToCollision(&obj,400.f,CVector{0.f,0.f,0.f},p,true);
+                    if (obj.objectFlags.bGlassBrokenAltogether) {
+                        m_Household.ObserveBreak(id);
+                        m_Status="Native glass break confirmed; physical repair requires a fresh pane.";
+                    } else m_Status="Engine did not confirm glass break.";
+                }
+                ImGui::EndDisabled();
+            }
+        }
+        if (item->kind==hh::EntryDoorKind && IsNativeHingedDoor(obj)) {
+            const float angle=DoorAngleDelta(obj);
+            ImGui::Text("Native hinge angle: %.1f degrees",static_cast<double>(angle)*57.2957795);
+            if (ImGui::Button("Read actual door position")) {
+                m_Status=m_Household.ObserveDoor(id,std::fabs(angle)>0.523599f)
+                    ?"Native door position observed.":"Door state rejected by virtual lock.";
+            }
+            ImGui::BeginDisabled(!close || item->locked || item->condition==0 ||
+                !obj.GetIsStatic() || std::fabs(angle)>0.10f || obj.objectFlags.bIsDoorMoving);
+            if (ImGui::Button("Nudge native unlocked hinge (test copy only)")) {
+                // Small native angular impulse; engine collision and spring remain in charge.
+                // No teleport, collision disabling, force-unlock or invented completion.
+                obj.SetIsStatic(false);
+                obj.AddToMovingList();
+                obj.m_vecTurnSpeed.z=0.035f;
+                m_Status="Hinge impulse requested; observe actual position after movement.";
+            }
+            ImGui::EndDisabled();
+        }
+    }
     ImGui::Separator();
     ImGui::TextDisabled("Actions below change simulation data only.");
     for (unsigned a=0;a<hh::ActionCount;++a) {
@@ -442,6 +537,53 @@ void LivingWorldHouseDebugModule::RenderHousehold() {
         m_Status="Virtual object removed; no game entity deleted.";
     }
     ImGui::EndDisabled();
+}
+
+void LivingWorldHouseDebugModule::RenderHouseholdRoutines() {
+    namespace hh=livingworld::household;
+    if (!ImGui::TreeNode("Linked household activities and routines")) return;
+    auto* player=FindPlayerPed();
+    const bool safe=player && NearHouse(player,m_House) && player->IsAlive() &&
+        player->GetWantedLevel()==0 && !CTheScripts::IsPlayerOnAMission();
+    const auto local=[this,player,safe](unsigned id) {
+        const auto* x=m_Household.Find(id);
+        const auto* spot=x?m_House.Find(x->station):nullptr;
+        if(!safe||!x||!spot) return false;
+        const auto p=player->GetPosition();
+        const float dx=p.x-spot->point[0],dy=p.y-spot->point[1];
+        return hh::Local(true,!player->bInVehicle,false,static_cast<int>(player->GetAreaCode()),
+            *x,dx*dx+dy*dy,p.z-spot->point[2]);
+    };
+    ImGui::TextWrapped("Use nearby registered item IDs. Food, detergent and repair kits are household stock, not CJ's GTA inventory. Automatic routines run only while locally safe.");
+    ImGui::BeginDisabled(!safe);
+    ImGui::Checkbox("Automatic virtual pet routine",&m_AutoPets);
+    ImGui::Checkbox("Automatic virtual housekeeping",&m_AutoClean);
+    ImGui::InputInt("Source / ingredients / supply ID",&m_SourceId);
+    ImGui::InputInt("Destination / appliance / pet ID",&m_TargetId);
+    ImGui::InputInt("Prepared meal ID",&m_MealId);
+    ImGui::InputInt("Transfer units",&m_TransferCount);
+    const auto src=static_cast<unsigned>(m_SourceId),dst=static_cast<unsigned>(m_TargetId),
+        meal=static_cast<unsigned>(m_MealId);
+    ImGui::BeginDisabled(!local(src)||!local(dst));
+    if(ImGui::Button("Transfer stock")) m_Status=m_TransferCount>0&&
+        m_Household.Transfer(src,dst,static_cast<unsigned>(m_TransferCount))?"Stock moved.":"Transfer rejected.";
+    ImGui::BeginDisabled(!local(meal));
+    if(ImGui::Button("Cook meal with powered appliance")) {
+        const auto* appliance=m_Household.Find(dst);
+        const auto* spot=appliance?m_House.Find(appliance->station):nullptr;
+        if(spot) RequestPlayerHouseActivity(player,*spot); // ambient request, not completion
+        m_Status=m_Household.Cook(dst,src,meal)?"Virtual meal prepared.":"Recipe rejected.";
+    }
+    ImGui::EndDisabled();
+    if(ImGui::Button("Feed pet from stock")) m_Status=m_Household.FeedFromStock(dst,src)
+        ?"Pet food consumed.":"Feeding rejected.";
+    if(ImGui::Button("Clean using detergent")) m_Status=m_Household.CleanWithSupply(dst,src)
+        ?"Object cleaned in simulation.":"Cleaning rejected.";
+    if(ImGui::Button("Repair using kit (simulation only)")) m_Status=m_Household.RepairWithSupply(dst,src)
+        ?"Virtual object repaired.":"Repair rejected.";
+    ImGui::EndDisabled();
+    ImGui::EndDisabled();
+    ImGui::TreePop();
 }
 
 json LivingWorldHouseDebugModule::Serialize() const {
@@ -464,6 +606,8 @@ json LivingWorldHouseDebugModule::Serialize() const {
 void LivingWorldHouseDebugModule::Deserialize(const json& state) {
     // Never resurrect live NPC sessions or object refs from settings JSON.
     ClearHouseholdBindings();
+    m_HouseClock.Reset();
+    m_AutoPets=m_AutoClean=false;
     m_Guests.Release(nullptr, m_House, false);
     ClearBoundObject();
     if (state.is_object()) {
