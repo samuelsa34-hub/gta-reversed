@@ -5,7 +5,7 @@
 #include <cstdint>
 
 class CVehicle;
-struct CVector;
+class CVector;
 
 namespace livingworld {
 
@@ -30,6 +30,7 @@ public:
     bool Hold();
     void Clear();
 
+    [[nodiscard]] bool Contains(const CVehicle* vehicle) const;
     [[nodiscard]] std::size_t GetVehicleCount() const { return m_Count; }
     [[nodiscard]] CVehicle* GetLeader() const { return m_Count ? m_Vehicles[0] : nullptr; }
     [[nodiscard]] bool IsMoving() const { return m_Moving; }

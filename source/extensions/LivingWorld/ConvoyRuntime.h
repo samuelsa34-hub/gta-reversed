@@ -1,7 +1,7 @@
 #pragma once
 
 class CVehicle;
-struct CVector;
+class CVector;
 
 namespace livingworld {
 

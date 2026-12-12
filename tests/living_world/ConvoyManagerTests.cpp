@@ -21,6 +21,9 @@ int main() {
         CHECK(!convoy.DriveToWaypoint(CVector{10, 20, 0}));
         CHECK(!convoy.AddVehicle(nullptr));
         CHECK(convoy.AddVehicle(&lead));
+        CHECK(convoy.Contains(&lead));
+        CHECK(!convoy.Contains(&extra));
+        CHECK(!convoy.Contains(nullptr));
         CHECK(!convoy.AddVehicle(&lead));
         CHECK(convoy.AddVehicle(&first));
         CHECK(convoy.AddVehicle(&second));

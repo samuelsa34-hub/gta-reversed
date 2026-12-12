@@ -1,6 +1,6 @@
 #pragma once
 #include <algorithm>
-struct CVector { float x{}, y{}, z{}; };
+class CVector { public: float x{}, y{}, z{}; };
 struct MockAutoPilot {
     unsigned char cruiseSpeed{};
     int mission{1};

@@ -19,6 +19,7 @@
 #include "CDarkelDebugModule.h"
 #include "HooksDebugModule/HooksDebugModule.h"
 #include "CTeleportDebugModule.h"
+#include "LivingWorldDebugModule.h"
 #include "ParticleDebugModule.h"
 #include "PostEffectsDebugModule.h"
 #include "PoolsDebugModule.h"
@@ -93,6 +94,7 @@ void DebugModules::CreateModules() {
     Add<SpawnerDebugModule>();
     Add<MissionDebugModule>();
     Add<CheatDebugModule>();
+    Add<LivingWorldDebugModule>();
 
     // "Settings" menu
     Add<HooksDebugModule>();

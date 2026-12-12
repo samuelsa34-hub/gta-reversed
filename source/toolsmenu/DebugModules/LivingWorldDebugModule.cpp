@@ -1,0 +1,110 @@
+#include "StdInc.h"
+
+#include "LivingWorldDebugModule.h"
+#include "Pools/Pools.h"
+#include "Pools/VehiclePool.h"
+#include "Radar.h"
+
+#include <imgui.h>
+
+namespace {
+
+CVehicle* FindClosestDrivenCar(const livingworld::ConvoyManager& convoy) {
+    const auto* player = FindPlayerPed();
+    const auto* pool = GetVehiclePool();
+    if (!player || !pool) {
+        return nullptr;
+    }
+    CVehicle* closest = nullptr;
+    float bestDistSq = 40.f * 40.f;
+    for (auto& vehicle : pool->GetAllValid()) {
+        if (!vehicle.IsAutomobile() || !vehicle.m_pDriver || vehicle.m_pDriver == player
+            || vehicle.vehicleFlags.bEngineBroken || convoy.Contains(&vehicle)) {
+            continue;
+        }
+        const float distSq = (vehicle.GetPosition() - player->GetPosition()).SquaredMagnitude2D();
+        if (distSq < bestDistSq) {
+            closest = &vehicle;
+            bestDistSq = distSq;
+        }
+    }
+    return closest;
+}
+
+bool ReadPlayerWaypoint(float (&target)[3]) {
+    for (const auto& trace : CRadar::ms_RadarTrace) {
+        if (trace.m_bTrackingBlip && trace.m_nBlipSprite == RADAR_SPRITE_WAYPOINT) {
+            target[0] = trace.m_vPosition.x;
+            target[1] = trace.m_vPosition.y;
+            target[2] = trace.m_vPosition.z;
+            return true;
+        }
+    }
+    return false;
+}
+
+} // namespace
+
+void LivingWorldDebugModule::RenderMenuEntry() {
+    if (ImGui::BeginMenu("Tools")) {
+        ImGui::MenuItem("Living World - Convoy", nullptr, &m_IsOpen);
+        ImGui::EndMenu();
+    }
+}
+
+void LivingWorldDebugModule::RenderWindow() {
+    if (!m_IsOpen) {
+        return;
+    }
+    ImGui::SetNextWindowSize({440.f, 335.f}, ImGuiCond_FirstUseEver);
+    if (ImGui::Begin("Living World - Convoy (experimental)", &m_IsOpen)) {
+        ImGui::TextUnformatted("Existing NPC-driven cars only; no vehicle spawning.");
+        ImGui::Text("Vehicles: %zu / %zu", m_Convoy.GetVehicleCount(), livingworld::ConvoyManager::MaxVehicles);
+        if (ImGui::Button("Register CJ's current car")) {
+            auto* vehicle = FindPlayerVehicle(0, true);
+            auto* player = FindPlayerPed();
+            if (!vehicle || !vehicle->m_pDriver || vehicle->m_pDriver == player) {
+                m_Status = "CJ must be a passenger with an NPC driver.";
+            } else {
+                m_Status = m_Convoy.AddVehicle(vehicle) ? "Vehicle added." : "Vehicle cannot be registered.";
+            }
+        }
+        if (ImGui::Button("Register nearby NPC-driven car (40m)")) {
+            if (auto* vehicle = FindClosestDrivenCar(m_Convoy)) {
+                m_Status = m_Convoy.AddVehicle(vehicle) ? "Vehicle added." : "Vehicle cannot be registered.";
+            } else {
+                m_Status = "No eligible nearby NPC vehicle found.";
+            }
+        }
+        ImGui::Separator();
+        ImGui::InputFloat3("Destination XYZ", m_Destination);
+        if (ImGui::Button("Use map waypoint")) {
+            m_Status = ReadPlayerWaypoint(m_Destination)
+                ? "Waypoint selected. Dispatch when ready."
+                : "Set a waypoint on the game map first.";
+        }
+        ImGui::SliderInt("Cruise speed", &m_CruiseSpeed, 8, 90);
+        if (ImGui::Button("Dispatch")) {
+            m_Status = m_Convoy.DriveToWaypoint(
+                CVector{m_Destination[0], m_Destination[1], m_Destination[2]},
+                static_cast<std::uint8_t>(m_CruiseSpeed))
+                ? "Driving commands sent." : "Dispatch refused: check drivers and destination.";
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Regroup")) {
+            m_Status = m_Convoy.Regroup() ? "Regroup command sent." : "Regroup unavailable.";
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Hold")) {
+            m_Status = m_Convoy.Hold() ? "Hold command sent." : "Hold incomplete.";
+        }
+        if (ImGui::Button("Clear convoy")) {
+            m_Convoy.Clear();
+            m_Status = "Registration cleared.";
+        }
+        ImGui::Separator();
+        ImGui::TextWrapped("%s", m_Status.c_str());
+        ImGui::TextDisabled("F7 toggles tools. Do not use during a mission.");
+    }
+    ImGui::End();
+}

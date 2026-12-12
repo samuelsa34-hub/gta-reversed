@@ -28,6 +28,18 @@ bool ConvoyManager::AddVehicle(CVehicle* vehicle) {
     return true;
 }
 
+bool ConvoyManager::Contains(const CVehicle* vehicle) const {
+    if (!vehicle) {
+        return false;
+    }
+    for (std::size_t i = 0; i < m_Count; ++i) {
+        if (m_Vehicles[i] == vehicle) {
+            return true;
+        }
+    }
+    return false;
+}
+
 bool ConvoyManager::CanDrive() const {
     if (m_Count == 0) {
         return false;
