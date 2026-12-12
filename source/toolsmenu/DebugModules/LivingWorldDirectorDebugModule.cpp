@@ -4,6 +4,7 @@
 #include "Radar.h"
 #include "extensions/LivingWorld/DirectorConnectedPolicy.h"
 #include "extensions/LivingWorld/LieutenantPresencePolicy.h"
+#include "extensions/LivingWorld/HqConvoyOrder.h"
 #include "TaskSimpleChat.h"
 #include "TaskManager.h"
 #include "TaskComplexGoToPointAndStandStill.h"
@@ -114,6 +115,7 @@ const char* MissionStateName(WorldMissionState state) {
 }
 
 LivingWorldDirectorDebugModule::~LivingWorldDirectorDebugModule() {
+    SharedHqConvoyOrder().Cancel();
     ClearBoundLieutenants();
 }
 
@@ -205,7 +207,8 @@ void LivingWorldDirectorDebugModule::UpdateLieutenantContracts(
 void LivingWorldDirectorDebugModule::UpdateHeadquartersRoutine(
     CPlayerPed* player, std::uint32_t now, bool playerAlive, bool scriptedMission
 ) {
-    if (m_Meeting.Active() || !m_HqRoutine.Poll(now)) return;
+    if (m_Meeting.Active() || SharedHqConvoyOrder().Pending() ||
+        SharedHqConvoyOrder().Dispatched() || !m_HqRoutine.Poll(now)) return;
     if (!playerAlive || scriptedMission || player->bInVehicle ||
         player->GetWantedLevel() != 0 || !m_Headquarters.HasCenter() ||
         m_World.Missions().State() == WorldMissionState::Active) return;
@@ -249,6 +252,7 @@ void LivingWorldDirectorDebugModule::UpdateHeadquartersRoutine(
 }
 
 bool LivingWorldDirectorDebugModule::MeetingContextSafe(CPlayerPed* player) const {
+    if (SharedHqConvoyOrder().Pending() || SharedHqConvoyOrder().Dispatched()) return false;
     if (!player || !player->IsAlive() || player->bInVehicle ||
         CTheScripts::IsPlayerOnAMission() || player->GetWantedLevel() != 0 ||
         !m_HasMeetingRoom || !m_Headquarters.HasCenter() ||
@@ -314,6 +318,23 @@ void LivingWorldDirectorDebugModule::UpdateMeeting(CPlayerPed* player, std::uint
     }
 }
 
+void LivingWorldDirectorDebugModule::UpdateTransportOrder(CPlayerPed* player, std::uint32_t now) {
+    auto& order = SharedHqConvoyOrder();
+    order.Tick(now);
+    if (!order.Pending()) return;
+    const auto id = order.Issuer();
+    const auto* office = m_Headquarters.Find(id);
+    const auto* entry = m_Lieutenants.Find(id);
+    bool safe = player && player->IsAlive() && !CTheScripts::IsPlayerOnAMission() &&
+        player->GetWantedLevel() == 0 && !m_Meeting.Active() &&
+        m_World.Missions().State() != WorldMissionState::Active &&
+        office && office->duty == HeadquartersDuty::Transport && entry && entry->actor &&
+        entry->actor->IsAlive() && player->GetPlayerGroup().GetMembership().IsFollower(entry->actor);
+    for (const auto& member : m_Lieutenants.Entries())
+        if (member.mission.State() == WorldMissionState::Active) safe = false;
+    if (!safe) order.Cancel();
+}
+
 void LivingWorldDirectorDebugModule::Update() {
     const auto now = static_cast<std::uint32_t>(CTimer::GetTimeInMS());
     m_World.Tick(now);
@@ -322,6 +343,7 @@ void LivingWorldDirectorDebugModule::Update() {
     const bool scriptedMission = CTheScripts::IsPlayerOnAMission();
 
     UpdateLieutenantContracts(player, now, playerAlive, scriptedMission);
+    UpdateTransportOrder(player, now);
     UpdateMeeting(player, now);
     UpdateHeadquartersRoutine(player, now, playerAlive, scriptedMission);
 
@@ -411,6 +433,10 @@ void LivingWorldDirectorDebugModule::RenderWindow() {
                 RenderMeeting();
                 ImGui::EndTabItem();
             }
+            if (ImGui::BeginTabItem("HQ transport")) {
+                RenderTransportOrders();
+                ImGui::EndTabItem();
+            }
             if (ImGui::BeginTabItem("Estate budget")) {
                 RenderEconomy();
                 ImGui::EndTabItem();
@@ -425,8 +451,8 @@ void LivingWorldDirectorDebugModule::RenderWindow() {
 }
 
 void LivingWorldDirectorDebugModule::RenderContracts() {
-    if (m_Meeting.Active()) {
-        ImGui::TextUnformatted("Finish or cancel the HQ meeting before accepting a contract.");
+    if (m_Meeting.Active() || SharedHqConvoyOrder().Pending() || SharedHqConvoyOrder().Dispatched()) {
+        ImGui::TextUnformatted("Finish or cancel the HQ meeting or transport order before accepting a contract.");
         return;
     }
     ImGui::Text("Delivery status: %s", MissionStateName(m_World.Missions().State()));
@@ -591,7 +617,8 @@ void LivingWorldDirectorDebugModule::RenderSocial() {
 
 void LivingWorldDirectorDebugModule::RenderHeadquarters() {
     auto* player = FindPlayerPed();
-    const bool canMark = !m_Meeting.Active() && player && player->IsAlive() && !player->bInVehicle &&
+    const bool canMark = !m_Meeting.Active() && !SharedHqConvoyOrder().Pending() &&
+        !SharedHqConvoyOrder().Dispatched() && player && player->IsAlive() && !player->bInVehicle &&
         !CTheScripts::IsPlayerOnAMission();
     ImGui::TextWrapped("Mark real positions in an existing interior or estate. No new building or furniture is created.");
     const auto now = static_cast<std::uint32_t>(CTimer::GetTimeInMS());
@@ -635,7 +662,8 @@ void LivingWorldDirectorDebugModule::RenderHeadquarters() {
     }
     ImGui::SameLine();
     if (ImGui::Button("Remove selected office")) {
-        m_Status = !m_Meeting.Active() && m_Headquarters.Remove(id) ? "Office assignment removed; missions unchanged."
+        m_Status = !m_Meeting.Active() && !SharedHqConvoyOrder().Pending() &&
+            !SharedHqConvoyOrder().Dispatched() && m_Headquarters.Remove(id) ? "Office assignment removed; missions unchanged."
                                             : "No selected office.";
     }
     ImGui::Separator();
@@ -767,6 +795,54 @@ void LivingWorldDirectorDebugModule::RenderMeeting() {
     ImGui::TextWrapped("Same-floor local movement only. Office routines pause during the meeting. No spoken dialogue, dispatch orders or forced native task cancellation.");
 }
 
+void LivingWorldDirectorDebugModule::RenderTransportOrders() {
+    auto& order = SharedHqConvoyOrder();
+    auto* player = FindPlayerPed();
+    const auto now = static_cast<std::uint32_t>(CTimer::GetTimeInMS());
+    UpdateTransportOrder(player, now);
+    ImGui::Text("Transport order: %s", HqConvoyOrderLabel(order.State()));
+    if (order.Issuer()) {
+        const auto dest = order.Destination();
+        ImGui::Text("Issuer #%u | destination %.1f, %.1f, %.1f | speed %u",
+            order.Issuer(), dest.x, dest.y, dest.z, static_cast<unsigned>(order.Speed()));
+    }
+    for (const auto& office : m_Headquarters.Offices()) {
+        if (!office.contactId || office.duty != HeadquartersDuty::Transport) continue;
+        ImGui::PushID(static_cast<int>(office.contactId));
+        for (const auto& contact : m_World.Social().Contacts()) {
+            if (contact.id != office.contactId) continue;
+            if (ImGui::Selectable(contact.nickname.c_str(),
+                m_SelectedContactId == static_cast<int>(contact.id)))
+                m_SelectedContactId = static_cast<int>(contact.id);
+            break;
+        }
+        ImGui::PopID();
+    }
+    ImGui::SliderInt("Order cruise speed", &m_HqTransportSpeed, 8, 90);
+    if (ImGui::Button("Prepare transport order from map waypoint")) {
+        const auto id = m_SelectedContactId > 0 ? static_cast<std::uint32_t>(m_SelectedContactId) : 0u;
+        const auto* office = m_Headquarters.Find(id);
+        const auto* entry = m_Lieutenants.Find(id);
+        bool authorized = office && office->duty == HeadquartersDuty::Transport &&
+            entry && entry->actor && player && player->GetWantedLevel() == 0 &&
+            !m_Meeting.Active() && m_World.Missions().State() != WorldMissionState::Active &&
+            IsBoundLieutenantReady(player, id) &&
+            m_Headquarters.CanBriefAtOffice(id, ReadHeadquartersPosition(player),
+                ReadHeadquartersPosition(entry->actor), true);
+        for (const auto& member : m_Lieutenants.Entries())
+            if (member.mission.State() == WorldMissionState::Active) authorized = false;
+        float target[3]{};
+        if (authorized && ReadPlayerWaypoint(target) &&
+            order.Prepare(id, {target[0], target[1], target[2]}, m_HqTransportSpeed, now, true))
+            m_Status = "Order prepared. Board an NPC-driven leader and confirm in Convoy within five minutes.";
+        else m_Status = "Need a live transport lieutenant at their office, a map waypoint and no active order or contract.";
+    }
+    if (ImGui::Button("Cancel pending transport order")) {
+        if (order.Cancel()) m_Status = "Pending transport order cancelled.";
+    }
+    ImGui::TextWrapped("This transfers a destination and cruise speed to the existing Convoy tool. Register vehicles, assign a chauffeur and board there. No automatic dispatch or garage routing.");
+}
+
 void LivingWorldDirectorDebugModule::RenderEconomy() {
     ImGui::Text("Virtual estate funds: $%llu",
         static_cast<unsigned long long>(m_World.Economy().Balance()));
@@ -819,6 +895,7 @@ void LivingWorldDirectorDebugModule::Deserialize(const json& state) {
     m_Headquarters = {};
     m_HeadquartersDuty = 0;
     m_HqRoutine.Disable();
+    SharedHqConvoyOrder().Cancel();
     m_Meeting = {};
     m_MeetingSeats = {};
     m_HasMeetingRoom = false;
