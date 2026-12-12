@@ -10,6 +10,38 @@
 int main() {
     using namespace livingworld;
     WorldDirector world;
+    auto& agency = world.Agencies();
+    CHECK(SpecialAgencyWorld::SiteCount == 14);
+    CHECK(agency.State(14) == nullptr);
+    CHECK(agency.Visit(14, true, false) == AgencyVisit::Invalid);
+    CHECK(!agency.Interact(AgencyAction::Talk));
+    CHECK(agency.Visit(0, false, false) == AgencyVisit::Denied);
+    CHECK(agency.State(0)->denied == 1);
+    CHECK(agency.Visit(0, true, true) == AgencyVisit::Busy);
+    CHECK(agency.Visit(0, true, false) == AgencyVisit::Entered);
+    CHECK(agency.Visit(1, true, false) == AgencyVisit::Busy);
+    CHECK(!agency.Interact(AgencyAction::Toggle, true));
+    CHECK(agency.Interact(AgencyAction::Toggle));
+    CHECK(agency.State(0)->applianceOn);
+    CHECK(agency.Interact(AgencyAction::Door));
+    CHECK(agency.Interact(AgencyAction::Examine));
+    CHECK(agency.Interact(AgencyAction::Rest));
+    CHECK(agency.Interact(AgencyAction::Talk));
+    CHECK(agency.Interact(AgencyAction::Training));
+    CHECK(!agency.Interact(AgencyAction::Count));
+    CHECK(agency.State(0)->interactions == 6);
+    CHECK(agency.State(0)->doorOpen && agency.State(0)->exhibitSeen && agency.State(0)->rested);
+    CHECK(agency.State(0)->conversations == 1 && agency.State(0)->training == 1);
+    CHECK(agency.Leave());
+    CHECK(!agency.Leave());
+    for (std::size_t i = 0; i < SpecialAgencyWorld::SiteCount; ++i) {
+        CHECK(agency.Visit(i, true, false) == AgencyVisit::Entered);
+        CHECK(agency.Interact(AgencyAction::Talk));
+        CHECK(agency.Leave());
+        CHECK(SpecialAgencyWorld::StaffBudget(i, 12) > SpecialAgencyWorld::StaffBudget(i, 2));
+    }
+    CHECK(agency.State(0)->applianceOn && !agency.State(1)->applianceOn);
+    CHECK(SpecialAgencyWorld::StaffBudget(0, 24) == 0);
     CHECK(world.Police().Record(EvidenceKind::Witness, 80, 1000) == 1);
     CHECK(world.Police().Record(EvidenceKind::VehiclePlate, 100, 1000) == 2);
     CHECK(world.Police().SimulatedHeat(2000) == 2);
