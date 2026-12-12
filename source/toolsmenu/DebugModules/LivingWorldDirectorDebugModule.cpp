@@ -1082,7 +1082,7 @@ void LivingWorldDirectorDebugModule::RenderStaff() {
                 StaffPatrolSecond(minute, e.contactId) ? "Second point" : "Main post");
     }
     ImGui::Text("Staff assignments: %u | Scheduled on duty: %u | Observed at post: %u", total, onDuty, present);
-    ImGui::TextWrapped("Shift times use the GTA clock. Routines request walking and ambient standing only; no combat, cooking, cleaning or persistence. Salary accounting is virtual, independent of actual attendance.");
+    ImGui::TextWrapped("Shift times use the GTA clock. Routines request walking and ambient standing only; no combat, cooking or cleaning. Assignments persist, live actor links do not. Salary accounting is virtual, independent of actual attendance.");
 }
 
 EstateOperatingCosts LivingWorldDirectorDebugModule::OperatingCosts() const noexcept {
