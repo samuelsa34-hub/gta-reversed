@@ -3,6 +3,7 @@
 #include "extensions/LivingWorld/WorldDirector.h"
 #include "extensions/LivingWorld/FreeRoamContractPolicy.h"
 #include "extensions/LivingWorld/LieutenantRoster.h"
+#include "extensions/LivingWorld/HeadquartersPolicy.h"
 #include <cstdint>
 #include <string>
 #include <string_view>
@@ -26,6 +27,7 @@ private:
     void RenderPolice();
     void RenderSocial();
     void RenderEconomy();
+    void RenderHeadquarters();
     void ClearBoundLieutenants();
     void UpdateLieutenantContracts(CPlayerPed* player, std::uint32_t now, bool playerAlive, bool scriptedMission);
     bool TargetAvailable(livingworld::FreeRoamPoint target) const;
@@ -39,6 +41,8 @@ private:
     livingworld::FreeRoamPoint m_DeliveryTarget{};
     // Fixed-address slots; never move registered GTA reference addresses.
     livingworld::LieutenantRoster<CPed> m_Lieutenants{};
+    livingworld::HeadquartersPolicy m_Headquarters{};
+    int m_HeadquartersDuty{};
     bool m_ObserveWanted{};
     bool m_WantedBaselineReady{};
     unsigned m_LastWantedLevel{};
