@@ -21,6 +21,7 @@
 #include "extensions/LivingWorld/CityLifePolicy.h"
 #include "extensions/LivingWorld/EmergencyServicePolicy.h"
 #include "extensions/LivingWorld/PoliceStationPolicy.h"
+#include "extensions/LivingWorld/PoliceNetworkPolicy.h"
 
 #include <imgui.h>
 #include <cstdint>
@@ -613,6 +614,18 @@ void LivingWorldDirectorDebugModule::RenderWindow() {
         }
         ImGui::TextWrapped("Independent GPS contracts for recruited lieutenants; police, social and budget are simulated.");
         if (ImGui::BeginTabBar("WorldDirectorTabs")) {
+            if (ImGui::BeginTabItem("Police network")) {
+                namespace pn = livingworld::network;
+                ImGui::TextWrapped("Virtual planning catalog; no physical sites or spawned fleets.");
+                static int selected=0;
+                ImGui::SliderInt("Facility",&selected,0,static_cast<int>(pn::Sites.size())-1);
+                const auto& site=pn::Sites[static_cast<unsigned>(selected)];
+                const auto p=pn::Capacity(site.kind);
+                ImGui::Text("%s / %s",site.region.data(),site.district.data());
+                ImGui::Text("Floors %u | Staff %u | Cars %u | Motorcycles %u",p.floors,p.staff,p.cars,p.motorcycles);
+                ImGui::Text("Heavy %u | Helicopters %u | Boats %u | Prestige %u",p.heavy,p.helicopters,p.boats,p.prestige);
+                ImGui::EndTabItem();
+            }
             if (ImGui::BeginTabItem("Station preview")) {
                 namespace st = livingworld::station;
                 static st::Session session{};
