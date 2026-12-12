@@ -147,3 +147,8 @@ add_executable(living_world_station_tests PoliceStationTests.cpp)
 target_include_directories(living_world_station_tests PRIVATE ../../source/extensions/LivingWorld)
 target_compile_features(living_world_station_tests PRIVATE cxx_std_20)
 add_test(NAME living_world_station_tests COMMAND living_world_station_tests)
+
+add_executable(living_world_building_object_tests BuildingObjectTests.cpp)
+target_include_directories(living_world_building_object_tests PRIVATE ../../source/extensions/LivingWorld)
+target_compile_features(living_world_building_object_tests PRIVATE cxx_std_20)
+add_test(NAME living_world_building_object_tests COMMAND living_world_building_object_tests)
