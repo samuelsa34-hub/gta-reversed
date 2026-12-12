@@ -8,9 +8,11 @@ SITES = [
 FLOORS = dict(Local=1,Municipal=3,HQ=7,Special=3,Air=2,Marine=2)
 class Mesh:
     def __init__(self):
-        self.lines=[]; self.n=0
+        self.lines=["mtllib station.mtl"]; self.n=0
     def box(self,name,x,y,z,w,d,h):
         self.lines.append("o "+name)
+        material = "floor" if name.startswith("slab") else "wall" if any(name.endswith(t) for t in ("_side","_outer","_front_a","_front_b","_lintel")) else "light" if name.endswith("_light") else "wood" if name.endswith("_door") else "furniture"
+        self.lines.append("usemtl "+material)
         for a,b,c in [(0,0,0),(w,0,0),(w,d,0),(0,d,0),(0,0,h),(w,0,h),(w,d,h),(0,d,h)]:
             self.lines.append(f"v {x+a:.3f} {y+b:.3f} {z+c:.3f}")
         for face in [(1,4,3,2),(5,6,7,8),(1,2,6,5),(2,3,7,6),(3,4,8,7),(4,1,5,8)]:
@@ -98,6 +100,9 @@ def build(site,kind):
                 role=ROOMS[(floor*3+side*cols+col+site-1)%len(ROOMS)]
                 if floor==0 and side==0 and col==0: role="reception"
                 furnish(m,rooms[-1],role,x,y,z+.2)
+                m.box(tag+"_light",x+width/2-.6,y+depth/2-.15,z+3.3,1.2,.3,.08)
+                # Door leaf is parked open along the corridor-facing wall; static preview only.
+                m.box(tag+"_door",x+half,inner+(.13 if side==0 else -.95),z+.2,.06,.82,2.1)
             m.box(f"end_{floor}_{side}",length-.12,y,z+.2,.12,depth,3.2)
     return m,rooms
 
@@ -106,6 +111,7 @@ def main():
     parser.add_argument("output",type=Path)
     args=parser.parse_args()
     args.output.mkdir(parents=True,exist_ok=False)
+    (args.output/"station.mtl").write_text("newmtl floor\nKd 0.38 0.40 0.43\nnewmtl wall\nKd 0.78 0.80 0.82\nnewmtl furniture\nKd 0.25 0.30 0.35\nnewmtl wood\nKd 0.48 0.32 0.19\nnewmtl light\nKd 0.95 0.95 0.90\nKe 0.8 0.8 0.7\n",encoding="utf-8")
     manifest=[]
     for i,(name,kind) in enumerate(SITES,1):
         mesh,rooms=build(i,kind)
