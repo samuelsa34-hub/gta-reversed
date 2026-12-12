@@ -58,9 +58,12 @@ std::size_t HouseGuestManager::VisitorCount() const noexcept {
 
 std::size_t HouseGuestManager::Start(CPlayerPed* player, const HouseActivityPolicy& home,
                                     std::uint32_t now) {
-    if (m_Active || !player || !player->IsAlive() || !home.HasHome()
+    if (!player || !player->IsAlive() || !home.HasHome()
         || home.Spots().empty() || !PlayerNearHome(player, home)
-        || CTheScripts::IsPlayerOnAMission()) return 0;
+        || CTheScripts::IsPlayerOnAMission() || m_Allocated >= MaxGuests
+        || (m_Active && (GuestSessionExpired(now, m_StartedAt) ||
+                         m_HomeArea != static_cast<int>(player->GetAreaCode())))) return 0;
+    const bool wasActive = m_Active;
 
     auto& membership = player->GetPlayerGroup().GetMembership();
     // Snapshot the view before removing followers: removing during range
@@ -100,7 +103,7 @@ std::size_t HouseGuestManager::Start(CPlayerPed* player, const HouseActivityPoli
         membership.RemoveMember(guest); // No longer forced to follow CJ.
     }
     m_Active = m_Allocated != 0;
-    m_StartedAt = now;
+    if (!wasActive) m_StartedAt = now;
     return Count();
 }
 
