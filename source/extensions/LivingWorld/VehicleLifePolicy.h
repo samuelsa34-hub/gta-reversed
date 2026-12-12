@@ -46,6 +46,12 @@ inline bool SimulateDrive(VehicleCondition& c, DrivingSample s) noexcept {
         (s.slipping[i]?s.seconds*.025:0.));
     return true;
 }
+// Powered trunk servo: use observed native angle, not a fictional open flag.
+inline double PoweredTrunkStep(double observed,bool open,double seconds) noexcept {
+    if(!std::isfinite(observed)||observed<0||observed>1.01||
+        !std::isfinite(seconds)||seconds<=0||seconds>0.5)return -1;
+    return std::clamp(observed+(open?1.:-1.)*seconds*.8,0.,1.);
+}
 struct ServiceLocation {
     bool marked{};
     std::array<float,3> point{};

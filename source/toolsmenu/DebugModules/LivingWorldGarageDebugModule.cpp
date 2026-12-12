@@ -53,13 +53,16 @@ bool LivingWorldGarageDebugModule::BindSessionCar(CVehicle* car, std::uint32_t i
     for (const auto& e : m_Fleet.Entries())
         if (e.car && ((e.id == id && e.car != car) || (e.car == car && e.id != id))) return false;
     if (m_Cars.Find(id) == car) return true;
-    return m_Cars.Bind(id, car, RegisterFleetRef);
+    const bool bound=m_Cars.Bind(id, car, RegisterFleetRef);
+    if(bound)m_HaveSample=false;
+    return bound;
 }
 
 void LivingWorldGarageDebugModule::Update() {
     m_Fleet.Prune(ReleaseFleetRef);
     m_Cars.Prune();
     UpdateVehicleLife();
+    UpdatePoweredTrunk();
 }
 
 void LivingWorldGarageDebugModule::RenderMenuEntry() {
@@ -363,11 +366,13 @@ void LivingWorldGarageDebugModule::RenderVehicleInteractions() {
     ImGui::EndDisabled();
     ImGui::BeginDisabled(!ready || !Unlocked(car));
     if (ImGui::Button("Open selected physical component")) {
+        m_PoweredId=0;
         car->OpenDoor(player, part.node, part.door, 1.f, true);
         m_Status = "Native open request sent; observed angle determines cargo access.";
     }
     ImGui::SameLine();
     if (ImGui::Button("Close selected physical component")) {
+        m_PoweredId=0;
         car->OpenDoor(player, part.node, part.door, 0.f, true);
         m_Status = "Native close request sent.";
     }
@@ -413,8 +418,21 @@ void LivingWorldGarageDebugModule::RenderVehicleInteractions() {
     ImGui::EndDisabled();
 
     const auto boot = ReadAccess(player, car, Components[0]);
+    ImGui::BeginDisabled(!livingworld::CanAccessVehicle(boot)||!Unlocked(car));
+    if(ImGui::Button("Power-open trunk")){
+        m_PoweredId=m_SelectedId;m_PoweredOpen=true;
+        m_PoweredStart=m_PoweredLast=static_cast<std::uint32_t>(CTimer::GetTimeInMS());
+    }
+    ImGui::SameLine();
+    if(ImGui::Button("Power-close trunk")){
+        m_PoweredId=m_SelectedId;m_PoweredOpen=false;
+        m_PoweredStart=m_PoweredLast=static_cast<std::uint32_t>(CTimer::GetTimeInMS());
+    }
+    ImGui::EndDisabled();
+    if(m_PoweredId&&ImGui::Button("Stop trunk motor"))m_PoweredId=0;
+    ImGui::TextDisabled("Powered trunk: %s",m_PoweredId?"running":"idle");
     const float opening = boot.componentIntact ? car->GetDooorAngleOpenRatio(DOOR_BOOT) : 0.f;
-    const bool cargoReady = livingworld::CanAccessCargo(boot, Unlocked(car), opening);
+    const bool cargoReady = !m_PoweredId && livingworld::CanAccessCargo(boot, Unlocked(car), opening);
     ImGui::Separator();
     ImGui::Text("Trunk access: %s", cargoReady ? "open and accessible" : "closed / unavailable");
     ImGui::TextWrapped("Virtual cargo only. No GTA cash, weapons, ammunition or world objects are created or removed.");
@@ -444,6 +462,32 @@ void LivingWorldGarageDebugModule::RenderVehicleInteractions() {
     ImGui::Text("Selected trunk:");
     if (record) for (const auto& item : record->trunk)
         ImGui::BulletText("%s : %u", item.name.c_str(), static_cast<unsigned>(item.quantity));
+}
+
+void LivingWorldGarageDebugModule::UpdatePoweredTrunk() {
+    if(!m_PoweredId)return;
+    const auto now=static_cast<std::uint32_t>(CTimer::GetTimeInMS());
+    auto* player=FindPlayerPed();
+    auto* car=SelectedCar();
+    const auto* record=m_Garage.Find(m_PoweredId);
+    if(m_GarageReadOnly||m_PoweredId!=m_SelectedId||!record||!car||
+        record->modelId!=static_cast<int>(car->GetModelIndex())||
+        !livingworld::CanAccessVehicle(ReadAccess(player,car,Components[0]))||!Unlocked(car)||
+        now-m_PoweredStart>4000u){
+        m_PoweredId=0;return;
+    }
+    const auto elapsed=now-m_PoweredLast;
+    if(elapsed<100u)return;
+    m_PoweredLast=now;
+    const auto observed=car->GetDooorAngleOpenRatio(DOOR_BOOT);
+    const auto next=livingworld::PoweredTrunkStep(observed,m_PoweredOpen,elapsed/1000.);
+    if(next<0){m_PoweredId=0;return;}
+    if((m_PoweredOpen&&observed>=.999f)||(!m_PoweredOpen&&observed<=.001f)){
+        m_PoweredId=0;return;
+    }
+    car->OpenDoor(player,CAR_BOOT,DOOR_BOOT,static_cast<float>(next),true);
+    if((m_PoweredOpen&&car->GetDooorAngleOpenRatio(DOOR_BOOT)>=.999f)||
+        (!m_PoweredOpen&&car->GetDooorAngleOpenRatio(DOOR_BOOT)<=.001f))m_PoweredId=0;
 }
 
 namespace {
@@ -507,6 +551,14 @@ void LivingWorldGarageDebugModule::UpdateVehicleLife() {
         // Opt-in native effect only for the exact CJ-driven car in safe free roam.
         // Never set engine-broken, force a restart, or change global handling.
         if(m_FuelCutoff&&condition->fuel<=0) automobile->SetEngineState(false);
+        // Use the damage manager's wheel status (native wheel physics reads it).
+        // Avoid BurstTyre(), which also increments a vanilla gunfire statistic.
+        if(m_TyreFailure&&!car->vehicleFlags.bTyresDontBurst)
+            for(unsigned i=0;i<4;i++){
+                const auto wheel=static_cast<eCarWheel>(i);
+                if(condition->tyres[i]<=0&&automobile->GetDamageManager().GetWheelStatus(wheel)==WHEEL_STATUS_OK)
+                    automobile->GetDamageManager().SetWheelStatus(wheel,WHEEL_STATUS_BURST);
+            }
     }else m_LastSpeed=0;
 }
 
@@ -517,6 +569,7 @@ void LivingWorldGarageDebugModule::RenderVehicleLife() {
         m_HaveSample=false;m_LastSpeed=0;
     }
     ImGui::Checkbox("Experimental native engine cutoff at empty tank",&m_FuelCutoff);
+    ImGui::Checkbox("Experimental native tyre failure at zero tread",&m_TyreFailure);
     ImGui::TextWrapped("Tracking pauses during missions, transport, wanted level, invalid samples and non-CJ driving. Wear and temperatures are virtual, not global handling changes.");
     auto* player=FindPlayerPed();
     auto* car=SelectedCar();
@@ -526,7 +579,8 @@ void LivingWorldGarageDebugModule::RenderVehicleLife() {
         ImGui::ProgressBar(static_cast<float>(condition->fuel/VehicleCondition::Tank));
         ImGui::Text("Oil %.1f%% | Brakes %.1f%% | Engine %.1f C | Brakes %.1f C",
             condition->oil,condition->brakes,condition->engineTemperature,condition->brakeTemperature);
-        for(std::size_t i=0;i<4;i++) ImGui::Text("Native wheel index %zu: tread %.1f%%",i,condition->tyres[i]);
+        const char* wheelNames[]={"Front left","Rear left","Front right","Rear right"};
+        for(std::size_t i=0;i<4;i++) ImGui::Text("%s: tread %.1f%%",wheelNames[i],condition->tyres[i]);
         if(condition->fuel<5) ImGui::TextDisabled("LOW FUEL");
         if(condition->oil<20||condition->brakes<20||*std::min_element(condition->tyres.begin(),condition->tyres.end())<20)
             ImGui::TextDisabled("SERVICE DUE");
@@ -653,7 +707,7 @@ void LivingWorldGarageDebugModule::Deserialize(const json& state) {
     std::vector<livingworld::GarageVehicle> records;
     std::vector<livingworld::TrunkItem> carried;
     std::array<livingworld::ServiceLocation,3> locations{};
-    m_TrackDriving=false;m_FuelCutoff=false;m_HaveSample=false;m_LastSpeed=0;
+    m_TrackDriving=false;m_FuelCutoff=false;m_TyreFailure=false;m_HaveSample=false;m_LastSpeed=0;m_PoweredId=0;
     std::uint32_t nextId = 0; // 0 is only used for legacy saves without nextId.
     try {
         if(const auto it=state.find("serviceLocations");it!=state.end()){

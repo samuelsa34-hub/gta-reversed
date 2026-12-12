@@ -4,6 +4,11 @@
 #define CHECK(x) do { if(!(x)){std::cerr<<"FAIL "<<#x<<" line "<<__LINE__<<'\n';return 1;} }while(false)
 int main(){
  using namespace livingworld;
+ CHECK(PoweredTrunkStep(0,true,.25)==.2);
+ CHECK(PoweredTrunkStep(1,false,.25)==.8);
+ CHECK(PoweredTrunkStep(.95,true,.25)==1);
+ CHECK(PoweredTrunkStep(.05,false,.25)==0);
+ CHECK(PoweredTrunkStep(.5,true,1)==-1);
  VehicleCondition c;
  CHECK(c.Valid());
  CHECK(SimulateDrive(c,{1,20,.8,.2,.3,true,{true,false,false,false}}));

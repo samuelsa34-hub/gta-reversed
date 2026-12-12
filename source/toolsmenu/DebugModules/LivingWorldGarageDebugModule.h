@@ -44,6 +44,10 @@ private:
     int m_ServiceLocationType{};
     bool m_TrackDriving{};
     bool m_FuelCutoff{};
+    bool m_TyreFailure{};
+    void UpdatePoweredTrunk();
+    std::uint32_t m_PoweredId{},m_PoweredStart{},m_PoweredLast{};
+    bool m_PoweredOpen{};
     bool m_HaveSample{};
     std::uint32_t m_SampleId{}, m_SampleTime{};
     std::array<float,3> m_SamplePosition{};

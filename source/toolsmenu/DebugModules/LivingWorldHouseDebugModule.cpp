@@ -86,6 +86,7 @@ std::size_t LivingWorldHouseDebugModule::AssignFollowers() {
 
 void LivingWorldHouseDebugModule::Update() {
     if (m_ReadOnly) {
+        m_HomeSession.Cancel();
         if (m_Guests.Active()) m_Guests.Release(nullptr, m_House, false);
         return;
     }
@@ -238,8 +239,17 @@ void LivingWorldHouseDebugModule::RenderWindow() {
                     ClearBoundObject();
                     m_BoundObject = obj;
                     CEntity::SafeRegisterRef(m_BoundObject);
-                    m_BoundSpot = spot->id;
-                    m_Status = "Bound a real loaded CObject for contextual action in this session.";
+                    bool registered=false;
+                    const auto address=reinterpret_cast<CEntity**>(&m_BoundObject);
+                    for(auto* ref=obj->m_pReferences;ref;ref=ref->m_pNext)
+                        if(ref->m_ppEntity==address){registered=true;break;}
+                    if(registered){
+                        m_BoundSpot=spot->id;
+                        m_Status="Bound a real loaded CObject for contextual action in this session.";
+                    }else{
+                        m_BoundObject=nullptr;m_BoundSpot=0;
+                        m_Status="Native reference registration failed; object not retained.";
+                    }
                 } else {
                     m_Status = "No loaded dynamic CObject near CJ and selected station (static furniture may be buildings).";
                 }
