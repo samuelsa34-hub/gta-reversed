@@ -55,6 +55,17 @@ int main() {
     CHECK(business.SettledCycles() == 13 && business.Balance() == 8565);
     CHECK(business.Journal()[0].cycle == 13 && business.Journal()[0].closingBalance == 8565);
     CHECK(business.Journal()[1].cycle == 2);
+    EstateEconomy capped;
+    CHECK(capped.Credit(EstateEconomy::MaxBalance));
+    CHECK(capped.Purchase(EstateAssetKind::Business, "Store", 100, 0));
+    CHECK(capped.Credit(100));
+    CHECK(capped.StartAccounting(0));
+    CHECK(capped.SettleCycle(day) == R::BalanceFull);
+    CHECK(capped.PendingStatement()->gross == 100);
+    CHECK(capped.Purchase(EstateAssetKind::Business, "New store", 1000, 0));
+    CHECK(capped.SettleCycle(day+1) == R::Settled);
+    CHECK(capped.Balance() == EstateEconomy::MaxBalance - 900);
+    CHECK(capped.Journal()[0].statement.gross == 100);
     EstateEconomy wrapped;
     constexpr auto max = std::numeric_limits<std::uint32_t>::max();
     CHECK(wrapped.Credit(10) && wrapped.StartAccounting(max-99,{1,0}));
