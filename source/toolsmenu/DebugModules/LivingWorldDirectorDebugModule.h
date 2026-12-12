@@ -19,6 +19,9 @@ class CPlayerPed;
 // scripted missions, wanted level, relationship system or game save files.
 class LivingWorldDirectorDebugModule final : public DebugModule {
 public:
+    LivingWorldDirectorDebugModule();
+    static bool IsHouseActorReserved(const CPed* actor) noexcept;
+    static bool HouseContextReady() noexcept;
     ~LivingWorldDirectorDebugModule() override;
     void Update() override;
     void RenderMenuEntry() override;
@@ -27,6 +30,7 @@ public:
     void Deserialize(const json& state) override;
     std::string_view GetID() const override { return "LivingWorldDirectorDebugModule"; }
 private:
+    inline static const LivingWorldDirectorDebugModule* s_Instance{};
     void RenderContracts();
     void RenderPolice();
     void RenderSocial();

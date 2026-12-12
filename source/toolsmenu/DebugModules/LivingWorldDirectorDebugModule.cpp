@@ -151,7 +151,25 @@ const char* MissionStateName(WorldMissionState state) {
 }
 }
 
+LivingWorldDirectorDebugModule::LivingWorldDirectorDebugModule() {
+    s_Instance = this;
+}
+
+bool LivingWorldDirectorDebugModule::IsHouseActorReserved(const CPed* actor) noexcept {
+    if (!actor || !s_Instance || s_Instance->m_DirectorReadOnly) return true;
+    if (s_Instance->m_Lieutenants.IsAssigned(actor) || s_Instance->m_Staff.HasActor(actor)) return true;
+    const auto* fleet = LivingWorldGarageDebugModule::GetFleet();
+    return fleet && std::any_of(fleet->Entries().begin(), fleet->Entries().end(),
+        [actor](const auto& entry) { return entry.driver == actor; });
+}
+
+bool LivingWorldDirectorDebugModule::HouseContextReady() noexcept {
+    return s_Instance && !s_Instance->m_DirectorReadOnly &&
+        !SharedChauffeurService().directorBusy;
+}
+
 LivingWorldDirectorDebugModule::~LivingWorldDirectorDebugModule() {
+    if (s_Instance == this) s_Instance = nullptr;
     SharedHqConvoyOrder().Cancel();
     m_Staff.Clear(ReleaseStaffRef);
     ClearBoundLieutenants();
@@ -177,8 +195,7 @@ bool LivingWorldDirectorDebugModule::BindNearestFollower(CPlayerPed* player) {
             closest = member;
         }
     }
-    return m_Lieutenants.Bind(id, closest,
-        [](CPed*& actor) { CEntity::SafeRegisterRef(actor); });
+    return m_Lieutenants.Bind(id, closest, RegisterStaffRef);
 }
 
 bool LivingWorldDirectorDebugModule::IsBoundLieutenantReady(
@@ -245,7 +262,8 @@ void LivingWorldDirectorDebugModule::UpdateLieutenantContracts(
 void LivingWorldDirectorDebugModule::UpdateHeadquartersRoutine(
     CPlayerPed* player, std::uint32_t now, bool playerAlive, bool scriptedMission
 ) {
-    if (SharedChauffeurService().service.Active() || m_Meeting.Active() || SharedHqConvoyOrder().Pending() ||
+    if (SharedChauffeurService().service.Active() || SharedChauffeurService().convoyRegistered ||
+        m_Meeting.Active() || SharedHqConvoyOrder().Pending() ||
         SharedHqConvoyOrder().Dispatched() || !m_HqRoutine.Poll(now)) return;
     if (!playerAlive || scriptedMission || player->bInVehicle ||
         player->GetWantedLevel() != 0 || !m_Headquarters.HasCenter() ||
@@ -263,6 +281,9 @@ void LivingWorldDirectorDebugModule::UpdateHeadquartersRoutine(
         if (!actor || actor == player || !actor->IsAlive() || actor->bInVehicle ||
             !player->GetPlayerGroup().GetMembership().IsFollower(actor) ||
             !IsLieutenantContact(m_World.Social(), office.contactId)) continue;
+        const auto* fleet = LivingWorldGarageDebugModule::GetFleet();
+        if (fleet && std::any_of(fleet->Entries().begin(), fleet->Entries().end(),
+            [actor](const auto& binding) { return binding.driver == actor; })) continue;
         const auto actorPos = ReadHeadquartersPosition(actor);
         // Existing same-floor positions only; no teleportation or cross-floor routing.
         const bool local = HeadquartersWithin(actorPos, playerPos, 35.f, 2.5f) &&
