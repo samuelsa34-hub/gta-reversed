@@ -168,6 +168,13 @@ bool ConvoyManager::Hold() {
     return allHeld;
 }
 
+bool ConvoyManager::MarkStoppedServiceArrival() {
+    RemoveLostVehicles();
+    if (m_Count != 1 || m_Moving || m_TripState != TripState::Interrupted || !CanDrive()) return false;
+    m_TripState = TripState::Arrived;
+    return true;
+}
+
 TripState ConvoyManager::UpdateTrip(bool cjSeated, bool chauffeurReady) {
     if (m_TripState != TripState::EnRoute) {
         return m_TripState;
