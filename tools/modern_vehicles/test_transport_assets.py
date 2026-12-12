@@ -14,7 +14,7 @@ class SourceAssetTests(unittest.TestCase):
         self.models = json.loads((ART / "manifest.json").read_text(encoding="utf-8"))["models"]
 
     def test_inventory_and_hashes(self):
-        self.assertEqual(len(self.models), 26)
+        self.assertEqual(len(self.models), 28)
         self.assertEqual(len({m["path"] for m in self.models}), len(self.models))
         self.assertEqual(sum(m["status"] == "source_only" for m in self.models), 21)
         for m in self.models:

@@ -9,3 +9,7 @@ Five independent fictional facility presets: two airfields, a naval station and 
 ## Native acceptance backlog
 
 Build original fictional carrier and base environments with interior hangar, bridge, crew quarters, canteen, medical room, maintenance workshop, and recreational spaces. Export separate world meshes and collision; define fictional world anchors, streaming sectors and pedestrian path graphs; map crew slots onto actual GTA peds, task scheduler and bounded spawn budget. Native deck surface, aircraft docking, transition between water and air (ICON A5), launch/recovery animations, save persistence, and an entirely fictional arcade mission require integration and in-game validation. No real military facility coordinates or intrusion methods are modeled.
+
+## Source art published
+
+Original stylized OBJ blockouts: Ocean Crown carrier exterior, ICON A5-inspired amphibious visual prototype, fictional airfield scene, and seven isolated modular interiors (hangar, lounge, crew quarters, canteen, clinic, workshop and recreation). The interior kit is deliberately not a connected floorplan. Five additional licensed aircraft GLB sources are imported. Geometry is art-only; no DFF/TXD/COL/IPL, native navigation or collision, flight or ship physics. The facilities use fictional game environments, not real bases.

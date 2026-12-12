@@ -230,6 +230,22 @@
       "licenseFile": "zuujis/aircraft/LICENSE.txt",
       "source": "https://github.com/zuujis-cc0/free-game-assets-aircraft/blob/89c8edd14966e587d7dc1fbec628eabcf2a43092/models/a10/a10.glb",
       "status": "source_only"
+    },
+    {
+      "path": "original/icon_a5_inspired.obj",
+      "sha": "b431f44de6d804d787fabbf7c3711931f12300a9",
+      "author": "Living World",
+      "license": "original; project owner determines distribution",
+      "licenseFile": "original/README.md",
+      "status": "visual_prototype"
+    },
+    {
+      "path": "original/ocean_crown_carrier.obj",
+      "sha": "232b574870cedf4cb13073f52863ed225cf13db6",
+      "author": "Living World",
+      "license": "original; project owner determines distribution",
+      "licenseFile": "original/README.md",
+      "status": "visual_prototype"
     }
   ]
 }
