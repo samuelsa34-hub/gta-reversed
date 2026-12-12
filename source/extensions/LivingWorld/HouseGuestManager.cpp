@@ -33,8 +33,7 @@ bool PlayerNearHome(CPlayerPed* player, const HouseActivityPolicy& home) {
 }
 
 HouseGuestManager::~HouseGuestManager() {
-    // At shutdown do not touch player group pointers; return borrowed NPCs
-    // to their original ordinary pedestrian classification.
+    // At shutdown release only civilian ownership; never mutate CJ's group.
     Release(nullptr, HouseActivityPolicy{}, false);
 }
 
@@ -66,8 +65,7 @@ std::size_t HouseGuestManager::Start(CPlayerPed* player, const HouseActivityPoli
     const bool wasActive = m_Active;
 
     auto& membership = player->GetPlayerGroup().GetMembership();
-    // Snapshot the view before removing followers: removing during range
-    // iteration can invalidate the filter iterator's current element.
+    // Snapshot the current group; never detach recruited followers.
     std::array<CPed*, 7> candidates{};
     std::size_t n = 0;
     for (auto* guest : membership.GetFollowers()) {
@@ -76,7 +74,7 @@ std::size_t HouseGuestManager::Start(CPlayerPed* player, const HouseActivityPoli
     m_HomeArea = static_cast<int>(player->GetAreaCode());
     for (std::size_t i = 0; i < n && m_Allocated < MaxGuests; ++i) {
         auto* const guest = candidates[i];
-        if (!guest) continue;
+        if (!guest || std::find(m_Guests.begin(), m_Guests.end(), guest) != m_Guests.end()) continue;
         const GuestEligibility e{
             .recruited = membership.IsFollower(guest),
             .alive = guest->IsAlive(),
@@ -89,18 +87,15 @@ std::size_t HouseGuestManager::Start(CPlayerPed* player, const HouseActivityPoli
         if (!CanHostGuest(e) ||
             std::fabs(guest->GetPosition().z - home.Home()[2]) > 25.f) continue;
 
-        // Only detach a member after GTA accepted the first normal task.
+        // Keep the native group intact even after GTA accepts the task.
         const auto& spot = home.Spots()[ChooseEstateStationIndex(home.Spots(), true, m_Allocated)];
         if (!RequestGangHouseActivity(guest, player, spot)) continue;
 
-        // A temporary mission-protected classification avoids immediate
-        // deletion by GTA's ambient population cleanup. Restore it on exit.
-        guest->SetCreatedBy(PED_GAME_MISSION);
+        // Recruits remain owned by GTA's group AI, not this guest session.
         m_FormerFollower[m_Allocated] = true;
         m_Guests[m_Allocated] = guest;
         CEntity::SafeRegisterRef(m_Guests[m_Allocated]);
         ++m_Allocated;
-        membership.RemoveMember(guest); // No longer forced to follow CJ.
     }
     m_Active = m_Allocated != 0;
     if (!wasActive) m_StartedAt = now;
@@ -174,9 +169,14 @@ std::size_t HouseGuestManager::PopulateTo(
 std::size_t HouseGuestManager::Dispatch(const HouseActivityPolicy& home) {
     if (!m_Active || home.Spots().empty() || CTheScripts::IsPlayerOnAMission()) return 0;
     std::size_t count = 0;
+    auto* player = FindPlayerPed();
     for (std::size_t i = 0; i < m_Allocated; ++i) {
-        if (m_Guests[i] && RequestHomeGuestActivity(
-            m_Guests[i], home.Spots()[ChooseEstateStationIndex(home.Spots(), m_FormerFollower[i], i)], m_HomeArea)) {
+        auto* guest = m_Guests[i];
+        if (!guest) continue;
+        const auto& spot = home.Spots()[ChooseEstateStationIndex(home.Spots(), m_FormerFollower[i], i)];
+        if (m_FormerFollower[i]) {
+            if (player && PlayerNearHome(player, home) && RequestGangHouseActivity(guest, player, spot)) ++count;
+        } else if (RequestHomeGuestActivity(guest, spot, m_HomeArea)) {
             ++count;
         }
     }
@@ -192,24 +192,14 @@ void HouseGuestManager::Update(CPlayerPed* player, const HouseActivityPolicy& ho
     }
 }
 
-void HouseGuestManager::Release(CPlayerPed* player, const HouseActivityPolicy& home,
-                                bool tryRejoin) {
-    auto* membership = player ? &player->GetPlayerGroup().GetMembership() : nullptr;
+void HouseGuestManager::Release(CPlayerPed*, const HouseActivityPolicy&, bool) {
     for (auto& guest : m_Guests) {
         if (!guest) continue;
         // Restore only the ownership we changed; never override a later game
         // conversion to a different mission/script ownership type.
-        if (guest->IsCreatedBy(PED_GAME_MISSION)) {
-            guest->SetCreatedBy(PED_GAME);
-        }
         const auto slot = static_cast<std::size_t>(&guest - m_Guests.data());
-        if (tryRejoin && m_FormerFollower[slot] && membership &&
-            !CTheScripts::IsPlayerOnAMission()
-            && guest->IsAlive() && !guest->bInVehicle
-            && PlayerNearHome(player, home)
-            && guest->GetAreaCode() == player->GetAreaCode()
-            && membership->CanAddFollower() && !membership->IsFollower(guest)) {
-            membership->AddFollower(guest);
+        if (!m_FormerFollower[slot] && guest->IsCreatedBy(PED_GAME_MISSION)) {
+            guest->SetCreatedBy(PED_GAME);
         }
         CEntity::SafeCleanUpRef(guest);
         guest = nullptr;
