@@ -6,17 +6,21 @@ on:
       - 'source/toolsmenu/DebugModules/**'
       - 'tests/living_world/**'
       - '.github/workflows/living-world-safety.yml'
+      - 'tools/living_world/**'
   pull_request:
     paths:
       - 'source/extensions/LivingWorld/**'
       - 'source/toolsmenu/DebugModules/**'
       - 'tests/living_world/**'
       - '.github/workflows/living-world-safety.yml'
+      - 'tools/living_world/**'
 jobs:
   portable-safety:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Unity-build name clashes
+        run: python3 tools/living_world/check_unity_duplicates.py .
       - name: Install JSON test dependency
         run: sudo apt-get update && sudo apt-get install -y nlohmann-json3-dev
       - name: Configure tests
