@@ -3,6 +3,7 @@
 #include "LivingWorldDebugModule.h"
 #include "extensions/LivingWorld/ChauffeurBoarding.h"
 #include "extensions/LivingWorld/ChauffeurAssignment.h"
+#include "extensions/LivingWorld/HqConvoyOrder.h"
 #include "PlayerPed.h"
 #include "Pools/Pools.h"
 #include "Pools/VehiclePool.h"
@@ -86,8 +87,23 @@ bool ReadPlayerWaypoint(float (&target)[3]) {
 void LivingWorldDebugModule::Update() {
     // Pre-render debug updates run even when F7 menu is hidden.
     // Drop destroyed vehicles first; promotes a new leader if needed.
+    auto& order = livingworld::SharedHqConvoyOrder();
+    order.Tick(static_cast<std::uint32_t>(CTimer::GetTimeInMS()));
+    if (order.Dispatched()) {
+        const auto* cj = FindPlayerPed();
+        const auto* car = m_Convoy.GetLeader();
+        if (!cj || !cj->IsAlive() || CTheScripts::IsPlayerOnAMission() ||
+            cj->GetWantedLevel() != 0 || !car || !cj->bInVehicle || cj->m_pVehicle != car ||
+            !car->m_pDriver || car->m_pDriver == cj || !car->m_pDriver->IsAlive()) {
+            m_Convoy.Hold();
+            order.Finish(false);
+            m_Status = "HQ trip interrupted: passenger, chauffeur or safe context lost.";
+            return;
+        }
+    }
     m_Convoy.Update();
     if (m_Convoy.GetTripState() != livingworld::TripState::EnRoute) {
+        if (order.Dispatched()) order.Finish(false);
         return;
     }
     const auto* leader = m_Convoy.GetLeader();
@@ -98,9 +114,11 @@ void LivingWorldDebugModule::Update() {
         && leader->m_pDriver->IsAlive();
     switch (m_Convoy.UpdateTrip(cjSeated, driverReady)) {
     case livingworld::TripState::Arrived:
+        order.Finish(true);
         m_Status = "Destination reached; convoy hold requested.";
         break;
     case livingworld::TripState::Interrupted:
+        order.Finish(false);
         m_Status = "Trip interrupted: CJ left the car or chauffeur unavailable.";
         break;
     default: break;
@@ -181,8 +199,30 @@ void LivingWorldDebugModule::RenderWindow() {
             && leader && leader->m_pDriver != player;
         ImGui::Text("Chauffeur at wheel: %s | CJ seated: %s",
             driverReady ? "yes" : "no", cjReady ? "yes" : "no");
+        auto& order = livingworld::SharedHqConvoyOrder();
+        const auto now = static_cast<std::uint32_t>(CTimer::GetTimeInMS());
+        order.Tick(now);
+        ImGui::Text("HQ order: %s", livingworld::HqConvoyOrderLabel(order.State()));
+        if (order.Pending()) {
+            const auto dest = order.Destination();
+            ImGui::Text("HQ destination %.1f, %.1f, %.1f | speed %u",
+                dest.x, dest.y, dest.z, static_cast<unsigned>(order.Speed()));
+            if (ImGui::Button("Confirm HQ order and dispatch")) {
+                const bool ready = driverReady && cjReady && player && player->IsAlive() &&
+                    player->GetWantedLevel() == 0 && !CTheScripts::IsPlayerOnAMission() &&
+                    !m_Convoy.IsMoving();
+                if (order.CanDispatch(now, ready) && m_Convoy.DriveToWaypoint(
+                    CVector{dest.x, dest.y, dest.z}, order.Speed())) {
+                    order.MarkDispatched(now, true);
+                    m_Status = "HQ transport dispatched.";
+                } else m_Status = "HQ dispatch refused: wait for a ready chauffeur, passenger and idle convoy.";
+            }
+            if (ImGui::Button("Cancel pending HQ order")) order.Cancel();
+        }
         if (ImGui::Button("Dispatch")) {
-            if (!driverReady || !cjReady) {
+            if (order.Pending() || order.Dispatched()) {
+                m_Status = "Confirm or cancel the pending HQ order; do not overwrite an active HQ trip.";
+            } else if (!driverReady || !cjReady) {
                 m_Status = "Wait for NPC chauffeur to drive and CJ to sit as passenger.";
             } else {
                 m_Status = m_Convoy.DriveToWaypoint(
@@ -198,9 +238,12 @@ void LivingWorldDebugModule::RenderWindow() {
         ImGui::SameLine();
         if (ImGui::Button("Hold")) {
             m_Status = m_Convoy.Hold() ? "Hold command sent." : "Hold incomplete.";
+            order.Finish(false);
         }
         if (ImGui::Button("Clear convoy")) {
             m_Convoy.Clear();
+            order.Finish(false);
+            order.Cancel();
             m_Status = "Convoy cleared: vehicles released to traffic.";
         }
         ImGui::Separator();
