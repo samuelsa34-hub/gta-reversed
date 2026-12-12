@@ -206,6 +206,7 @@ void LivingWorldHouseDebugModule::RenderWindow() {
             ImGui::TextWrapped("RECOVERY: Invalid House Party save. Original JSON preserved. Editing disabled; back up DebugModules.json.");
         }
         ImGui::BeginDisabled(m_ReadOnly);
+        RenderEliteVillas();
         if (ImGui::Button("Set CJ position as house centre")) {
             if (m_Guests.Active()) {
                 m_Status = "Release temporary house guests before changing the home.";
@@ -596,6 +597,67 @@ void LivingWorldHouseDebugModule::RenderHouseholdRoutines() {
     ImGui::TreePop();
 }
 
+void LivingWorldHouseDebugModule::RenderEliteVillas() {
+    namespace ev=livingworld::elite;
+    if (!ImGui::CollapsingHeader("Elite villas - independent catalogue and visits")) return;
+    if (ImGui::BeginCombo("Villa",ev::Villas[static_cast<std::size_t>(m_EliteSelected)].name)) {
+        for (std::size_t i=0;i<ev::Villas.size();++i)
+            if (ImGui::Selectable(ev::Villas[i].name,static_cast<std::size_t>(m_EliteSelected)==i))
+                m_EliteSelected=static_cast<int>(i);
+        ImGui::EndCombo();
+    }
+    const auto id=static_cast<std::size_t>(m_EliteSelected);
+    const auto& v=ev::Villas[id];
+    const auto& state=m_EliteVillas.All()[id];
+    ImGui::Text("%s | %s",v.owner,ev::FactionName(v.faction));
+    ImGui::TextWrapped("%s - %s",v.profession,v.architecture);
+    ImGui::TextWrapped("Proposed district: %s",v.district);
+    ImGui::Text("%u floors | %u beds | %u baths | %u garage slots",v.floors,v.bedrooms,v.bathrooms,v.garageSlots);
+    ImGui::Text("Luxury %u/5 | security %u/5 | reputation %d",v.luxury,v.security,state.reputation);
+    ImGui::Text("Target staff: %u guards, %u domestic, %u chauffeurs | guests %u",v.guards,v.domestic,v.chauffeurs,v.maxGuests);
+    ImGui::TextWrapped("Rooms: %s",v.rooms);
+    ImGui::TextWrapped("Fleet concept: %s",v.fleet);
+    ImGui::TextWrapped("Equipment concept: %s",v.equipment);
+    ImGui::TextWrapped("Mission concept: %s",v.mission);
+    const auto hour=static_cast<unsigned>(CClock::GetGameClockHours());
+    ImGui::Text("Event: %s (%02u:00-%02u:00) | %s",v.event,v.eventStart,v.eventEnd,ev::EventActive(v,hour)?"active":"closed");
+    auto* player=FindPlayerPed();
+    const bool safe=player&&player->IsAlive()&&!player->bInVehicle&&
+        player->GetWantedLevel()==0&&!CTheScripts::IsPlayerOnAMission();
+    std::array<float,3> point{};
+    unsigned area=0;
+    if(player) {
+        const auto p=player->GetPosition();
+        point={p.x,p.y,p.z};
+        area=static_cast<unsigned>(player->GetAreaCode());
+    }
+    ImGui::TextWrapped("Survey an existing reachable entrance manually. No building, NPC, vehicle or gate is spawned. This catalogue does not modify CJ's current house.");
+    ImGui::BeginDisabled(!safe||state.surveyed);
+    if(ImGui::Button("Register CJ position as this villa entrance"))
+        m_Status=m_EliteVillas.Survey(id,point,area)?"Villa entrance registered.":"Invalid or overlapping villa entrance.";
+    ImGui::EndDisabled();
+    if(state.surveyed) ImGui::Text("Registered area %u | visits %u",state.area,state.visits);
+    const auto access=m_EliteVillas.Query(id,point,area,hour,safe);
+    const char* accessName="Unmapped";
+    switch(access) {
+        case ev::Access::Unmapped: break;
+        case ev::Access::NotLocal: accessName="Not local / unsafe"; break;
+        case ev::Access::Closed: accessName="Event closed"; break;
+        case ev::Access::InviteOnly: accessName="Invitation required"; break;
+        case ev::Access::Guest: accessName="Guest eligible"; break;
+    }
+    ImGui::Text("Simulated access: %s",accessName);
+    ImGui::BeginDisabled(access!=ev::Access::Guest&&access!=ev::Access::InviteOnly);
+    if(ImGui::Button("Simulate owner introduction (+5 reputation)"))
+        m_Status=m_EliteVillas.Meet(id,point,area,hour,safe)?"Reputation updated.":"Introduction unavailable.";
+    ImGui::EndDisabled();
+    ImGui::BeginDisabled(access!=ev::Access::Guest);
+    if(ImGui::Button("Record simulated visit"))
+        m_Status=m_EliteVillas.Visit(id,point,area,hour,safe)?"Visit recorded.":"Visit rejected.";
+    ImGui::EndDisabled();
+    ImGui::TextDisabled("Prototype relationship counters; no physical access or mission dispatch.");
+}
+
 json LivingWorldHouseDebugModule::Serialize() const {
     if (m_ReadOnly) return m_RawState;
     json spots = json::array();
@@ -607,7 +669,9 @@ json LivingWorldHouseDebugModule::Serialize() const {
         items.push_back(json::array({x.id,x.kind,x.station,x.area,x.condition,x.cleanliness,x.stock,
             x.hunger,x.mood,x.energy,x.opened?1:0,x.powered?1:0,x.locked?1:0,x.channel,x.volume}));
     }
-    return json{{"open", m_IsOpen}, {"hasHome", m_House.HasHome()},
+    json villas=json::array();
+    for(const auto& v:m_EliteVillas.All()) villas.push_back({{"surveyed",v.surveyed},{"entrance",v.entrance},{"area",v.area},{"reputation",v.reputation},{"visits",v.visits}});
+    return json{{"eliteVillas",{{"version",1},{"records",std::move(villas)}}},{"open", m_IsOpen}, {"hasHome", m_House.HasHome()},
                 {"centre", m_House.Home()}, {"spots", std::move(spots)},
                 {"nextId", m_House.NextId()},
                 {"household", {{"version",2},{"next",m_Household.NextId()},{"items",std::move(items)}}}};
@@ -719,6 +783,28 @@ void LivingWorldHouseDebugModule::Deserialize(const json& state) {
             if(!restoredHousehold.Restore(xs,static_cast<unsigned>(next))) { reject(); return; }
         }
     } catch (const json::exception&) { reject(); return; }
+    elite::District restoredVillas;
+    try {
+        if(const auto it=state.find("eliteVillas");it!=state.end()) {
+            if(!it->is_object()||!it->at("version").is_number_integer()||it->at("version")!=1) { reject(); return; }
+            const auto& rows=it->at("records");
+            elite::District::Records records{};
+            if(!rows.is_array()||rows.size()!=records.size()) { reject(); return; }
+            for(std::size_t i=0;i<records.size();++i) {
+                const auto& row=rows[i];
+                if(!row.is_object()||!row.at("surveyed").is_boolean()||!row.at("area").is_number_integer()||
+                   !row.at("reputation").is_number_integer()||!row.at("visits").is_number_integer()) { reject(); return; }
+                const auto area=row.at("area").get<std::int64_t>(), rep=row.at("reputation").get<std::int64_t>(),
+                    visits=row.at("visits").get<std::int64_t>();
+                if(area<0||area>255||rep<0||rep>100||visits<0||visits>100000) { reject(); return; }
+                records[i]={row.at("surveyed").get<bool>(),row.at("entrance").get<std::array<float,3>>(),
+                    static_cast<unsigned>(area),static_cast<int>(rep),static_cast<unsigned>(visits)};
+            }
+            if(!restoredVillas.Restore(records)) { reject(); return; }
+        }
+    } catch(const json::exception&) { reject(); return; }
+    m_EliteVillas=std::move(restoredVillas);
+    m_EliteSelected=0;
     m_House = std::move(restored);
     m_Household=std::move(restoredHousehold);
     m_SelectedItem=0;
