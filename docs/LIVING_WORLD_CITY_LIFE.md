@@ -25,3 +25,10 @@ Nearby living native civilians are counted by area and floor. An explicit greeti
 
 ## Tests
 Portable target: `cmake -S tests/living_world -B build/city-life-tests`, then `cmake --build build/city-life-tests --target living_world_city_life_tests`, then `ctest --test-dir build/city-life-tests -R living_world_city_life_tests --output-on-failure`. Test source registered; execution not verified in this session. Native build, gameplay and performance are unverified.
+
+## Native portal capacity and map inventory
+The fork's EntryExitManager.cpp initializes a pool of 400 records. 4096 policy registry slots do NOT expand this native pool. Increasing the pool or rotating portals requires a dedicated compatibility investigation (indices, links, save/load, quadtree, active transitions, scripts). Do not resize blindly.
+
+Read-only text IPL inventory: `python tools/living_world/audit_city_portals.py /path/to/GTASA --out /path/outside/game/portal_report.json`. This intentionally excludes binary IPL and archives, reports malformed rows and duplicate candidates, and does not infer a walkable-building count or edit the game. It scans all text IPL files, including possibly inactive ones.
+
+For original interior asset authoring, DragonFF (https://extensions.blender.org/add-ons/dragonff/) and INU Tools (https://extensions.blender.org/add-ons/inu-tools-gta-sa/) are candidate Blender pipelines. Verify licensing and export/collision compatibility before integrating. No third-party code or assets imported here.
