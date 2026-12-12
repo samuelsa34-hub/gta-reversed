@@ -12,7 +12,15 @@
 #include <vector>
 
 namespace {
-constexpr auto RegisterFleetRef = [](auto*& p) { CEntity::SafeRegisterRef(p); };
+constexpr auto RegisterFleetRef = [](auto*& p) {
+    if (!p) return;
+    CEntity::SafeRegisterRef(p);
+    // RegisterReference can fail silently when GTA's reference pool is full.
+    const auto address = reinterpret_cast<CEntity**>(&p);
+    for (auto* ref = p->m_pReferences; ref; ref = ref->m_pNext)
+        if (ref->m_ppEntity == address) return;
+    p = nullptr;
+};
 constexpr auto ReleaseFleetRef = [](auto*& p) { CEntity::SafeCleanUpRef(p); };
 }
 
