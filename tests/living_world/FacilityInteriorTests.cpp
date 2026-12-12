@@ -1,4 +1,5 @@
 #include "FacilityInterior.h"
+#include <initializer_list>
 using namespace livingworld;
 constexpr bool ExerciseInterior() {
     FacilitySandbox sim;

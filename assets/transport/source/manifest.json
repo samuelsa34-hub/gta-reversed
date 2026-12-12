@@ -246,6 +246,24 @@
       "license": "original; project owner determines distribution",
       "licenseFile": "original/README.md",
       "status": "visual_prototype"
+    },
+    {
+      "path": "zuujis/aircraft/models/f15/f15.glb",
+      "sha": "e165abd62ac30a55950c3cc315cc585eeaeda843",
+      "author": "Zuujis",
+      "license": "CC0-1.0",
+      "licenseFile": "zuujis/aircraft/LICENSE.txt",
+      "source": "https://github.com/zuujis-cc0/free-game-assets-aircraft/blob/89c8edd14966e587d7dc1fbec628eabcf2a43092/models/f15/f15.glb",
+      "status": "source_only"
+    },
+    {
+      "path": "zuujis/aircraft/models/gripen/gripen.glb",
+      "sha": "e086045514d6d0c64e55d914e1a9018d63ad1422",
+      "author": "Zuujis",
+      "license": "CC0-1.0",
+      "licenseFile": "zuujis/aircraft/LICENSE.txt",
+      "source": "https://github.com/zuujis-cc0/free-game-assets-aircraft/blob/89c8edd14966e587d7dc1fbec628eabcf2a43092/models/gripen/gripen.glb",
+      "status": "source_only"
     }
   ]
 }

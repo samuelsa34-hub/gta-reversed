@@ -125,7 +125,9 @@ void LivingWorldGarageDebugModule::RenderWindow() {
                 if (ImGui::BeginChild("FacilityCrewRoster", {0.f, 180.f}, true)) {
                     for (int i = 0; i < m_FacilitySandbox.CrewCount(); ++i) {
                         const auto member = m_FacilitySandbox.CrewAt(i);
-                        ImGui::Text("#%d | %s | %s", member.id, roleNames[static_cast<int>(member.role)], dutyNames[static_cast<int>(member.duty)]);
+                        const auto room = livingworld::CrewRoom(spec, member);
+                        const auto location = livingworld::ValidRoom(room) ? livingworld::FacilityRoomNames[static_cast<std::size_t>(room)] : std::string_view{"Away from interior"};
+                        ImGui::Text("#%d | %s | %s | %.*s", member.id, roleNames[static_cast<int>(member.role)], dutyNames[static_cast<int>(member.duty)], static_cast<int>(location.size()), location.data());
                     }
                 }
                 ImGui::EndChild();
