@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -54,7 +55,7 @@ public:
     const std::vector<PropertyRecord>& Properties() const noexcept { return m_Properties; }
     std::optional<std::uint32_t> Register(std::string name, PropertyKind kind, std::array<float, 3> entrance) {
         if (m_Properties.size() >= MaxProperties || m_NextId > 10000 || !ValidName(name) || !ValidKind(kind) || !Finite(entrance)) return std::nullopt;
-        if (std::any_of(m_Properties.begin(), m_Properties.end(), [&](const PropertyRecord& p) { return p.name == name; })) return std::nullopt;
+        if (std::any_of(m_Properties.begin(), m_Properties.end(), [&](const PropertyRecord& p) { return SameName(p.name, name); })) return std::nullopt;
         const auto id = m_NextId++;
         m_Properties.push_back({id, std::move(name), kind, entrance, {}});
         return id;
@@ -94,7 +95,7 @@ public:
                 || p.rooms.size() > MaxRooms) return false;
             for (const auto& room : p.rooms) if (!ValidRoom(room.kind)) return false;
             for (std::size_t j = 0; j < i; ++j) {
-                if (records[j].id == p.id || records[j].name == p.name) return false;
+                if (records[j].id == p.id || SameName(records[j].name, p.name)) return false;
             }
             next = std::max(next, p.id + 1);
         }
@@ -103,6 +104,16 @@ public:
         return true;
     }
 private:
+    static bool SameName(std::string_view a, std::string_view b) {
+        if (a.size() != b.size()) return false;
+        for (std::size_t i = 0; i < a.size(); ++i) {
+            auto lower = [](unsigned char ch) {
+                return ch >= 'A' && ch <= 'Z' ? static_cast<unsigned char>(ch - 'A' + 'a') : ch;
+            };
+            if (lower(static_cast<unsigned char>(a[i])) != lower(static_cast<unsigned char>(b[i]))) return false;
+        }
+        return true;
+    }
     static bool ValidName(const std::string& value) {
         if (value.empty() || value.size() > 48) return false;
         for (unsigned char c : value) if (c < 32 || c == 127) return false;
