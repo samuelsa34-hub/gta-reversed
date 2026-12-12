@@ -83,6 +83,28 @@ bool ReadPlayerWaypoint(float (&target)[3]) {
 
 } // namespace
 
+void LivingWorldDebugModule::Update() {
+    // Pre-render debug updates run even when F7 menu is hidden.
+    if (m_Convoy.GetTripState() != livingworld::TripState::EnRoute) {
+        return;
+    }
+    const auto* leader = m_Convoy.GetLeader();
+    const auto* player = FindPlayerPed();
+    const bool cjSeated = leader && player && player->bInVehicle
+        && player->m_pVehicle == leader && leader->m_pDriver != player;
+    const bool driverReady = leader && leader->m_pDriver && leader->m_pDriver != player
+        && leader->m_pDriver->IsAlive();
+    switch (m_Convoy.UpdateTrip(cjSeated, driverReady)) {
+    case livingworld::TripState::Arrived:
+        m_Status = "Destination reached; convoy hold requested.";
+        break;
+    case livingworld::TripState::Interrupted:
+        m_Status = "Trip interrupted: CJ left the car or chauffeur unavailable.";
+        break;
+    default: break;
+    }
+}
+
 void LivingWorldDebugModule::RenderMenuEntry() {
     if (ImGui::BeginMenu("Tools")) {
         ImGui::MenuItem("Living World - Convoy", nullptr, &m_IsOpen);
@@ -98,6 +120,7 @@ void LivingWorldDebugModule::RenderWindow() {
     if (ImGui::Begin("Living World - Convoy (experimental)", &m_IsOpen)) {
         ImGui::TextUnformatted("Existing NPC-driven cars only; no vehicle spawning.");
         ImGui::Text("Vehicles: %zu / %zu", m_Convoy.GetVehicleCount(), livingworld::ConvoyManager::MaxVehicles);
+        ImGui::Text("Trip: %s", livingworld::TripStateLabel(m_Convoy.GetTripState()));
         if (ImGui::Button("Assign group follower as chauffeur (empty car)")) {
             if (m_Convoy.GetVehicleCount() != 0) {
                 m_Status = "Clear the existing convoy first.";

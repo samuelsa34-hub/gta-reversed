@@ -3,6 +3,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include "TripProgress.h"
 
 class CVehicle;
 class CVector;
@@ -28,12 +29,14 @@ public:
     bool DriveToWaypoint(const CVector& destination, std::uint8_t cruiseSpeed = 35);
     bool Regroup();
     bool Hold();
+    TripState UpdateTrip(bool cjSeated, bool chauffeurReady);
     void Clear();
 
     [[nodiscard]] bool Contains(const CVehicle* vehicle) const;
     [[nodiscard]] std::size_t GetVehicleCount() const { return m_Count; }
     [[nodiscard]] CVehicle* GetLeader() const { return m_Count ? m_Vehicles[0] : nullptr; }
     [[nodiscard]] bool IsMoving() const { return m_Moving; }
+    [[nodiscard]] TripState GetTripState() const { return m_TripState; }
 
 private:
     [[nodiscard]] bool CanDrive() const;
@@ -44,6 +47,8 @@ private:
     std::array<CVehicle*, MaxVehicles> m_Vehicles{};
     std::size_t m_Count{};
     bool m_Moving{};
+    TripState m_TripState{TripState::Idle};
+    std::array<float, 3> m_TripDestination{};
 };
 
 } // namespace livingworld

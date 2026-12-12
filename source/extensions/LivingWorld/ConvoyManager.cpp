@@ -66,6 +66,8 @@ bool ConvoyManager::DriveToWaypoint(const CVector& destination, std::uint8_t cru
             return false;
         }
     }
+    m_TripDestination = {destination.x, destination.y, destination.z};
+    m_TripState = TripState::EnRoute;
     m_Moving = true;
     return true;
 }
@@ -82,6 +84,31 @@ bool ConvoyManager::Regroup() {
     return true;
 }
 
+TripState ConvoyManager::UpdateTrip(bool cjSeated, bool chauffeurReady) {
+    if (m_TripState != TripState::EnRoute) {
+        return m_TripState;
+    }
+    const auto* leader = GetLeader();
+    if (!leader || !CanDrive()) {
+        Hold();
+        m_TripState = TripState::Interrupted;
+        return m_TripState;
+    }
+    const auto position = leader->GetPosition();
+    const float dx = position.x - m_TripDestination[0];
+    const float dy = position.y - m_TripDestination[1];
+    const auto status = EvaluateTrip(TripReading{
+        .cjSeated = cjSeated,
+        .chauffeurReady = chauffeurReady,
+        .distanceSquared = dx * dx + dy * dy
+    });
+    if (status != TripState::EnRoute) {
+        Hold();
+        m_TripState = status;
+    }
+    return m_TripState;
+}
+
 bool ConvoyManager::Hold() {
     if (m_Count == 0) {
         return false;
@@ -93,6 +120,9 @@ bool ConvoyManager::Hold() {
         }
     }
     m_Moving = false;
+    if (m_TripState == TripState::EnRoute) {
+        m_TripState = TripState::Interrupted;
+    }
     return allHeld;
 }
 
@@ -106,6 +136,8 @@ void ConvoyManager::Clear() {
     }
     m_Count = 0;
     m_Moving = false;
+    m_TripState = TripState::Idle;
+    m_TripDestination = {};
 }
 
 } // namespace livingworld

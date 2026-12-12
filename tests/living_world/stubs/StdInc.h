@@ -9,6 +9,8 @@ struct MockAutoPilot {
 };
 struct MockVehicleFlags { bool bEngineBroken{}; };
 struct CVehicle {
+    CVector position{};
+    CVector GetPosition() const { return position; }
     int registeredRefs{};
     void* m_pDriver{};
     MockVehicleFlags vehicleFlags{};

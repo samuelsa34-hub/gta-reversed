@@ -42,6 +42,8 @@ int main() {
         CHECK(CCarAI::driveCalls == 0);
         CHECK(convoy.DriveToWaypoint(CVector{100, 200, 0}, 45));
         CHECK(convoy.IsMoving());
+        CHECK(convoy.GetTripState() == livingworld::TripState::EnRoute);
+        CHECK(convoy.UpdateTrip(true, true) == livingworld::TripState::EnRoute);
         CHECK(CCarAI::driveCalls == 1);
         CHECK(CCarAI::followCalls == 4);
         CHECK(CCarAI::lastFollower == &fourth);
@@ -54,7 +56,9 @@ int main() {
         CHECK(!convoy.IsMoving());
         CHECK(lead.m_autoPilot.mission == MISSION_NONE);
         CHECK(!convoy.Regroup());
+        CHECK(convoy.GetTripState() == livingworld::TripState::Interrupted);
         convoy.Clear();
+        CHECK(convoy.GetTripState() == livingworld::TripState::Idle);
         CHECK(convoy.GetVehicleCount() == 0);
         CHECK(lead.registeredRefs == 0 && fourth.registeredRefs == 0);
     }
