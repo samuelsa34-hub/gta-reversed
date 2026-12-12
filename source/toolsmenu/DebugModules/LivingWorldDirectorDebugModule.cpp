@@ -12,7 +12,7 @@
 using namespace livingworld;
 
 namespace {
-bool ReadPlayerWaypoint(float (&target)[3]) {
+bool ReadDirectorWaypoint(float (&target)[3]) {
     for (const auto& trace : CRadar::ms_RadarTrace) {
         if (trace.m_bTrackingBlip && trace.m_nBlipSprite == RADAR_SPRITE_WAYPOINT) {
             const FreeRoamPoint p{trace.m_vPosition.x, trace.m_vPosition.y, trace.m_vPosition.z};
@@ -159,7 +159,7 @@ void LivingWorldDirectorDebugModule::RenderContracts() {
         if (m_World.Missions().State() == WorldMissionState::Active) {
             m_Status = "Finish or abort the current contract before changing destination.";
         } else {
-            m_HasWaypoint = ReadPlayerWaypoint(m_Target);
+            m_HasWaypoint = ReadDirectorWaypoint(m_Target);
             m_Status = m_HasWaypoint ? "Map waypoint captured." : "Place a waypoint on the game map first.";
         }
     }
