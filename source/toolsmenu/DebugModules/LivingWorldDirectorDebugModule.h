@@ -7,6 +7,7 @@
 #include "extensions/LivingWorld/HeadquartersRoutinePolicy.h"
 #include "extensions/LivingWorld/HeadquartersMeetingPolicy.h"
 #include "extensions/LivingWorld/EstateStaffPolicy.h"
+#include "extensions/LivingWorld/StaffRoutinePolicy.h"
 #include <cstdint>
 #include <string>
 #include <string_view>
@@ -35,6 +36,7 @@ private:
     void RenderTransportOrders();
     void RenderStaff();
     void UpdateStaff(CPlayerPed* player);
+    void UpdateStaffRoutines(CPlayerPed* player, std::uint32_t now);
     bool BindStaffFollower(CPlayerPed* player, std::uint32_t id);
     void SyncChauffeurGate() const;
     void UpdateTransportOrder(CPlayerPed* player, std::uint32_t now);
@@ -56,6 +58,7 @@ private:
     livingworld::LieutenantRoster<CPed> m_Lieutenants{};
     livingworld::HeadquartersPolicy m_Headquarters{};
     livingworld::EstateStaffRoster<CPed> m_Staff{};
+    livingworld::StaffRoutineClock m_StaffRoutine{};
     int m_StaffRole{};
     int m_StaffStart{8};
     int m_StaffEnd{16};
