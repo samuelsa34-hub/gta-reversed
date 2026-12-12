@@ -185,6 +185,51 @@
       "license": "original; project owner determines distribution",
       "licenseFile": "original/README.md",
       "status": "visual_prototype"
+    },
+    {
+      "path": "zuujis/aircraft/models/f14/f14.glb",
+      "sha": "c3317cee722ee15eebfdf53bb44943e92968872e",
+      "author": "Zuujis",
+      "license": "CC0-1.0",
+      "licenseFile": "zuujis/aircraft/LICENSE.txt",
+      "source": "https://github.com/zuujis-cc0/free-game-assets-aircraft/blob/89c8edd14966e587d7dc1fbec628eabcf2a43092/models/f14/f14.glb",
+      "status": "source_only"
+    },
+    {
+      "path": "zuujis/aircraft/models/su27/su27.glb",
+      "sha": "9b947243508cace159683e1687a5e5a365c038b7",
+      "author": "Zuujis",
+      "license": "CC0-1.0",
+      "licenseFile": "zuujis/aircraft/LICENSE.txt",
+      "source": "https://github.com/zuujis-cc0/free-game-assets-aircraft/blob/89c8edd14966e587d7dc1fbec628eabcf2a43092/models/su27/su27.glb",
+      "status": "source_only"
+    },
+    {
+      "path": "zuujis/aircraft/models/mig29/mig29.glb",
+      "sha": "3572999e9fac97e4021ee727085a91ae4644e3fd",
+      "author": "Zuujis",
+      "license": "CC0-1.0",
+      "licenseFile": "zuujis/aircraft/LICENSE.txt",
+      "source": "https://github.com/zuujis-cc0/free-game-assets-aircraft/blob/89c8edd14966e587d7dc1fbec628eabcf2a43092/models/mig29/mig29.glb",
+      "status": "source_only"
+    },
+    {
+      "path": "zuujis/aircraft/models/typhoon/typhoon.glb",
+      "sha": "67d1b51b522169549d874d8ee23c6b10b93cd8a1",
+      "author": "Zuujis",
+      "license": "CC0-1.0",
+      "licenseFile": "zuujis/aircraft/LICENSE.txt",
+      "source": "https://github.com/zuujis-cc0/free-game-assets-aircraft/blob/89c8edd14966e587d7dc1fbec628eabcf2a43092/models/typhoon/typhoon.glb",
+      "status": "source_only"
+    },
+    {
+      "path": "zuujis/aircraft/models/a10/a10.glb",
+      "sha": "6721edab33d52e4133f9d04bd688e4c7e78a579f",
+      "author": "Zuujis",
+      "license": "CC0-1.0",
+      "licenseFile": "zuujis/aircraft/LICENSE.txt",
+      "source": "https://github.com/zuujis-cc0/free-game-assets-aircraft/blob/89c8edd14966e587d7dc1fbec628eabcf2a43092/models/a10/a10.glb",
+      "status": "source_only"
     }
   ]
 }
