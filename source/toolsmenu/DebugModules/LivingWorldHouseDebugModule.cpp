@@ -30,14 +30,15 @@ bool NearHouse(const CPlayerPed* player, const HouseActivityPolicy& house) {
 }
 
 namespace {
-CObject* FindNearestObject(CPlayerPed* player, const HouseSpot& station) {
+CObject* FindNearestObject(CPlayerPed* player, const HouseSpot& station, int expectedModel = -1) {
     auto* pool = GetObjectPool();
     if (!pool || !player || player->bInVehicle) return nullptr;
     CObject* best{};
     float bestDistance = 9.f;
     const auto playerPos = player->GetPosition();
     for (auto& obj : pool->GetAllValid()) {
-        if (obj.objectFlags.bDoNotRender || obj.GetAreaCode() != player->GetAreaCode()) continue;
+        if (obj.objectFlags.bDoNotRender || obj.GetAreaCode() != player->GetAreaCode() ||
+            (expectedModel >= 0 && static_cast<int>(obj.GetModelIndex()) != expectedModel)) continue;
         const auto p = obj.GetPosition();
         const float dx = p.x - playerPos.x;
         const float dy = p.y - playerPos.y;
@@ -56,6 +57,7 @@ CObject* FindNearestObject(CPlayerPed* player, const HouseSpot& station) {
 }
 
 LivingWorldHouseDebugModule::~LivingWorldHouseDebugModule() {
+    ClearHouseholdBindings();
     ClearBoundObject();
     m_Guests.Release(nullptr, m_House, false);
 }
@@ -64,6 +66,34 @@ void LivingWorldHouseDebugModule::ClearBoundObject() {
     CEntity::SafeCleanUpRef(m_BoundObject);
     m_BoundObject = nullptr;
     m_BoundSpot = 0;
+}
+
+void LivingWorldHouseDebugModule::ClearHouseholdBinding(HouseholdBinding& binding) {
+    CEntity::SafeCleanUpRef(binding.object);
+    binding.object = nullptr;
+    binding.item = 0;
+    binding.model = 0;
+}
+
+void LivingWorldHouseDebugModule::ClearHouseholdBindings() {
+    for (auto& b : m_HouseholdBindings) ClearHouseholdBinding(b);
+}
+
+bool LivingWorldHouseDebugModule::ValidHouseholdBinding(const HouseholdBinding& b) const {
+    const auto* item = m_Household.Find(b.item);
+    const auto* spot = item ? m_House.Find(item->station) : nullptr;
+    auto* player = FindPlayerPed();
+    if (!item || !spot || !b.object || !player || m_ReadOnly ||
+        !NearHouse(player, m_House) || !player->IsAlive() ||
+        player->GetWantedLevel() != 0 || CTheScripts::IsPlayerOnAMission() ||
+        static_cast<unsigned>(player->GetAreaCode()) != item->area ||
+        static_cast<unsigned>(b.object->GetAreaCode()) != item->area ||
+        static_cast<unsigned>(b.object->GetModelIndex()) != b.model ||
+        b.object->objectFlags.bDoNotRender) return false;
+    const auto p = b.object->GetPosition();
+    const float dx = p.x - spot->point[0], dy = p.y - spot->point[1];
+    return std::isfinite(dx) && std::isfinite(dy) &&
+        dx*dx + dy*dy <= 9.f && std::fabs(p.z - spot->point[2]) <= 2.f;
 }
 
 std::size_t LivingWorldHouseDebugModule::AssignFollowers() {
@@ -82,6 +112,7 @@ std::size_t LivingWorldHouseDebugModule::AssignFollowers() {
 }
 
 void LivingWorldHouseDebugModule::Update() {
+    for (auto& b : m_HouseholdBindings) if (b.item && !ValidHouseholdBinding(b)) ClearHouseholdBinding(b);
     if (m_ReadOnly) {
         if (m_Guests.Active()) m_Guests.Release(nullptr, m_House, false);
         return;
@@ -130,6 +161,7 @@ void LivingWorldHouseDebugModule::RenderWindow() {
                 const auto p = player->GetPosition();
                 ClearBoundObject();
                 m_House.SetHome({p.x, p.y, p.z});
+                ClearHouseholdBindings();
                 m_Household.Clear();
                 m_SelectedItem = 0;
                 m_SelectedSpot = 0;
@@ -342,6 +374,57 @@ void LivingWorldHouseDebugModule::RenderHousehold() {
     ImGui::Text("Open %s | Power %s | Locked %s",item->opened?"yes":"no",item->powered?"yes":"no",item->locked?"yes":"no");
     if (hh::Has(*item,hh::Pet)) ImGui::Text("Hunger %d | Mood %d | Energy %d",item->hunger,item->mood,item->energy);
     ImGui::BeginDisabled(!authorized);
+    ImGui::Separator();
+    ImGui::TextWrapped("Optional physical binding: use the exact model ID of a loaded dynamic object. No object is spawned or altered.");
+    ImGui::InputInt("Expected GTA model ID", &m_ExpectedModel);
+    HouseholdBinding* bound = nullptr;
+    HouseholdBinding* freeSlot = nullptr;
+    for (auto& b : m_HouseholdBindings) {
+        if (b.item == id && ValidHouseholdBinding(b)) bound = &b;
+        else if (!b.item && !freeSlot) freeSlot = &b;
+    }
+    const auto* itemSpot = m_House.Find(item->station);
+    ImGui::BeginDisabled(bound || !freeSlot || m_ExpectedModel < 0 ||
+        m_ExpectedModel > 65535 || !itemSpot || hh::Has(*item, hh::Pet) ||
+        !player || player->GetWantedLevel() != 0);
+    if (ImGui::Button("Bind selected item to matching loaded object")) {
+        auto* obj = FindNearestObject(player, *itemSpot, m_ExpectedModel);
+        bool duplicate = false;
+        for (const auto& b : m_HouseholdBindings) if (obj && b.object == obj) duplicate = true;
+        if (obj && !duplicate && freeSlot) {
+            freeSlot->object = obj;
+            freeSlot->item = id;
+            freeSlot->model = static_cast<unsigned>(m_ExpectedModel);
+            CEntity::SafeRegisterRef(freeSlot->object);
+            if (ValidHouseholdBinding(*freeSlot)) {
+                bound = freeSlot;
+                m_Status = "Session binding established; physical actions not yet mapped.";
+            } else {
+                ClearHouseholdBinding(*freeSlot);
+                m_Status = "Binding rejected by area or safety checks.";
+            }
+        } else m_Status = "No matching nearby object, or object is already bound.";
+    }
+    ImGui::EndDisabled();
+    if (bound) {
+        ImGui::Text("Bound model: %u", bound->model);
+        if (ImGui::Button("Release physical binding")) {
+            ClearHouseholdBinding(*bound);
+            bound = nullptr;
+        }
+    }
+    if (bound && ImGui::Button("Request native ambient action beside bound object")) {
+        const auto p = bound->object->GetPosition();
+        const auto cp = player->GetPosition();
+        const float dx = p.x-cp.x, dy = p.y-cp.y;
+        const bool close = dx*dx+dy*dy <= 9.f && std::fabs(p.z-cp.z) <= 1.5f;
+        m_Status = close && ValidHouseholdBinding(*bound) && itemSpot &&
+            RequestPlayerHouseActivity(player, *itemSpot)
+            ? "Native ambient task accepted; completion not tracked."
+            : "Native task unavailable; move closer or finish the active task.";
+    }
+    ImGui::Separator();
+    ImGui::TextDisabled("Actions below change simulation data only.");
     for (unsigned a=0;a<hh::ActionCount;++a) {
         // Preview against a copy, so unsupported/no-op actions are disabled.
         auto preview=m_Household;
@@ -353,6 +436,7 @@ void LivingWorldHouseDebugModule::RenderHousehold() {
         ImGui::EndDisabled();
     }
     if (ImGui::Button("Remove virtual object")) {
+        for (auto& b : m_HouseholdBindings) if (b.item == id) ClearHouseholdBinding(b);
         m_Household.Remove(id);
         m_SelectedItem=0;
         m_Status="Virtual object removed; no game entity deleted.";
@@ -379,6 +463,7 @@ json LivingWorldHouseDebugModule::Serialize() const {
 
 void LivingWorldHouseDebugModule::Deserialize(const json& state) {
     // Never resurrect live NPC sessions or object refs from settings JSON.
+    ClearHouseholdBindings();
     m_Guests.Release(nullptr, m_House, false);
     ClearBoundObject();
     if (state.is_object()) {
