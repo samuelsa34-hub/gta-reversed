@@ -163,13 +163,14 @@ std::size_t HouseGuestManager::PopulateTo(
         guest->SetAreaCode(player->GetAreaCode());
         auto& tracked = m_Guests[slot];
         if (!guest->PositionAnyPedOutOfCollision() || !RegisterGuestReference(tracked, guest)) {
-            guest->SetCreatedBy(PED_GAME);
+            // Newly created actor has not been handed to any other game system.
+            CPopulation::RemovePed(guest);
             continue;
         }
         if (!RequestHomeGuestActivity(guest, station, m_HomeArea)) {
             CEntity::SafeCleanUpRef(tracked);
             tracked = nullptr;
-            guest->SetCreatedBy(PED_GAME);
+            CPopulation::RemovePed(guest);
             continue;
         }
         // Protect against immediate ambient population cleanup for this

@@ -5,6 +5,8 @@
 #include "extensions/LivingWorld/ExpandedTransportCatalog.h"
 #include "Entity.h"
 #include "PlayerPed.h"
+#include "Timer.h"
+#include <cmath>
 
 #include <imgui.h>
 
@@ -34,6 +36,7 @@ LivingWorldGarageDebugModule::~LivingWorldGarageDebugModule() {
     if (s_Fleet == &m_Fleet) s_Fleet = nullptr;
     m_Fleet.ClearAll(ReleaseFleetRef);
     ClearSessionCar();
+    ClearCrewPreview();
 }
 
 void LivingWorldGarageDebugModule::ClearSessionCar() {
@@ -49,8 +52,70 @@ void LivingWorldGarageDebugModule::BindSessionCar(CVehicle* car, std::uint32_t i
     if (m_SessionCar) m_SessionCarId = id;
 }
 
+void LivingWorldGarageDebugModule::ClearCrewPreview() {
+    m_CrewPreview.Release(nullptr, m_CrewPreviewHome, false);
+    m_CrewPreviewHome = livingworld::HouseActivityPolicy{};
+    m_CrewPreviewArea = 0;
+}
+
+void LivingWorldGarageDebugModule::UpdateCrewPreview() {
+    if (!m_CrewPreview.Active()) return;
+    const auto* player = FindPlayerPed();
+    if (!player || !player->IsAlive() || player->bInVehicle ||
+        player->GetWantedLevel() != 0 || CTheScripts::IsPlayerOnAMission() ||
+        static_cast<int>(player->GetAreaCode()) != m_CrewPreviewArea) {
+        ClearCrewPreview();
+        return;
+    }
+    const auto position = player->GetPosition();
+    const auto anchor = m_CrewPreviewHome.Home();
+    const float dx = position.x - anchor[0], dy = position.y - anchor[1];
+    if (dx * dx + dy * dy > 30.f * 30.f || std::fabs(position.z - anchor[2]) > 4.f) {
+        ClearCrewPreview();
+        return;
+    }
+    m_CrewPreview.Update(FindPlayerPed(), m_CrewPreviewHome,
+        static_cast<std::uint32_t>(CTimer::GetTimeInMS()));
+    if (!m_CrewPreview.Active()) ClearCrewPreview();
+}
+
+void LivingWorldGarageDebugModule::StartCrewPreview() {
+    using namespace livingworld;
+    if (m_CrewPreview.Active() || m_FacilitySandbox.Active() ||
+        m_FacilityInterior.AmphibiousActive(m_FacilitySandbox)) return;
+    auto* player = FindPlayerPed();
+    if (!player || !player->IsAlive() || player->bInVehicle ||
+        player->GetWantedLevel() != 0 || CTheScripts::IsPlayerOnAMission()) return;
+    const auto room = m_FacilityInterior.Room(m_FacilitySandbox);
+    // Only ordinary indoor-style social spaces are previewable. No military actors.
+    HouseStation station{};
+    switch (room) {
+    case FacilityRoom::Lounge: station = HouseStation::Lounge; break;
+    case FacilityRoom::Quarters: station = HouseStation::Bedroom; break;
+    case FacilityRoom::Canteen: station = HouseStation::DiningRoom; break;
+    case FacilityRoom::Recreation: station = HouseStation::VideoGames; break;
+    case FacilityRoom::Briefing: station = HouseStation::ExecutiveMeeting; break;
+    default: return;
+    }
+    const auto population = m_FacilityInterior.Occupancy(m_FacilitySandbox, room);
+    if (population <= 0) return;
+    const auto position = player->GetPosition();
+    const std::array<float, 3> point{position.x, position.y, position.z};
+    ClearCrewPreview();
+    if (!m_CrewPreviewHome.SetHome(point) || !m_CrewPreviewHome.AddSpot(station, point)) {
+        ClearCrewPreview();
+        return;
+    }
+    m_CrewPreviewArea = static_cast<int>(player->GetAreaCode());
+    // Reuse the existing collision-checked civilian guest factory. One live
+    // actor per manually chosen station in this initial preview.
+    if (!m_CrewPreview.PopulateTo(player, m_CrewPreviewHome,
+        static_cast<std::uint32_t>(CTimer::GetTimeInMS()), 1)) ClearCrewPreview();
+}
+
 void LivingWorldGarageDebugModule::Update() {
     m_Fleet.Prune(ReleaseFleetRef);
+    UpdateCrewPreview();
 }
 
 void LivingWorldGarageDebugModule::RenderMenuEntry() {
@@ -105,7 +170,9 @@ void LivingWorldGarageDebugModule::RenderWindow() {
             for (std::size_t i = 0; i < livingworld::FictionalFacilities.size(); ++i) {
                 const auto& spec = livingworld::FictionalFacilities[i];
                 ImGui::PushID(static_cast<int>(i));
-                if (ImGui::Button(spec.name.data()) && !m_FacilityInterior.AmphibiousActive(m_FacilitySandbox)) m_FacilitySandbox.Select(i);
+                if (ImGui::Button(spec.name.data()) && !m_FacilityInterior.AmphibiousActive(m_FacilitySandbox)) {
+                    if (m_FacilitySandbox.Select(i)) ClearCrewPreview();
+                }
                 ImGui::PopID();
             }
             const auto& spec = m_FacilitySandbox.Spec();
@@ -133,13 +200,13 @@ void LivingWorldGarageDebugModule::RenderWindow() {
                 ImGui::EndChild();
                 ImGui::TreePop();
             }
-            if (ImGui::Button("Change simulated shift")) m_FacilitySandbox.ToggleShift();
-            if (ImGui::Button("Start flight training") && !m_FacilityInterior.AmphibiousActive(m_FacilitySandbox)) m_FacilitySandbox.StartTraining();
+            if (ImGui::Button("Change simulated shift") && m_FacilitySandbox.ToggleShift()) ClearCrewPreview();
+            if (ImGui::Button("Start flight training") && !m_FacilityInterior.AmphibiousActive(m_FacilitySandbox) && m_FacilitySandbox.StartTraining()) ClearCrewPreview();
             ImGui::SameLine();
             if (ImGui::Button("Simulate takeoff")) m_FacilitySandbox.Launch();
             ImGui::SameLine();
             if (ImGui::Button("Simulate recovery")) m_FacilitySandbox.Recover();
-            if (ImGui::Button("Start fictional facility control challenge") && !m_FacilityInterior.AmphibiousActive(m_FacilitySandbox)) m_FacilitySandbox.StartChallenge();
+            if (ImGui::Button("Start fictional facility control challenge") && !m_FacilityInterior.AmphibiousActive(m_FacilitySandbox) && m_FacilitySandbox.StartChallenge()) ClearCrewPreview();
             if (m_FacilitySandbox.Activity() == livingworld::FacilityActivity::CaptureChallenge) {
                 static constexpr const char* symbols[]{"Circle", "Square", "Star"};
                 ImGui::Text("Arcade matching game: select %s", symbols[static_cast<int>(livingworld::ExpectedArcadeSymbol(m_FacilitySandbox))]);
@@ -157,7 +224,7 @@ void LivingWorldGarageDebugModule::RenderWindow() {
                     const auto room = static_cast<FacilityRoom>(i);
                     if (!RoomAvailable(spec.kind, room)) continue;
                     ImGui::PushID(static_cast<int>(i));
-                    if (ImGui::Button(FacilityRoomNames[i].data())) rooms.Visit(sim, room);
+                    if (ImGui::Button(FacilityRoomNames[i].data()) && rooms.Visit(sim, room)) ClearCrewPreview();
                     ImGui::SameLine();
                     ImGui::TextDisabled("%d simulated crew", rooms.Occupancy(sim, room));
                     ImGui::PopID();
@@ -171,6 +238,12 @@ void LivingWorldGarageDebugModule::RenderWindow() {
                     if (ImGui::Button(actions[i])) rooms.Act(sim, static_cast<InteriorAction>(i));
                     ImGui::PopID();
                 }
+                ImGui::Separator();
+                ImGui::TextWrapped("Experimental native civilian crew preview: stand in a clear existing game room. Does not place a new facility, create military actors, or bind the art meshes.");
+                ImGui::Text("Tracked preview actors: %zu / 1", m_CrewPreview.Count());
+                if (ImGui::Button("Preview one room staff actor here")) StartCrewPreview();
+                ImGui::SameLine();
+                if (ImGui::Button("Release preview actor")) ClearCrewPreview();
                 ImGui::Text("Visits %d | inspections %d | briefings %d | conversations %d",
                     rooms.Visits(sim), rooms.Inspections(sim), rooms.Briefings(sim), rooms.Conversations(sim));
                 if (rooms.Room(sim) == FacilityRoom::Simulator) {
@@ -368,6 +441,7 @@ json LivingWorldGarageDebugModule::Serialize() const {
 }
 
 void LivingWorldGarageDebugModule::Deserialize(const json& state) {
+    ClearCrewPreview();
     m_FacilitySandbox = livingworld::FacilitySandbox{}; // Explicitly session-only.
     ClearSessionCar();
     m_Fleet.ClearAll(ReleaseFleetRef);
