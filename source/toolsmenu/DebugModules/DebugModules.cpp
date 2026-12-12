@@ -25,6 +25,7 @@
 #include "LivingWorldGarageDebugModule.h"
 #include "LivingWorldWorldDebugModule.h"
 #include "LivingWorldDirectorDebugModule.h"
+#include "LivingWorldHouseDebugModule.h"
 #include "ParticleDebugModule.h"
 #include "PostEffectsDebugModule.h"
 #include "PoolsDebugModule.h"
@@ -103,6 +104,7 @@ void DebugModules::CreateModules() {
     Add<LivingWorldGarageDebugModule>();
     Add<LivingWorldWorldDebugModule>();
     Add<LivingWorldDirectorDebugModule>();
+    Add<LivingWorldHouseDebugModule>();
 
     // "Settings" menu
     Add<HooksDebugModule>();

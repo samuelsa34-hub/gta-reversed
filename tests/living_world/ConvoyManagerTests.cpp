@@ -45,6 +45,14 @@ int main() {
         CHECK(convoy.DriveToWaypoint(CVector{100, 200, 0}, 45));
         CHECK(convoy.IsMoving());
         CHECK(convoy.GetTripState() == livingworld::TripState::EnRoute);
+        CHECK(convoy.GetSecurityReport().total == 4);
+        CHECK(convoy.GetSecurityReport().close == 4);
+        first.position.x = 100.f;
+        CHECK(convoy.GetSecurityReport().distant == 1);
+        first.position.x = 0.f;
+        npc.alive = false;
+        CHECK(convoy.GetSecurityReport().missing == 4);
+        npc.alive = true;
         CHECK(convoy.UpdateTrip(true, true) == livingworld::TripState::EnRoute);
         CHECK(CCarAI::driveCalls == 1);
         CHECK(CCarAI::followCalls == 4);
