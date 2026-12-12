@@ -619,12 +619,17 @@ void LivingWorldDirectorDebugModule::RenderWindow() {
         ImGui::TextWrapped("Independent GPS contracts for recruited lieutenants; police, social and budget are simulated.");
         if (ImGui::BeginTabBar("WorldDirectorTabs")) {
             if (ImGui::BeginTabItem("Native objects")) {
-                ImGui::TextWrapped("Live streamed objects; read-only inspection. No locks or mission objects modified.");
+                ImGui::TextWrapped("Live streamed objects; experimental ordinary swing-door nudge. No lock changes.");
                 auto* player=FindPlayerPed();
                 auto* pool=GetObjectPool();
                 if(player && pool && !CEntryExitManager::WeAreInInteriorTransition()){
                     const auto p=player->GetPosition();
                     unsigned count=0, shown=0;
+                    CObject* ordinaryDoor=nullptr;
+                    float nearest=2.25f;
+                    const bool safe=player->IsAlive()&&!player->bInVehicle&&
+                        player->GetWantedLevel()==0&&!CTheScripts::IsPlayerOnAMission()&&
+                        LivingWorldDirectorDebugModule::HouseContextReady();
                     for(auto& obj:pool->GetAllValid()){
                         if(obj.GetAreaCode()!=player->GetAreaCode()) continue;
                         const auto q=obj.GetPosition();
@@ -632,6 +637,16 @@ void LivingWorldDirectorDebugModule::RenderWindow() {
                         const float d=dx*dx+dy*dy+dz*dz;
                         if(!std::isfinite(d)||d>100.f)continue;
                         ++count;
+                        if(safe && d<nearest && std::fabs(dz)<1.f &&
+                            obj.m_nObjectType==OBJECT_GAME &&
+                            obj.m_nSpecialColResponseCase==COL_SPECIAL_RESPONSE_SWINGDOOR &&
+                            obj.m_nGarageDoorGarageIndex<0 && !obj.objectFlags.bIsBroken &&
+                            !obj.objectFlags.bIsDoorMoving && !obj.objectFlags.bIsPickup &&
+                            obj.physicalFlags.bDisableMoveForce && !obj.physicalFlags.bDisableCollisionForce &&
+                            !obj.physicalFlags.bAttachedToEntity && obj.GetIsStatic() &&
+                            obj.m_fHealth>0.f && obj.GetRwObject()){
+                            nearest=d;ordinaryDoor=&obj;
+                        }
                         if(shown>=32)continue;
                         ++shown;
                         const bool swing=obj.m_nSpecialColResponseCase==COL_SPECIAL_RESPONSE_SWINGDOOR;
@@ -642,6 +657,14 @@ void LivingWorldDirectorDebugModule::RenderWindow() {
                         if(swing||locked) ImGui::Text("  Native door flag: %s",obj.objectFlags.bIsDoorOpen?"open":"closed");
                     }
                     ImGui::Text("Nearby streamed objects: %u (first 32 shown)",count);
+                    ImGui::BeginDisabled(!ordinaryDoor);
+                    if(ImGui::Button("Nudge ordinary swing door (experimental)") && ordinaryDoor){
+                        ordinaryDoor->SetIsStatic(false);
+                        ordinaryDoor->AddToMovingList();
+                        ordinaryDoor->GetTurnSpeed().z=0.025f;
+                    }
+                    ImGui::EndDisabled();
+                    ImGui::TextWrapped("Requests a small native rotation; no forced unlock, teleport or collision bypass. Result depends on physics.");
                 } else ImGui::TextUnformatted("World unavailable or transitioning.");
                 ImGui::EndTabItem();
             }
