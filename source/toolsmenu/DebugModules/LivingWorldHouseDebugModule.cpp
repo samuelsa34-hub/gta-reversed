@@ -167,7 +167,7 @@ void LivingWorldHouseDebugModule::Update() {
         routinePlayer->GetWantedLevel()==0 && !CTheScripts::IsPlayerOnAMission();
     if (m_HouseClock.Observe(static_cast<int>(CClock::GetGameClockHours())*60+
         static_cast<int>(CClock::GetGameClockMinutes()),localRoutine)) {
-        m_Household.RoutineHour(m_AutoPets,m_AutoClean);
+        m_Household.RoutineHour(m_AutoPets,m_AutoClean,static_cast<int>(routinePlayer->GetAreaCode()));
     }
     const auto now = static_cast<std::uint32_t>(CTimer::GetTimeInMS());
     const bool previouslyActive = m_Guests.Active();
@@ -429,6 +429,15 @@ void LivingWorldHouseDebugModule::RenderHousehold() {
     ImGui::Text("Open %s | Power %s | Locked %s",item->opened?"yes":"no",item->powered?"yes":"no",item->locked?"yes":"no");
     if (hh::Has(*item,hh::Pet)) ImGui::Text("Hunger %d | Mood %d | Energy %d",item->hunger,item->mood,item->energy);
     ImGui::BeginDisabled(!authorized);
+    if(hh::IsMedia(*item)) {
+        int channel=item->channel, volume=item->volume;
+        ImGui::BeginDisabled(!item->powered||item->condition==0);
+        const bool changedChannel=ImGui::SliderInt("Virtual channel / mode",&channel,0,15);
+        const bool changedVolume=ImGui::SliderInt("Virtual volume",&volume,0,100);
+        if(changedChannel||changedVolume) m_Household.SetMedia(id,channel,volume);
+        ImGui::TextDisabled("Settings only: no video/audio playback.");
+        ImGui::EndDisabled();
+    }
     ImGui::Separator();
     ImGui::TextWrapped("Optional physical binding: use the exact model ID of a loaded dynamic object. No model is spawned.");
     ImGui::InputInt("Expected GTA model ID", &m_ExpectedModel);
@@ -571,8 +580,9 @@ void LivingWorldHouseDebugModule::RenderHouseholdRoutines() {
     if(ImGui::Button("Cook meal with powered appliance")) {
         const auto* appliance=m_Household.Find(dst);
         const auto* spot=appliance?m_House.Find(appliance->station):nullptr;
-        if(spot) RequestPlayerHouseActivity(player,*spot); // ambient request, not completion
-        m_Status=m_Household.Cook(dst,src,meal)?"Virtual meal prepared.":"Recipe rejected.";
+        const bool cooked=m_Household.Cook(dst,src,meal);
+        if(cooked&&spot) RequestPlayerHouseActivity(player,*spot); // ambient request, not completion
+        m_Status=cooked?"Virtual meal prepared.":"Recipe rejected.";
     }
     ImGui::EndDisabled();
     if(ImGui::Button("Feed pet from stock")) m_Status=m_Household.FeedFromStock(dst,src)
@@ -595,12 +605,12 @@ json LivingWorldHouseDebugModule::Serialize() const {
     json items=json::array();
     for (const auto& x:m_Household.Items()) {
         items.push_back(json::array({x.id,x.kind,x.station,x.area,x.condition,x.cleanliness,x.stock,
-            x.hunger,x.mood,x.energy,x.opened?1:0,x.powered?1:0,x.locked?1:0}));
+            x.hunger,x.mood,x.energy,x.opened?1:0,x.powered?1:0,x.locked?1:0,x.channel,x.volume}));
     }
     return json{{"open", m_IsOpen}, {"hasHome", m_House.HasHome()},
                 {"centre", m_House.Home()}, {"spots", std::move(spots)},
                 {"nextId", m_House.NextId()},
-                {"household", {{"version",1},{"next",m_Household.NextId()},{"items",std::move(items)}}}};
+                {"household", {{"version",2},{"next",m_Household.NextId()},{"items",std::move(items)}}}};
 }
 
 void LivingWorldHouseDebugModule::Deserialize(const json& state) {
@@ -681,16 +691,19 @@ void LivingWorldHouseDebugModule::Deserialize(const json& state) {
     hh::State restoredHousehold;
     try {
         if (const auto it=state.find("household"); it!=state.end()) {
-            if (!it->is_object() || !it->at("version").is_number_integer() || it->at("version")!=1
+            if (!it->is_object() || !it->at("version").is_number_integer()
                 || !it->at("next").is_number_integer()) { reject(); return; }
+            const auto version=it->at("version").get<std::int64_t>();
+            if(version!=1&&version!=2) { reject(); return; }
             const auto next=it->at("next").get<std::int64_t>();
             const auto& rows=it->at("items");
             if(next<1||next>100001||!rows.is_array()||rows.size()>hh::State::Limit) { reject(); return; }
             std::vector<hh::Item> xs;
             for (const auto& row:rows) {
-                if(!row.is_array()||row.size()!=13) { reject(); return; }
-                std::array<int,13> v{};
-                for(std::size_t i=0;i<v.size();++i) {
+                if(!row.is_array()||row.size()!=(version==1?13u:15u)) { reject(); return; }
+                std::array<int,15> v{};
+                v[14]=50;
+                for(std::size_t i=0;i<row.size();++i) {
                     if(!row[i].is_number_integer()) { reject(); return; }
                     const auto n=row[i].get<std::int64_t>();
                     if(n<0||n>100000) { reject(); return; }
@@ -699,7 +712,7 @@ void LivingWorldHouseDebugModule::Deserialize(const json& state) {
                 if(v[10]>1||v[11]>1||v[12]>1) { reject(); return; }
                 hh::Item x{static_cast<unsigned>(v[0]),static_cast<unsigned>(v[1]),
                     static_cast<unsigned>(v[2]),static_cast<unsigned>(v[3]),v[4],v[5],v[6],
-                    v[7],v[8],v[9],v[10]!=0,v[11]!=0,v[12]!=0};
+                    v[7],v[8],v[9],v[10]!=0,v[11]!=0,v[12]!=0,v[13],v[14]};
                 if(!restored.Find(x.station)) { reject(); return; }
                 xs.push_back(x);
             }
