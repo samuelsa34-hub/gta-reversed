@@ -1,5 +1,6 @@
 #include "StdInc.h"
 #include "LivingWorldDirectorDebugModule.h"
+#include "LivingWorldGarageDebugModule.h"
 #include "PlayerPed.h"
 #include "Clock.h"
 #include "Radar.h"
@@ -391,6 +392,7 @@ void LivingWorldDirectorDebugModule::Update() {
     UpdateMeeting(player, now);
     SyncChauffeurGate();
     UpdateHeadquartersRoutine(player, now, playerAlive, scriptedMission);
+    UpdateStaffRoutines(player, now);
 
     // Read-only observation of native GTA wanted level. The ledger is fictional.
     if (m_ObserveWanted && player) {
@@ -924,11 +926,66 @@ bool LivingWorldDirectorDebugModule::BindStaffFollower(CPlayerPed* player, std::
     return m_Staff.Bind(id, closest, RegisterStaffRef);
 }
 
+void LivingWorldDirectorDebugModule::UpdateStaffRoutines(CPlayerPed* player, std::uint32_t now) {
+    if (!m_StaffRoutine.Poll(now)) return;
+    if (!player || !player->IsAlive() || player->bInVehicle ||
+        player->GetWantedLevel() != 0 || CTheScripts::IsPlayerOnAMission() ||
+        !m_Headquarters.HasCenter() || m_Meeting.Active() ||
+        SharedChauffeurService().service.Active() || SharedChauffeurService().convoyRegistered ||
+        SharedHqConvoyOrder().Pending() || SharedHqConvoyOrder().Dispatched() ||
+        m_World.Missions().State() == WorldMissionState::Active) return;
+    for (const auto& member : m_Lieutenants.Entries())
+        if (member.mission.State() == WorldMissionState::Active) return;
+    const auto cj = ToStaffPoint(ReadHeadquartersPosition(player));
+    if (!StaffNear(cj, ToStaffPoint(m_Headquarters.Center()), 120.f, 25.f)) return;
+    const auto minute = static_cast<unsigned>(CClock::GetGameClockHours()) * 60u +
+        static_cast<unsigned>(CClock::GetGameClockMinutes());
+    const auto* fleet = LivingWorldGarageDebugModule::GetFleet();
+    const auto& entries = m_Staff.Entries();
+    unsigned issued = 0;
+    for (unsigned scanned = 0; scanned < entries.size() && issued < StaffRoutineClock::MaxRequests; ++scanned) {
+        const auto& e = entries[m_StaffRoutine.Next(static_cast<unsigned>(entries.size()))];
+        auto* actor = e.actor;
+        if (!e.contactId || !actor || actor == player || !actor->IsAlive() || actor->bInVehicle ||
+            e.role == StaffRole::Chauffeur || m_Lieutenants.IsAssigned(actor) ||
+            !player->GetPlayerGroup().GetMembership().IsFollower(actor)) continue;
+        if (fleet && std::any_of(fleet->Entries().begin(), fleet->Entries().end(),
+            [actor](const auto& binding) { return binding.driver == actor; })) continue;
+        const auto phase = StaffShiftPhase(minute, e.start, e.end, e.contactId);
+        if (phase != StaffRoutineAction::Stand) continue;
+        const auto target = e.patrol.area >= 0 && StaffPatrolSecond(minute, e.contactId)
+            ? e.patrol : e.post;
+        const auto pos = ToStaffPoint(ReadHeadquartersPosition(actor));
+        const bool nearby = StaffNear(pos, cj, 35.f, 2.5f) &&
+            StaffNear(pos, target, 20.f, 2.5f) && StaffNear(cj, target, 35.f, 2.5f);
+        if (!nearby) continue;
+        auto& tasks = actor->GetTaskManager();
+        const auto action = DecideStaffRoutine({true, true, nearby, HqTasksFree(tasks),
+            StaffNear(pos, target, 3.f, 1.5f), phase});
+        if (action == StaffRoutineAction::Walk) {
+            tasks.SetTask(new CTaskComplexGoToPointAndStandStill{
+                PEDMOVE_WALK, CVector{target.x, target.y, target.z}, 1.25f, 2.f, false, false
+            }, TASK_PRIMARY_PRIMARY);
+            ++issued;
+        } else if (action == StaffRoutineAction::Stand) {
+            tasks.SetTask(new CTaskSimpleStandStill{8'000, false, true}, TASK_PRIMARY_PRIMARY);
+            ++issued;
+        }
+    }
+}
+
 void LivingWorldDirectorDebugModule::RenderStaff() {
     auto* player = FindPlayerPed();
     const auto hour = static_cast<unsigned>(CClock::GetGameClockHours());
     ImGui::Text("GTA time: %02u:%02u", hour, static_cast<unsigned>(CClock::GetGameClockMinutes()));
-    ImGui::TextWrapped("Create Friend contacts in Contacts, then assign them estate jobs. Lieutenants keep their own HQ assignments. This panel observes staff; it does not issue native tasks or pay wages.");
+    ImGui::TextWrapped("Create Friend contacts, then assign estate jobs. Lieutenants keep their HQ assignments.");
+    bool enabled = m_StaffRoutine.Enabled();
+    if (ImGui::Checkbox("Enable local staff routines", &enabled)) {
+        if (enabled && m_Headquarters.HasCenter())
+            m_StaffRoutine.Enable(static_cast<std::uint32_t>(CTimer::GetTimeInMS()));
+        else m_StaffRoutine.Disable();
+    }
+    ImGui::TextWrapped("Up to two requests per 15 seconds; no new tasks during breaks, off duty, missions, meetings or any registered convoy. Chauffeurs and fleet drivers excluded. Existing tasks are not forcibly cancelled.");
     for (const auto& contact : m_World.Social().Contacts()) {
         if (contact.role != SocialRole::Friend) continue;
         ImGui::PushID(static_cast<int>(contact.id));
@@ -955,6 +1012,13 @@ void LivingWorldDirectorDebugModule::RenderStaff() {
                 static_cast<unsigned>(m_StaffStart), static_cast<unsigned>(m_StaffEnd),
                 ToStaffPoint(ReadHeadquartersPosition(player)), ToStaffPoint(m_Headquarters.Center()))
             ? "Staff post and shift recorded." : "Select Friend contact, valid shift and position inside HQ.";
+    }
+    if (ImGui::Button("Mark second guard patrol point at CJ")) {
+        m_Status = eligible && safe && m_Headquarters.HasCenter() &&
+            m_Staff.SetPatrol(id, ToStaffPoint(ReadHeadquartersPosition(player)),
+                ToStaffPoint(m_Headquarters.Center()))
+            ? "Second patrol point recorded; alternates every 20 GTA minutes."
+            : "Select assigned guard or security chief; mark point more than 5m and at most 15m from post, same floor.";
     }
     if (ImGui::Button("Link closest unassigned recruited follower")) {
         m_Status = eligible && safe && BindStaffFollower(player, id)
@@ -986,9 +1050,16 @@ void LivingWorldDirectorDebugModule::RenderStaff() {
             StaffRoleNames[static_cast<std::size_t>(e.role)], e.start, e.end);
         ImGui::TextDisabled("%s | Post %.1f, %.1f, %.1f / area %d",
             StaffStatusName(status), e.post.x, e.post.y, e.post.z, e.post.area);
+        const auto minute = hour * 60u + static_cast<unsigned>(CClock::GetGameClockMinutes());
+        const auto phase = StaffShiftPhase(minute, e.start, e.end, e.contactId);
+        ImGui::TextDisabled("Planned phase: %s", phase == StaffRoutineAction::Break ? "Break" :
+            phase == StaffRoutineAction::OffDuty ? "Off duty" : "Work");
+        if (e.patrol.area >= 0)
+            ImGui::TextDisabled("Patrol target: %s (planned, not actual)",
+                StaffPatrolSecond(minute, e.contactId) ? "Second point" : "Main post");
     }
     ImGui::Text("Staff assignments: %u | Scheduled on duty: %u | Observed at post: %u", total, onDuty, present);
-    ImGui::TextWrapped("Shift times use the GTA clock, including overnight shifts. No automatic walking, guard combat, cooking or persistence; all roles and live links are session-only.");
+    ImGui::TextWrapped("Shift times use the GTA clock. Routines request walking and ambient standing only; no combat, cooking, cleaning, payroll or persistence.");
 }
 
 void LivingWorldDirectorDebugModule::RenderEconomy() {
@@ -1041,6 +1112,7 @@ void LivingWorldDirectorDebugModule::Deserialize(const json& state) {
     // A serialized contact ID can never identify the same native GTA ped.
     ClearBoundLieutenants();
     m_Staff.Clear(ReleaseStaffRef);
+    m_StaffRoutine.Disable();
     m_StaffRole = 0;
     m_StaffStart = 8;
     m_StaffEnd = 16;
