@@ -3,11 +3,15 @@
 #include "PlayerPed.h"
 #include "Radar.h"
 #include "extensions/LivingWorld/DirectorConnectedPolicy.h"
+#include "extensions/LivingWorld/LieutenantPresencePolicy.h"
+#include "TaskSimpleChat.h"
+#include "Entity.h"
 
 #include <imgui.h>
 #include <cstdint>
 #include <string>
 #include <algorithm>
+#include <limits>
 
 using namespace livingworld;
 
@@ -30,6 +34,38 @@ FreeRoamPoint GetPlayerPosition(CPlayerPed* player) {
     const auto position = player->GetPosition();
     return {position.x, position.y, position.z};
 }
+// One safely tracked, already recruited GTA follower may be linked to
+// a simulated lieutenant contact. No NPC is spawned, renamed or reassigned.
+LieutenantPresenceReading ReadLieutenantPresence(
+    CPlayerPed* player, CPed* actor, bool isLieutenant
+) {
+    if (!player || !actor) return {};
+    const auto playerPos = player->GetPosition();
+    const auto actorPos = actor->GetPosition();
+    const float dx = playerPos.x - actorPos.x;
+    const float dy = playerPos.y - actorPos.y;
+    return {
+        .contactIsLieutenant = isLieutenant,
+        .recruitedFollower = !actor->IsPlayer() &&
+            player->GetPlayerGroup().GetMembership().IsFollower(actor),
+        .playerAlive = player->IsAlive(),
+        .actorAlive = actor->IsAlive(),
+        .playerOnFoot = !player->bInVehicle,
+        .actorOnFoot = !actor->bInVehicle,
+        .sameArea = player->GetAreaCode() == actor->GetAreaCode(),
+        .scriptedMission = CTheScripts::IsPlayerOnAMission(),
+        .distanceSquared = dx * dx + dy * dy,
+        .heightDifference = actorPos.z - playerPos.z
+    };
+}
+
+bool IsLieutenantContact(const SocialRelations& social, std::uint32_t id) {
+    for (const auto& contact : social.Contacts()) {
+        if (contact.id == id) return contact.role == SocialRole::Lieutenant;
+    }
+    return false;
+}
+
 const char* MissionStateName(WorldMissionState state) {
     switch (state) {
     case WorldMissionState::Unconfigured: return "Not configured";
@@ -43,12 +79,68 @@ const char* MissionStateName(WorldMissionState state) {
 }
 }
 
+LivingWorldDirectorDebugModule::~LivingWorldDirectorDebugModule() {
+    ClearBoundLieutenant();
+}
+
+void LivingWorldDirectorDebugModule::ClearBoundLieutenant() {
+    CEntity::SafeCleanUpRef(m_BoundLieutenant);
+    m_BoundLieutenant = nullptr;
+    m_BoundLieutenantContactId = 0;
+}
+
+bool LivingWorldDirectorDebugModule::BindNearestFollower(CPlayerPed* player) {
+    if (!player || m_SelectedContactId <= 0 ||
+        !IsLieutenantContact(m_World.Social(), static_cast<std::uint32_t>(m_SelectedContactId))) {
+        return false;
+    }
+    CPed* closest{};
+    float closestDistanceSq = LieutenantBindDistanceMeters * LieutenantBindDistanceMeters;
+    for (auto* const member : player->GetPlayerGroup().GetMembership().GetFollowers()) {
+        const auto reading = ReadLieutenantPresence(player, member, true);
+        if (!CanBindLieutenantActor(reading)) continue;
+        if (!closest || reading.distanceSquared < closestDistanceSq) {
+            closestDistanceSq = reading.distanceSquared;
+            closest = member;
+        }
+    }
+    if (!closest) return false;
+    // Keep an old valid binding when the new selection is not eligible.
+    ClearBoundLieutenant();
+    m_BoundLieutenant = closest;
+    CEntity::SafeRegisterRef(m_BoundLieutenant);
+    m_BoundLieutenantContactId = static_cast<std::uint32_t>(m_SelectedContactId);
+    return true;
+}
+
+bool LivingWorldDirectorDebugModule::IsBoundLieutenantReady(
+    CPlayerPed* player, std::uint32_t contactId
+) const {
+    if (!m_BoundLieutenant || !player) return false;
+    const auto reading = ReadLieutenantPresence(
+        player, m_BoundLieutenant, IsLieutenantContact(m_World.Social(), contactId)
+    );
+    return CanRequestLieutenantBriefing(reading, contactId,
+                                        m_BoundLieutenantContactId, true);
+}
+
 void LivingWorldDirectorDebugModule::Update() {
     const auto now = static_cast<std::uint32_t>(CTimer::GetTimeInMS());
     m_World.Tick(now);
     auto* player = FindPlayerPed();
     const bool playerAlive = player && player->IsAlive();
     const bool scriptedMission = CTheScripts::IsPlayerOnAMission();
+
+    // The safe registered pointer is set to nullptr if GTA removes the ped.
+    // Revoke the binding if the ped is no longer an active group follower.
+    if (m_BoundLieutenant && (!playerAlive || scriptedMission ||
+        !player->GetPlayerGroup().GetMembership().IsFollower(m_BoundLieutenant) ||
+        !m_BoundLieutenant->IsAlive())) {
+        ClearBoundLieutenant();
+        m_Status = "Bound lieutenant no longer available; native reference released.";
+    } else if (!m_BoundLieutenant && m_BoundLieutenantContactId) {
+        m_BoundLieutenantContactId = 0;
+    }
 
     // Read-only observation of native GTA wanted level. The ledger is fictional.
     if (m_ObserveWanted && player) {
@@ -188,6 +280,10 @@ void LivingWorldDirectorDebugModule::RenderContracts() {
             !CanOfferLieutenantContract(m_World.Social(),
                 static_cast<std::uint32_t>(m_SelectedContactId))) {
             m_Status = "Choose a lieutenant (trust >=60) and give them a Meeting invitation first.";
+        } else if (!IsBoundLieutenantReady(
+            player, static_cast<std::uint32_t>(m_SelectedContactId)
+        )) {
+            m_Status = "Bind the selected lieutenant to a nearby recruited GTA gang member first (within 5m).";
         } else if (!m_HasWaypoint || !CanStartFreeRoamContract(
             GetPlayerPosition(player), {m_Target[0], m_Target[1], m_Target[2]},
             player && player->IsAlive(), CTheScripts::IsPlayerOnAMission()
@@ -199,7 +295,11 @@ void LivingWorldDirectorDebugModule::RenderContracts() {
         ) && m_World.Missions().Start(static_cast<std::uint32_t>(CTimer::GetTimeInMS()))) {
             m_ActiveLieutenantId = static_cast<std::uint32_t>(m_SelectedContactId);
             m_DeliveryCredited = false;
-            m_Status = "Lieutenant meeting accepted: travel to waypoint (20 min, 2,500 virtual dollars).";
+            // A short existing GTA chat gesture, not a voiced dialogue.
+            m_BoundLieutenant->GetTaskManager().SetTask(
+                new CTaskSimpleChat{3'000u}, TASK_PRIMARY_PRIMARY
+            );
+            m_Status = "Nearby recruited lieutenant briefed CJ: native chat gesture requested. Drive to waypoint.";
         } else {
             m_Status = "Another contract is already running.";
         }
@@ -211,7 +311,8 @@ void LivingWorldDirectorDebugModule::RenderContracts() {
     }
     ImGui::Text("Objectives: %zu / %zu", m_World.Missions().ObjectiveIndex(),
         m_World.Missions().ObjectiveCount());
-    ImGui::TextDisabled("Normal: $1,000; lieutenant meeting: $2,500 simulated. No GTA cash.");
+    ImGui::TextDisabled("Normal: $1,000; physically briefed lieutenant: $2,500 simulated.");
+    ImGui::TextDisabled("A live recruited NPC is required within 5m; no scripted GTA quest was created.");
 }
 
 void LivingWorldDirectorDebugModule::RenderPolice() {
@@ -264,6 +365,22 @@ void LivingWorldDirectorDebugModule::RenderSocial() {
         ImGui::TextDisabled("Trust %u", contact.trust);
         ImGui::PopID();
     }
+    ImGui::Text("Linked GTA lieutenant: %s", m_BoundLieutenant ? "live recruited follower" : "none");
+    if (m_BoundLieutenant) {
+        ImGui::TextDisabled("Contact ID: %u | Ped model: %u",
+            m_BoundLieutenantContactId, m_BoundLieutenant->GetModelIndex());
+    }
+    if (ImGui::Button("Bind closest recruited follower to selected lieutenant")) {
+        m_Status = BindNearestFollower(FindPlayerPed())
+            ? "Selected fictional lieutenant linked to a nearby real recruited GTA ped."
+            : "Select a lieutenant contact and recruit a living on-foot gang member within 8m, off mission.";
+    }
+    ImGui::SameLine();
+    if (ImGui::Button("Unbind lieutenant")) {
+        ClearBoundLieutenant();
+        m_Status = "Native lieutenant reference released; the gang member is unchanged.";
+    }
+    ImGui::TextDisabled("Real NPC linkage is session-only and cannot survive game reloads.");
     ImGui::Combo("Invitation", &m_InvitationType, types, 5);
     if (ImGui::Button("Invite selected contact")) {
         m_Status = m_SelectedContactId > 0 && m_World.Social().Invite(
@@ -327,6 +444,8 @@ json LivingWorldDirectorDebugModule::Serialize() const {
     return json{{"open", m_IsOpen}};
 }
 void LivingWorldDirectorDebugModule::Deserialize(const json& state) {
+    // A serialized contact ID can never identify the same native GTA ped.
+    ClearBoundLieutenant();
     if (!state.is_object()) return;
     if (const auto it = state.find("open"); it != state.end() && it->is_boolean()) {
         m_IsOpen = it->get<bool>();

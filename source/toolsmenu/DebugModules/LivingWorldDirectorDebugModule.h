@@ -6,10 +6,14 @@
 #include <string>
 #include <string_view>
 
+class CPed;
+class CPlayerPed;
+
 // F7 lab. Its state is session-only and never alters vanilla GTA game money,
 // scripted missions, wanted level, relationship system or game save files.
 class LivingWorldDirectorDebugModule final : public DebugModule {
 public:
+    ~LivingWorldDirectorDebugModule() override;
     void Update() override;
     void RenderMenuEntry() override;
     void RenderWindow() override;
@@ -21,12 +25,18 @@ private:
     void RenderPolice();
     void RenderSocial();
     void RenderEconomy();
+    void ClearBoundLieutenant();
+    bool BindNearestFollower(CPlayerPed* player);
+    bool IsBoundLieutenantReady(CPlayerPed* player, std::uint32_t contactId) const;
     livingworld::WorldDirector m_World{};
     bool m_IsOpen{};
     bool m_HasWaypoint{};
     float m_Target[3]{};
     bool m_DeliveryCredited{};
     std::uint32_t m_ActiveLieutenantId{};
+    // Session-only native GTA reference, cleared automatically when deleted.
+    CPed* m_BoundLieutenant{};
+    std::uint32_t m_BoundLieutenantContactId{};
     bool m_ObserveWanted{};
     bool m_WantedBaselineReady{};
     unsigned m_LastWantedLevel{};
