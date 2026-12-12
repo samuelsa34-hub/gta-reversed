@@ -1,0 +1,6 @@
+CC0 1.0 Universal — original procedural estate assets and generator in this directory.
+
+To the extent permitted by law, the copyright holder waives copyright and related rights in these original assets and code under Creative Commons CC0 1.0 Universal.
+Legal text: https://creativecommons.org/publicdomain/zero/1.0/legalcode
+
+No rights in Grand Theft Auto, Rockstar Games, RenderWare, or other third-party assets are granted. No third-party game assets are bundled.
