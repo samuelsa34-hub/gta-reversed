@@ -111,6 +111,16 @@ public:
     void Clear(Release release) {
         for (auto& e : m_Entries) if (e.contactId) Remove(e.contactId, release);
     }
+    // Source must contain value-only records; destination reference slots
+    // are cleaned before copying, and remain at their original addresses.
+    template<class Release>
+    bool ReplaceUnlinked(const EstateStaffRoster& source, Release release) {
+        if (&source == this) return false;
+        for (const auto& e : source.m_Entries) if (e.actor) return false;
+        Clear(release);
+        m_Entries = source.m_Entries;
+        return true;
+    }
     static StaffStatus Status(const Entry& e, unsigned hour, bool available, StaffPoint actual) noexcept {
         if (!StaffOnDuty(hour, e.start, e.end)) return StaffStatus::OffDuty;
         if (!e.actor) return StaffStatus::Unlinked;
