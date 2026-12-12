@@ -100,7 +100,7 @@ bool ServiceCarReady(CVehicle* car, CPlayerPed* player) {
         car->m_pDriver && car->m_pDriver != player && car->m_pDriver->IsAlive() &&
         player->GetPlayerGroup().GetMembership().IsFollower(car->m_pDriver) &&
         !car->vehicleFlags.bEngineBroken && car->m_nNumPassengers == 0 &&
-        car->m_nNumGettingIn == 0;
+        car->m_nNumGettingIn == 0 && car->m_nMaxPassengers > 0;
 }
 
 } // namespace
@@ -271,42 +271,42 @@ void LivingWorldDebugModule::RenderWindow() {
         ImGui::Text("Automatic escort recovery commands: %zu", m_Convoy.GetAutoRecoveryCount());
         auto& service = livingworld::SharedChauffeurService().service;
         if (!service.Active()) {
-        if (ImGui::Button("Assign group follower as chauffeur (empty car)")) {
-            if (m_Convoy.GetVehicleCount() != 0) {
-                m_Status = "Clear the existing convoy first.";
-            } else if (auto* player = FindPlayerPed()) {
-                const auto [car, follower] = FindChauffeurCandidate(player);
-                if (car && follower && livingworld::RequestFollowerAsDriver(car, follower, player)) {
-                    m_Convoy.AddVehicle(car);
-                    m_Status = "Follower asked to enter as driver. Allow him to board before ordering CJ to enter.";
+            if (ImGui::Button("Assign group follower as chauffeur (empty car)")) {
+                if (m_Convoy.GetVehicleCount() != 0) {
+                    m_Status = "Clear the existing convoy first.";
+                } else if (auto* player = FindPlayerPed()) {
+                    const auto [car, follower] = FindChauffeurCandidate(player);
+                    if (car && follower && livingworld::RequestFollowerAsDriver(car, follower, player)) {
+                        m_Convoy.AddVehicle(car);
+                        m_Status = "Follower asked to enter as driver. Allow him to board before ordering CJ to enter.";
+                    } else {
+                        m_Status = "Requires a recruited follower near an empty parked car (within 25m of CJ).";
+                    }
                 } else {
-                    m_Status = "Requires a recruited follower near an empty parked car (within 25m of CJ).";
+                    m_Status = "Player unavailable.";
                 }
-            } else {
-                m_Status = "Player unavailable.";
             }
-        }
-        if (ImGui::Button("Register CJ's current car")) {
-            auto* vehicle = FindPlayerVehicle(0, true);
-            auto* player = FindPlayerPed();
-            if (!vehicle || !vehicle->m_pDriver || vehicle->m_pDriver == player) {
-                m_Status = "CJ must be a passenger with an NPC driver.";
-            } else {
-                m_Status = m_Convoy.AddVehicle(vehicle) ? "Vehicle added." : "Vehicle cannot be registered.";
+            if (ImGui::Button("Register CJ's current car")) {
+                auto* vehicle = FindPlayerVehicle(0, true);
+                auto* player = FindPlayerPed();
+                if (!vehicle || !vehicle->m_pDriver || vehicle->m_pDriver == player) {
+                    m_Status = "CJ must be a passenger with an NPC driver.";
+                } else {
+                    m_Status = m_Convoy.AddVehicle(vehicle) ? "Vehicle added." : "Vehicle cannot be registered.";
+                }
             }
-        }
-        if (ImGui::Button("Register nearby NPC-driven car (40m)")) {
-            if (auto* vehicle = FindClosestDrivenCar(m_Convoy)) {
-                m_Status = m_Convoy.AddVehicle(vehicle) ? "Vehicle added." : "Vehicle cannot be registered.";
-            } else {
-                m_Status = "No eligible nearby NPC vehicle found.";
+            if (ImGui::Button("Register nearby NPC-driven car (40m)")) {
+                if (auto* vehicle = FindClosestDrivenCar(m_Convoy)) {
+                    m_Status = m_Convoy.AddVehicle(vehicle) ? "Vehicle added." : "Vehicle cannot be registered.";
+                } else {
+                    m_Status = "No eligible nearby NPC vehicle found.";
+                }
             }
-        }
-        if (ImGui::Button("Ask CJ to board leader as passenger")) {
-            m_Status = livingworld::RequestPlayerBoardAsPassenger(m_Convoy.GetLeader(), FindPlayerPed())
-                ? "Boarding task requested; allow CJ to enter before dispatch."
-                : "Cannot board: register a parked NPC-driven car with a free passenger seat nearby.";
-        }
+            if (ImGui::Button("Ask CJ to board leader as passenger")) {
+                m_Status = livingworld::RequestPlayerBoardAsPassenger(m_Convoy.GetLeader(), FindPlayerPed())
+                    ? "Boarding task requested; allow CJ to enter before dispatch."
+                    : "Cannot board: register a parked NPC-driven car with a free passenger seat nearby.";
+            }
         }
         RenderChauffeurService();
         ImGui::Separator();
