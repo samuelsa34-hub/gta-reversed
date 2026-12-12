@@ -32,6 +32,7 @@ public:
         unsigned start{}, end{};
         StaffPoint post{};
         Actor* actor{};
+        StaffPoint patrol{};
     };
     EstateStaffRoster() = default;
     EstateStaffRoster(const EstateStaffRoster&) = delete;
@@ -56,8 +57,18 @@ public:
             if (!e.contactId && !slot) slot = &e;
         }
         if (!slot) return false;
-        *slot = {id, role, start, end, post, slot->actor};
+        *slot = {id, role, start, end, post, slot->actor, {}};
         return true;
+    }
+    bool SetPatrol(std::uint32_t id, StaffPoint point, StaffPoint center) noexcept {
+        if (id) for (auto& e : m_Entries) if (e.contactId == id) {
+            if ((e.role != StaffRole::Bodyguard && e.role != StaffRole::SecurityChief) ||
+                !StaffNear(point, center, 120.f, 25.f) || !StaffNear(point, e.post, 15.f, 1.5f) ||
+                StaffNear(point, e.post, 5.f, 1.5f)) return false;
+            e.patrol = point;
+            return true;
+        }
+        return false;
     }
     template<class Register>
     bool Bind(std::uint32_t id, Actor* actor, Register reg) {
