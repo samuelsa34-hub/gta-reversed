@@ -51,7 +51,7 @@ def check_asset(path, chunk_type):
         f.seek(0)
         return hashlib.sha256(f.read()).hexdigest()
 
-def plan(ide, assets, catalog):
+def plan(ide, assets, catalog, allow_experimental=False):
     rows = read_vehicle_ide(ide)
     textures = Counter(row[1] for row in rows.values())
     models = Counter(row[0] for row in rows.values())
@@ -68,7 +68,10 @@ def plan(ide, assets, catalog):
         if str(model_id) != folder.name or model_id not in allowed or model_id not in rows:
             raise ValueError("Unknown or unsupported model ID: " + folder.name)
         model, txd, kind = rows[model_id]
-        if kind not in {"car", "bike"} or not STEM.fullmatch(model) or not STEM.fullmatch(txd):
+        spec = allowed[model_id]
+        if spec.get("stageMode", "standard") != "standard" and not allow_experimental:
+            raise ValueError("Experimental slot requires explicit review and opt-in: " + folder.name)
+        if kind != spec.get("nativeType", kind) or kind not in {"car", "bike", "boat", "plane", "heli", "quad", "bmx", "mtruck"} or not STEM.fullmatch(model) or not STEM.fullmatch(txd):
             raise ValueError("Unsupported vehicle slot: " + folder.name)
         if textures[txd] != 1 or models[model] != 1:
             raise ValueError("Shared model/texture dictionary: " + folder.name)
@@ -116,11 +119,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--vehicles-ide", type=Path, required=True)
     parser.add_argument("--assets", type=Path, required=True)
+    parser.add_argument("--allow-experimental", action="store_true", help="Opt in only after slot-specific compatibility review")
     parser.add_argument("--output", type=Path, help="New staging directory; omit for dry run")
     args = parser.parse_args()
     try:
         entries = plan(args.vehicles_ide, args.assets,
-                       json.loads(CATALOG.read_text(encoding="utf-8")))
+                       json.loads(CATALOG.read_text(encoding="utf-8")), args.allow_experimental)
         for vehicle, files in entries:
             print(f"{vehicle['id']}: {vehicle['name']} -> " + ", ".join(f[1] for f in files))
         if args.output:
