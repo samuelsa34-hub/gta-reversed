@@ -11,7 +11,7 @@ namespace {
 
 CVehicle* FindClosestDrivenCar(const livingworld::ConvoyManager& convoy) {
     const auto* player = FindPlayerPed();
-    const auto* pool = GetVehiclePool();
+    auto* pool = GetVehiclePool();
     if (!player || !pool) {
         return nullptr;
     }
