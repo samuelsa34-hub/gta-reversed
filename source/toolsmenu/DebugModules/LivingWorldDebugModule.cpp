@@ -1,6 +1,7 @@
 #include "StdInc.h"
 
 #include "LivingWorldDebugModule.h"
+#include "LivingWorldGarageDebugModule.h"
 #include "extensions/LivingWorld/ChauffeurBoarding.h"
 #include "extensions/LivingWorld/ChauffeurAssignment.h"
 #include "extensions/LivingWorld/HqConvoyOrder.h"
@@ -178,6 +179,28 @@ void LivingWorldDebugModule::RenderChauffeurService() {
     if (m_HasGaragePoint)
         ImGui::Text("Garage marker: %.1f, %.1f, %.1f", m_GaragePoint.x, m_GaragePoint.y, m_GaragePoint.z);
     if (!service.Active()) {
+        if (ImGui::Button("Select closest available garage chauffeur")) {
+            const auto* fleet = LivingWorldGarageDebugModule::GetFleet();
+            const auto& order = SharedHqConvoyOrder();
+            if (!fleet || !ServicePlayerSafe(player) || SharedChauffeurService().directorBusy ||
+                order.Dispatched() || m_Convoy.GetVehicleCount() || m_Convoy.IsMoving()) {
+                m_Status = "Need a safe on-foot CJ and an empty idle convoy; finish other activities first.";
+            } else {
+                const auto p = ServicePosition(player);
+                const auto* selected = fleet->Choose([&](const auto& e) -> float {
+                    auto* car = e.car;
+                    if (!ServiceCarReady(car, player) || car->m_pDriver != e.driver ||
+                        car->GetMoveSpeed().SquaredMagnitude2D() > sq(0.02f) ||
+                        std::fabs(car->GetMoveSpeed().z) > 0.02f ||
+                        !ServiceNear(ServicePosition(car), p, 300.f, 25.f)) return -1.f;
+                    return (car->GetPosition() - player->GetPosition()).SquaredMagnitude2D();
+                }, 300.f);
+                if (selected && m_Convoy.AddVehicle(selected->car)) {
+                    m_Status = "Fleet record #" + std::to_string(selected->id) +
+                        " selected. Call chauffeur, then board when stopped.";
+                } else m_Status = "No linked, stopped, empty car with its assigned recruited chauffeur within 300m.";
+            }
+        }
         if (ImGui::Button("Call chauffeur to CJ's roadside position")) {
             m_Status = StartChauffeurService(ServiceKind::Pickup, ServicePosition(player))
                 ? "Pickup requested. Wait within 6m of the marked point."
