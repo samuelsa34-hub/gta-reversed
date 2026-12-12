@@ -214,6 +214,21 @@ void RenderCityLife() {
         const auto activity=city::Routine(static_cast<city::Role>(i),hour);
         ImGui::Text("%s: %s",roles[i],city::ActivityNames[static_cast<unsigned>(activity)].data());
     }
+    ImGui::TextUnformatted("Planned rooms (not geometry):");
+    const auto plan=city::Rooms(v);
+    for(const auto room:plan.rooms) if(!room.empty()) ImGui::BulletText("%s",room.data());
+    if(v==city::Venue::House || v==city::Venue::Apartment) {
+        static int homeId=1;
+        ImGui::InputInt("Virtual household ID",&homeId);
+        if(homeId<1) homeId=1;
+        for(unsigned slot=0;slot<6;++slot) {
+            const auto person=city::HouseholdMember(static_cast<std::uint32_t>(homeId),slot);
+            const auto activity=city::Routine(person.role,hour,person.offset);
+            ImGui::Text("Member %u | %s | %s | %s",slot+1,city::AgeName(person.age),
+                city::ActivityNames[static_cast<unsigned>(activity)].data(),
+                city::AtHome(person,hour)?"at home":"away");
+        }
+    }
     ImGui::TextWrapped("Future authored building scenes will use these policies. No building model, child model, physical household or new entrance is created by this preview.");
 }
 
