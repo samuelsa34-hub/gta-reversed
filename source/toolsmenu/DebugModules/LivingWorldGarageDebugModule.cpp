@@ -381,7 +381,19 @@ void LivingWorldGarageDebugModule::RenderVehicleInteractions() {
     if (ImGui::Button("Switch headlights off")) car->m_nOverrideLights = FORCE_CAR_LIGHTS_OFF;
     ImGui::SameLine();
     if (ImGui::Button("Restore automatic lights")) car->m_nOverrideLights = NO_CAR_LIGHT_OVERRIDE;
+    if (ImGui::Button("Start engine (if functional)")) static_cast<CAutomobile*>(car)->SetEngineState(true);
+    ImGui::SameLine();
     if (ImGui::Button("Stop engine")) static_cast<CAutomobile*>(car)->SetEngineState(false);
+    if (car) ImGui::Text("Projectile protection: %s", car->physicalFlags.bBulletProof ? "on" : "off");
+    if (ImGui::Button("Enable projectile protection (sandbox)")) {
+        car->physicalFlags.bBulletProof = true;
+        m_Status = "Native projectile-proof flag set; not full invulnerability or an armor model.";
+    }
+    ImGui::SameLine();
+    if (ImGui::Button("Disable projectile protection")) {
+        car->physicalFlags.bBulletProof = false;
+        m_Status = "Native projectile-proof flag cleared.";
+    }
     ImGui::EndDisabled();
     const auto hood = ReadAccess(player, car, Components[1]);
     const bool serviceReady = livingworld::CanAccessCargo(hood, Unlocked(car),
