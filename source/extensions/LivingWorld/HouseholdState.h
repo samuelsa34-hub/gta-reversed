@@ -89,6 +89,12 @@ inline constexpr Spec Catalog[] = {
     {"Utility", "Trash bin", Open|Store|Service},
     {"Utility", "Storage box", Open|Store},
     {"Utility", "Smoke detector", Power},
+    {"Kitchen", "Prepared meal", Consume},
+    {"Pets", "Pet food", Consume},
+    {"Utility", "Detergent", Consume},
+    {"Utility", "Repair kit", Consume},
+    {"Kitchen", "Drinking water", Consume},
+    {"Living room", "Remote control", Activity},
 };
 inline constexpr unsigned CatalogSize = sizeof(Catalog)/sizeof(Catalog[0]);
 enum class Action { OpenClose, TogglePower, Damage, Repair, Use, Clean, Deposit, Withdraw, ConsumeOne, Refill, Feed, Play, Rest, ToggleLock };
@@ -123,7 +129,7 @@ public:
     unsigned Add(unsigned kind,unsigned station,unsigned area) {
         Item x{}; x.id=next_; x.kind=kind; x.station=station; x.area=area;
         if(items_.size()>=Limit||!Valid(x)) return 0;
-        if(Has(x,Consume)) x.stock=10;
+        if(Has(x,Consume) && kind!=78u) x.stock=10;
         items_.push_back(x); return next_++;
     }
     bool Restore(const std::vector<Item>& xs,unsigned next) {
@@ -163,6 +169,77 @@ public:
         }
         return false;
     }
+    // Cross-object actions are atomic. Stock is household-local, not GTA inventory.
+    bool Transfer(unsigned from,unsigned to,unsigned count) {
+        if(!count||count>100||from==to) return false;
+        auto* a=Mutable(from); auto* b=Mutable(to);
+        if(!a||!b||a->area!=b->area||a->condition==0||b->condition==0||
+           !Has(*a,Store|Consume)||!Has(*b,Store|Consume)||
+           a->locked||b->locked||(Has(*a,Open)&&!a->opened)||(Has(*b,Open)&&!b->opened)||
+           a->stock<static_cast<int>(count)||b->stock>100-static_cast<int>(count)) return false;
+        a->stock-=static_cast<int>(count); b->stock+=static_cast<int>(count); return true;
+    }
+    bool Cook(unsigned appliance,unsigned ingredients,unsigned meal) {
+        auto* a=Mutable(appliance); auto* i=Mutable(ingredients); auto* m=Mutable(meal);
+        if(!a||!i||!m||a->area!=i->area||i->area!=m->area||
+           (a->kind!=14u&&a->kind!=15u&&a->kind!=55u)||!a->powered||a->condition==0||
+           (Has(*a,Open)&&a->opened)||i->kind!=28u||m->kind!=78u||
+           i->condition==0||m->condition==0||i->stock<2||m->stock>=100) return false;
+        i->stock-=2; ++m->stock; a->cleanliness=std::max(0,a->cleanliness-10); return true;
+    }
+    bool FeedFromStock(unsigned pet,unsigned food) {
+        auto* p=Mutable(pet); auto* f=Mutable(food);
+        if(!p||!f||p->area!=f->area||!Has(*p,Pet)||p->hunger==0||
+           f->kind!=79u||f->stock==0||f->condition==0) return false;
+        --f->stock; p->hunger=std::max(0,p->hunger-35); return true;
+    }
+    bool CleanWithSupply(unsigned item,unsigned supply) {
+        auto* x=Mutable(item); auto* s=Mutable(supply);
+        if(!x||!s||x==s||x->area!=s->area||x->condition==0||Has(*x,Pet)||
+           x->cleanliness==100||s->kind!=80u||s->stock==0||s->condition==0) return false;
+        --s->stock; x->cleanliness=100; return true;
+    }
+    bool RepairWithSupply(unsigned item,unsigned supply) {
+        auto* x=Mutable(item); auto* s=Mutable(supply);
+        if(!x||!s||x->area!=s->area||!Has(*x,Fragile)||x->condition==100||
+           s->kind!=81u||s->stock==0||s->condition==0) return false;
+        --s->stock; x->condition=100; return true;
+    }
+    // Observe native destruction without pretending a visual repair took place.
+    bool ObserveBreak(unsigned id) {
+        auto* x=Mutable(id);
+        if(!x||!Has(*x,Fragile)) return false;
+        x->condition=0; x->opened=false; x->powered=false; return true;
+    }
+    bool ObserveDoor(unsigned id,bool opened) {
+        auto* x=Mutable(id);
+        if(!x||!Has(*x,Open)||x->condition==0||(opened&&x->locked)) return false;
+        x->opened=opened; return true;
+    }
+    enum class PetIntent { Rest, Eat, Play, Idle };
+    static PetIntent Intent(const Item& p) {
+        if(p.hunger>=65) return PetIntent::Eat;
+        if(p.energy<=30) return PetIntent::Rest;
+        if(p.mood<=65&&p.energy>=10) return PetIntent::Play;
+        return PetIntent::Idle;
+    }
+    // Bounded virtual routines, no animal entity or pathfinding.
+    void RoutineHour(bool autoPets,bool autoClean) {
+        AdvanceHour();
+        if(autoPets) for(auto& p:items_) if(Has(p,Pet)) {
+            switch(Intent(p)) {
+            case PetIntent::Eat:
+                for(auto& f:items_) if(FeedFromStock(p.id,f.id)) break;
+                break;
+            case PetIntent::Rest: Apply(p.id,Action::Rest); break;
+            case PetIntent::Play: Apply(p.id,Action::Play); break;
+            case PetIntent::Idle: break;
+            }
+        }
+        if(autoClean) for(auto& x:items_) if(x.cleanliness<=60) {
+            for(auto& supply:items_) if(CleanWithSupply(x.id,supply.id)) return; // one job/hour
+        }
+    }
     // Explicit simulation step; no offline time or real game-clock claims.
     void AdvanceHour() {
         for(auto& x:items_) if(Has(x,Pet)) {
@@ -172,6 +249,7 @@ public:
         }
     }
 private:
+    Item* Mutable(unsigned id) { for(auto& x:items_) if(x.id==id) return &x; return nullptr; }
     std::vector<Item> items_;
     unsigned next_{1};
 };
