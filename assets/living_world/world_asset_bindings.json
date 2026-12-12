@@ -1,0 +1,2436 @@
+{
+  "schema": 1,
+  "status": "source lookup only; no native model IDs or runtime binding",
+  "household": [
+    {
+      "id": 0,
+      "room": "Living room",
+      "name": "Sofa",
+      "caps": [
+        "Activity"
+      ],
+      "base": {
+        "file": "world_library/villa.obj",
+        "mesh": "hh000_sofa"
+      },
+      "variants": {},
+      "note": "Capabilities are logical; unlisted visual states remain unimplemented."
+    },
+    {
+      "id": 1,
+      "room": "Living room",
+      "name": "Armchair",
+      "caps": [
+        "Activity"
+      ],
+      "base": {
+        "file": "world_library/villa.obj",
+        "mesh": "hh001_armchair"
+      },
+      "variants": {},
+      "note": "Capabilities are logical; unlisted visual states remain unimplemented."
+    },
+    {
+      "id": 2,
+      "room": "Living room",
+      "name": "Television",
+      "caps": [
+        "Power"
+      ],
+      "base": {
+        "file": "world_library/villa.obj",
+        "mesh": "hh002_television"
+      },
+      "variants": {
+        "on": {
+          "file": "world_library/villa.obj",
+          "mesh": "hh002_television_on"
+        }
+      },
+      "note": "Capabilities are logical; unlisted visual states remain unimplemented."
+    },
+    {
+      "id": 3,
+      "room": "Living room",
+      "name": "Console",
+      "caps": [
+        "Power"
+      ],
+      "base": {
+        "file": "world_library/villa.obj",
+        "mesh": "hh003_console"
+      },
+      "variants": {},
+      "note": "Capabilities are logical; unlisted visual states remain unimplemented."
+    },
+    {
+      "id": 4,
+      "room": "Living room",
+      "name": "Speakers",
+      "caps": [
+        "Power"
+      ],
+      "base": {
+        "file": "world_library/villa.obj",
+        "mesh": "hh004_speakers"
+      },
+      "variants": {},
+      "note": "Capabilities are logical; unlisted visual states remain unimplemented."
+    },
+    {
+      "id": 5,
+      "room": "Living room",
+      "name": "Coffee table",
+      "caps": [
+        "Store"
+      ],
+      "base": {
+        "file": "world_library/villa.obj",
+        "mesh": "hh005_coffee_table"
+      },
+      "variants": {},
+      "note": "Capabilities are logical; unlisted visual states remain unimplemented."
+    },
+    {
+      "id": 6,
+      "room": "Living room",
+      "name": "Bookshelf",
+      "caps": [
+        "Store"
+      ],
+      "base": {
+        "file": "world_library/villa.obj",
+        "mesh": "hh006_bookshelf"
+      },
+      "variants": {},
+      "note": "Capabilities are logical; unlisted visual states remain unimplemented."
+    },
+    {
+      "id": 7,
+      "room": "Living room",
+      "name": "Curtains",
+      "caps": [
+        "Open"
+      ],
+      "base": {
+        "file": "world_library/villa.obj",
+        "mesh": "hh007_curtains"
+      },
+      "variants": {
+        "open": {
+          "file": "world_library/villa.obj",
+          "mesh": "hh007_curtains_open"
+        }
+      },
+      "note": "Capabilities are logical; unlisted visual states remain unimplemented."
+    },
+    {
+      "id": 8,
+      "room": "Living room",
+      "name": "Lamp",
+      "caps": [
+        "Power"
+      ],
+      "base": {
+        "file": "world_library/villa.obj",
+        "mesh": "hh008_lamp"
+      },
+      "variants": {
+        "on": {
+          "file": "world_library/villa.obj",
+          "mesh": "hh008_lamp_on"
+        }
+      },
+      "note": "Capabilities are logical; unlisted visual states remain unimplemented."
+    },
+    {
+      "id": 9,
+      "room": "Living room",
+      "name": "Vase",
+      "caps": [
+        "Fragile"
+      ],
+      "base": {
+        "file": "world_library/villa.obj",
+        "mesh": "hh009_vase"
+      },
+      "variants": {},
+      "note": "Capabilities are logical; unlisted visual states remain unimplemented."
+    },
+    {
+      "id": 10,
+      "room": "Living room",
+      "name": "Picture frame",
+      "caps": [
+        "Fragile"
+      ],
+      "base": {
+        "file": "world_library/villa.obj",
+        "mesh": "hh010_picture_frame"
+      },
+      "variants": {},
+      "note": "Capabilities are logical; unlisted visual states remain unimplemented."
+    },
+    {
+      "id": 11,
+      "room": "Living room",
+      "name": "Window / glass",
+      "caps": [
+        "Open",
+        "Fragile"
+      ],
+      "base": {
+        "file": "world_library/villa.obj",
+        "mesh": "hh011_window_glass"
+      },
+      "variants": {
+        "broken": {
+          "file": "world_library/villa.obj",
+          "mesh": "hh011_window_glass_broken"
+        }
+      },
+      "note": "Capabilities are logical; unlisted visual states remain unimplemented."
+    },
+    {
+      "id": 12,
+      "room": "Kitchen",
+      "name": "Refrigerator",
+      "caps": [
+        "Open",
+        "Store"
+      ],
+      "base": {
+        "file": "world_library/villa.obj",
+        "mesh": "hh012_refrigerator"
+      },
+      "variants": {
+        "open": {
+          "file": "world_library/villa.obj",
+          "mesh": "hh012_refrigerator_open"
+        }
+      },
+      "note": "Capabilities are logical; unlisted visual states remain unimplemented."
+    },
+    {
+      "id": 13,
+      "room": "Kitchen",
+      "name": "Freezer",
+      "caps": [
+        "Open",
+        "Store"
+      ],
+      "base": {
+        "file": "world_library/villa.obj",
+        "mesh": "hh013_freezer"
+      },
+      "variants": {
+        "open": {
+          "file": "world_library/villa.obj",
+          "mesh": "hh013_freezer_open"
+        }
+      },
+      "note": "Capabilities are logical; unlisted visual states remain unimplemented."
+    },
+    {
+      "id": 14,
+      "room": "Kitchen",
+      "name": "Oven",
+      "caps": [
+        "Open",
+        "Power"
+      ],
+      "base": {
+        "file": "world_library/villa.obj",
+        "mesh": "hh014_oven"
+      },
+      "variants": {
+        "open": {
+          "file": "world_library/villa.obj",
+          "mesh": "hh014_oven_open"
+        }
+      },
+      "note": "Capabilities are logical; unlisted visual states remain unimplemented."
+    },
+    {
+      "id": 15,
+      "room": "Kitchen",
+      "name": "Microwave",
+      "caps": [
+        "Open",
+        "Power"
+      ],
+      "base": {
+        "file": "world_library/villa.obj",
+        "mesh": "hh015_microwave"
+      },
+      "variants": {
+        "open": {
+          "file": "world_library/villa.obj",
+          "mesh": "hh015_microwave_open"
+        }
+      },
+      "note": "Capabilities are logical; unlisted visual states remain unimplemented."
+    },
+    {
+      "id": 16,
+      "room": "Kitchen",
+      "name": "Coffee machine",
+      "caps": [
+        "Power",
+        "Service"
+      ],
+      "base": {
+        "file": "world_library/villa.obj",
+        "mesh": "hh016_coffee_machine"
+      },
+      "variants": {},
+      "note": "Capabilities are logical; unlisted visual states remain unimplemented."
+    },
+    {
+      "id": 17,
+      "room": "Kitchen",
+      "name": "Dishwasher",
+      "caps": [
+        "Open",
+        "Power",
+        "Service"
+      ],
+      "base": {
+        "file": "world_library/villa.obj",
+        "mesh": "hh017_dishwasher"
+      },
+      "variants": {
+        "open": {
+          "file": "world_library/villa.obj",
+          "mesh": "hh017_dishwasher_open"
+        }
+      },
+      "note": "Capabilities are logical; unlisted visual states remain unimplemented."
+    },
+    {
+      "id": 18,
+      "room": "Kitchen",
+      "name": "Cupboard",
+      "caps": [
+        "Open",
+        "Store"
+      ],
+      "base": {
+        "file": "world_library/villa.obj",
+        "mesh": "hh018_cupboard"
+      },
+      "variants": {
+        "open": {
+          "file": "world_library/villa.obj",
+          "mesh": "hh018_cupboard_open"
+        }
+      },
+      "note": "Capabilities are logical; unlisted visual states remain unimplemented."
+    },
+    {
+      "id": 19,
+      "room": "Kitchen",
+      "name": "Drawer",
+      "caps": [
+        "Open",
+        "Store"
+      ],
+      "base": {
+        "file": "world_library/villa.obj",
+        "mesh": "hh019_drawer"
+      },
+      "variants": {
+        "open": {
+          "file": "world_library/villa.obj",
+          "mesh": "hh019_drawer_open"
+        }
+      },
+      "note": "Capabilities are logical; unlisted visual states remain unimplemented."
+    },
+    {
+      "id": 20,
+      "room": "Kitchen",
+      "name": "Sink",
+      "caps": [
+        "Service"
+      ],
+      "base": {
+        "file": "world_library/villa.obj",
+        "mesh": "hh020_sink"
+      },
+      "variants": {},
+      "note": "Capabilities are logical; unlisted visual states remain unimplemented."
+    },
+    {
+      "id": 21,
+      "room": "Kitchen",
+      "name": "Plate",
+      "caps": [
+        "Fragile",
+        "Wash"
+      ],
+      "base": {
+        "file": "world_library/villa.obj",
+        "mesh": "hh021_plate"
+      },
+      "variants": {},
+      "note": "Capabilities are logical; unlisted visual states remain unimplemented."
+    },
+    {
+      "id": 22,
+      "room": "Kitchen",
+      "name": "Glass",
+      "caps": [
+        "Fragile",
+        "Wash"
+      ],
+      "base": {
+        "file": "world_library/villa.obj",
+        "mesh": "hh022_glass"
+      },
+      "variants": {},
+      "note": "Capabilities are logical; unlisted visual states remain unimplemented."
+    },
+    {
+      "id": 23,
+      "room": "Kitchen",
+      "name": "Cup",
+      "caps": [
+        "Fragile",
+        "Wash"
+      ],
+      "base": {
+        "file": "world_library/villa.obj",
+        "mesh": "hh023_cup"
+      },
+      "variants": {},
+      "note": "Capabilities are logical; unlisted visual states remain unimplemented."
+    },
+    {
+      "id": 24,
+      "room": "Kitchen",
+      "name": "Bowl",
+      "caps": [
+        "Fragile",
+        "Wash"
+      ],
+      "base": {
+        "file": "world_library/villa.obj",
+        "mesh": "hh024_bowl"
+      },
+      "variants": {},
+      "note": "Capabilities are logical; unlisted visual states remain unimplemented."
+    },
+    {
+      "id": 25,
+      "room": "Kitchen",
+      "name": "Cutlery",
+      "caps": [
+        "Wash"
+      ],
+      "base": {
+        "file": "world_library/villa.obj",
+        "mesh": "hh025_cutlery"
+      },
+      "variants": {},
+      "note": "Capabilities are logical; unlisted visual states remain unimplemented."
+    },
+    {
+      "id": 26,
+      "room": "Kitchen",
+      "name": "Pan",
+      "caps": [
+        "Wash"
+      ],
+      "base": {
+        "file": "world_library/villa.obj",
+        "mesh": "hh026_pan"
+      },
+      "variants": {},
+      "note": "Capabilities are logical; unlisted visual states remain unimplemented."
+    },
+    {
+      "id": 27,
+      "room": "Kitchen",
+      "name": "Bottle",
+      "caps": [
+        "Fragile",
+        "Consume"
+      ],
+      "base": {
+        "file": "world_library/villa.obj",
+        "mesh": "hh027_bottle"
+      },
+      "variants": {},
+      "note": "Capabilities are logical; unlisted visual states remain unimplemented."
+    },
+    {
+      "id": 28,
+      "room": "Kitchen",
+      "name": "Food",
+      "caps": [
+        "Consume"
+      ],
+      "base": {
+        "file": "world_library/villa.obj",
+        "mesh": "hh028_food"
+      },
+      "variants": {},
+      "note": "Capabilities are logical; unlisted visual states remain unimplemented."
+    },
+    {
+      "id": 29,
+      "room": "Dining",
+      "name": "Dining chair",
+      "caps": [
+        "Activity"
+      ],
+      "base": {
+        "file": "world_library/villa.obj",
+        "mesh": "hh029_dining_chair"
+      },
+      "variants": {},
+      "note": "Capabilities are logical; unlisted visual states remain unimplemented."
+    },
+    {
+      "id": 30,
+      "room": "Dining",
+      "name": "Dining table",
+      "caps": [
+        "Service"
+      ],
+      "base": {
+        "file": "world_library/villa.obj",
+        "mesh": "hh030_dining_table"
+      },
+      "variants": {},
+      "note": "Capabilities are logical; unlisted visual states remain unimplemented."
+    },
+    {
+      "id": 31,
+      "room": "Bedroom",
+      "name": "Bed",
+      "caps": [
+        "Activity"
+      ],
+      "base": {
+        "file": "world_library/villa.obj",
+        "mesh": "hh031_bed"
+      },
+      "variants": {},
+      "note": "Capabilities are logical; unlisted visual states remain unimplemented."
+    },
+    {
+      "id": 32,
+      "room": "Bedroom",
+      "name": "Wardrobe",
+      "caps": [
+        "Open",
+        "Store"
+      ],
+      "base": {
+        "file": "world_library/villa.obj",
+        "mesh": "hh032_wardrobe"
+      },
+      "variants": {
+        "open": {
+          "file": "world_library/villa.obj",
+          "mesh": "hh032_wardrobe_open"
+        }
+      },
+      "note": "Capabilities are logical; unlisted visual states remain unimplemented."
+    },
+    {
+      "id": 33,
+      "room": "Bedroom",
+      "name": "Safe",
+      "caps": [
+        "Open",
+        "Store",
+        "Lock"
+      ],
+      "base": {
+        "file": "world_library/villa.obj",
+        "mesh": "hh033_safe"
+      },
+      "variants": {
+        "open": {
+          "file": "world_library/villa.obj",
+          "mesh": "hh033_safe_open"
+        }
+      },
+      "note": "Capabilities are logical; unlisted visual states remain unimplemented."
+    },
+    {
+      "id": 34,
+      "room": "Bedroom",
+      "name": "Alarm clock",
+      "caps": [
+        "Power"
+      ],
+      "base": {
+        "file": "world_library/villa.obj",
+        "mesh": "hh034_alarm_clock"
+      },
+      "variants": {},
+      "note": "Capabilities are logical; unlisted visual states remain unimplemented."
+    },
+    {
+      "id": 35,
+      "room": "Bathroom",
+      "name": "Shower",
+      "caps": [
+        "Service"
+      ],
+      "base": {
+        "file": "world_library/villa.obj",
+        "mesh": "hh035_shower"
+      },
+      "variants": {},
+      "note": "Capabilities are logical; unlisted visual states remain unimplemented."
+    },
+    {
+      "id": 36,
+      "room": "Bathroom",
+      "name": "Bath",
+      "caps": [
+        "Service"
+      ],
+      "base": {
+        "file": "world_library/villa.obj",
+        "mesh": "hh036_bath"
+      },
+      "variants": {},
+      "note": "Capabilities are logical; unlisted visual states remain unimplemented."
+    },
+    {
+      "id": 37,
+      "room": "Bathroom",
+      "name": "Mirror",
+      "caps": [
+        "Fragile"
+      ],
+      "base": {
+        "file": "world_library/villa.obj",
+        "mesh": "hh037_mirror"
+      },
+      "variants": {},
+      "note": "Capabilities are logical; unlisted visual states remain unimplemented."
+    },
+    {
+      "id": 38,
+      "room": "Bathroom",
+      "name": "Towel",
+      "caps": [
+        "Wash"
+      ],
+      "base": {
+        "file": "world_library/villa.obj",
+        "mesh": "hh038_towel"
+      },
+      "variants": {},
+      "note": "Capabilities are logical; unlisted visual states remain unimplemented."
+    },
+    {
+      "id": 39,
+      "room": "Bathroom",
+      "name": "Medicine cabinet",
+      "caps": [
+        "Open",
+        "Store"
+      ],
+      "base": {
+        "file": "world_library/villa.obj",
+        "mesh": "hh039_medicine_cabinet"
+      },
+      "variants": {
+        "open": {
+          "file": "world_library/villa.obj",
+          "mesh": "hh039_medicine_cabinet_open"
+        }
+      },
+      "note": "Capabilities are logical; unlisted visual states remain unimplemented."
+    },
+    {
+      "id": 40,
+      "room": "Bathroom",
+      "name": "Toilet",
+      "caps": [
+        "Service"
+      ],
+      "base": {
+        "file": "world_library/villa.obj",
+        "mesh": "hh040_toilet"
+      },
+      "variants": {},
+      "note": "Capabilities are logical; unlisted visual states remain unimplemented."
+    },
+    {
+      "id": 41,
+      "room": "Office",
+      "name": "Computer",
+      "caps": [
+        "Power"
+      ],
+      "base": {
+        "file": "world_library/villa.obj",
+        "mesh": "hh041_computer"
+      },
+      "variants": {},
+      "note": "Capabilities are logical; unlisted visual states remain unimplemented."
+    },
+    {
+      "id": 42,
+      "room": "Office",
+      "name": "Desk",
+      "caps": [
+        "Store"
+      ],
+      "base": {
+        "file": "world_library/villa.obj",
+        "mesh": "hh042_desk"
+      },
+      "variants": {},
+      "note": "Capabilities are logical; unlisted visual states remain unimplemented."
+    },
+    {
+      "id": 43,
+      "room": "Office",
+      "name": "Document drawer",
+      "caps": [
+        "Open",
+        "Store",
+        "Lock"
+      ],
+      "base": {
+        "file": "world_library/villa.obj",
+        "mesh": "hh043_document_drawer"
+      },
+      "variants": {
+        "open": {
+          "file": "world_library/villa.obj",
+          "mesh": "hh043_document_drawer_open"
+        }
+      },
+      "note": "Capabilities are logical; unlisted visual states remain unimplemented."
+    },
+    {
+      "id": 44,
+      "room": "Office",
+      "name": "Telephone",
+      "caps": [
+        "Activity"
+      ],
+      "base": {
+        "file": "world_library/villa.obj",
+        "mesh": "hh044_telephone"
+      },
+      "variants": {},
+      "note": "Capabilities are logical; unlisted visual states remain unimplemented."
+    },
+    {
+      "id": 45,
+      "room": "Cinema",
+      "name": "Projector",
+      "caps": [
+        "Power"
+      ],
+      "base": {
+        "file": "world_library/villa.obj",
+        "mesh": "hh045_projector"
+      },
+      "variants": {},
+      "note": "Capabilities are logical; unlisted visual states remain unimplemented."
+    },
+    {
+      "id": 46,
+      "room": "Cinema",
+      "name": "Cinema seat",
+      "caps": [
+        "Activity"
+      ],
+      "base": {
+        "file": "world_library/villa.obj",
+        "mesh": "hh046_cinema_seat"
+      },
+      "variants": {},
+      "note": "Capabilities are logical; unlisted visual states remain unimplemented."
+    },
+    {
+      "id": 47,
+      "room": "Gym",
+      "name": "Treadmill",
+      "caps": [
+        "Power",
+        "Activity"
+      ],
+      "base": {
+        "file": "world_library/villa.obj",
+        "mesh": "hh047_treadmill"
+      },
+      "variants": {},
+      "note": "Capabilities are logical; unlisted visual states remain unimplemented."
+    },
+    {
+      "id": 48,
+      "room": "Gym",
+      "name": "Dumbbells",
+      "caps": [
+        "Activity"
+      ],
+      "base": {
+        "file": "world_library/villa.obj",
+        "mesh": "hh048_dumbbells"
+      },
+      "variants": {},
+      "note": "Capabilities are logical; unlisted visual states remain unimplemented."
+    },
+    {
+      "id": 49,
+      "room": "Gym",
+      "name": "Exercise bike",
+      "caps": [
+        "Activity"
+      ],
+      "base": {
+        "file": "world_library/villa.obj",
+        "mesh": "hh049_exercise_bike"
+      },
+      "variants": {},
+      "note": "Capabilities are logical; unlisted visual states remain unimplemented."
+    },
+    {
+      "id": 50,
+      "room": "Garage",
+      "name": "Garage door",
+      "caps": [
+        "Open",
+        "Lock",
+        "Power"
+      ],
+      "base": {
+        "file": "world_library/villa.obj",
+        "mesh": "hh050_garage_door"
+      },
+      "variants": {
+        "open": {
+          "file": "world_library/villa.obj",
+          "mesh": "hh050_garage_door_open"
+        }
+      },
+      "note": "Capabilities are logical; unlisted visual states remain unimplemented."
+    },
+    {
+      "id": 51,
+      "room": "Garage",
+      "name": "Toolbox",
+      "caps": [
+        "Open",
+        "Store"
+      ],
+      "base": {
+        "file": "world_library/villa.obj",
+        "mesh": "hh051_toolbox"
+      },
+      "variants": {
+        "open": {
+          "file": "world_library/villa.obj",
+          "mesh": "hh051_toolbox_open"
+        }
+      },
+      "note": "Capabilities are logical; unlisted visual states remain unimplemented."
+    },
+    {
+      "id": 52,
+      "room": "Garage",
+      "name": "Work bench",
+      "caps": [
+        "Service"
+      ],
+      "base": {
+        "file": "world_library/villa.obj",
+        "mesh": "hh052_work_bench"
+      },
+      "variants": {},
+      "note": "Capabilities are logical; unlisted visual states remain unimplemented."
+    },
+    {
+      "id": 53,
+      "room": "Garage",
+      "name": "Vehicle cleaning kit",
+      "caps": [
+        "Service"
+      ],
+      "base": {
+        "file": "world_library/villa.obj",
+        "mesh": "hh053_vehicle_cleaning_kit"
+      },
+      "variants": {},
+      "note": "Capabilities are logical; unlisted visual states remain unimplemented."
+    },
+    {
+      "id": 54,
+      "room": "Garden",
+      "name": "Gate",
+      "caps": [
+        "Open",
+        "Lock",
+        "Power"
+      ],
+      "base": {
+        "file": "world_library/villa.obj",
+        "mesh": "hh054_gate"
+      },
+      "variants": {
+        "open": {
+          "file": "world_library/villa.obj",
+          "mesh": "hh054_gate_open"
+        }
+      },
+      "note": "Capabilities are logical; unlisted visual states remain unimplemented."
+    },
+    {
+      "id": 55,
+      "room": "Garden",
+      "name": "Barbecue",
+      "caps": [
+        "Power",
+        "Service"
+      ],
+      "base": {
+        "file": "world_library/villa.obj",
+        "mesh": "hh055_barbecue"
+      },
+      "variants": {},
+      "note": "Capabilities are logical; unlisted visual states remain unimplemented."
+    },
+    {
+      "id": 56,
+      "room": "Garden",
+      "name": "Pool",
+      "caps": [
+        "Service",
+        "Activity"
+      ],
+      "base": {
+        "file": "world_library/villa.obj",
+        "mesh": "hh056_pool"
+      },
+      "variants": {},
+      "note": "Capabilities are logical; unlisted visual states remain unimplemented."
+    },
+    {
+      "id": 57,
+      "room": "Garden",
+      "name": "Lounger",
+      "caps": [
+        "Activity"
+      ],
+      "base": {
+        "file": "world_library/villa.obj",
+        "mesh": "hh057_lounger"
+      },
+      "variants": {},
+      "note": "Capabilities are logical; unlisted visual states remain unimplemented."
+    },
+    {
+      "id": 58,
+      "room": "Garden",
+      "name": "Parasol",
+      "caps": [
+        "Open"
+      ],
+      "base": {
+        "file": "world_library/villa.obj",
+        "mesh": "hh058_parasol"
+      },
+      "variants": {
+        "folded": {
+          "file": "world_library/villa.obj",
+          "mesh": "hh058_parasol_folded"
+        }
+      },
+      "note": "Capabilities are logical; unlisted visual states remain unimplemented."
+    },
+    {
+      "id": 59,
+      "room": "Garden",
+      "name": "Ball",
+      "caps": [
+        "Activity"
+      ],
+      "base": {
+        "file": "world_library/villa.obj",
+        "mesh": "hh059_ball"
+      },
+      "variants": {},
+      "note": "Capabilities are logical; unlisted visual states remain unimplemented."
+    },
+    {
+      "id": 60,
+      "room": "Garden",
+      "name": "Plant",
+      "caps": [
+        "Service"
+      ],
+      "base": {
+        "file": "world_library/villa.obj",
+        "mesh": "hh060_plant"
+      },
+      "variants": {},
+      "note": "Capabilities are logical; unlisted visual states remain unimplemented."
+    },
+    {
+      "id": 61,
+      "room": "Garden",
+      "name": "Fountain",
+      "caps": [
+        "Power"
+      ],
+      "base": {
+        "file": "world_library/villa.obj",
+        "mesh": "hh061_fountain"
+      },
+      "variants": {},
+      "note": "Capabilities are logical; unlisted visual states remain unimplemented."
+    },
+    {
+      "id": 62,
+      "room": "Security",
+      "name": "Entry door",
+      "caps": [
+        "Open",
+        "Lock"
+      ],
+      "base": {
+        "file": "world_library/villa.obj",
+        "mesh": "hh062_entry_door"
+      },
+      "variants": {
+        "open": {
+          "file": "world_library/villa.obj",
+          "mesh": "hh062_entry_door_open"
+        }
+      },
+      "note": "Capabilities are logical; unlisted visual states remain unimplemented."
+    },
+    {
+      "id": 63,
+      "room": "Security",
+      "name": "Alarm",
+      "caps": [
+        "Power"
+      ],
+      "base": {
+        "file": "world_library/villa.obj",
+        "mesh": "hh063_alarm"
+      },
+      "variants": {},
+      "note": "Capabilities are logical; unlisted visual states remain unimplemented."
+    },
+    {
+      "id": 64,
+      "room": "Security",
+      "name": "Camera",
+      "caps": [
+        "Power"
+      ],
+      "base": {
+        "file": "world_library/villa.obj",
+        "mesh": "hh064_camera"
+      },
+      "variants": {},
+      "note": "Capabilities are logical; unlisted visual states remain unimplemented."
+    },
+    {
+      "id": 65,
+      "room": "Pets",
+      "name": "Dog",
+      "caps": [
+        "Pet"
+      ],
+      "base": {
+        "file": "world_library/villa.obj",
+        "mesh": "hh065_dog"
+      },
+      "variants": {},
+      "note": "Capabilities are logical; unlisted visual states remain unimplemented."
+    },
+    {
+      "id": 66,
+      "room": "Pets",
+      "name": "Cat",
+      "caps": [
+        "Pet"
+      ],
+      "base": {
+        "file": "world_library/villa.obj",
+        "mesh": "hh066_cat"
+      },
+      "variants": {},
+      "note": "Capabilities are logical; unlisted visual states remain unimplemented."
+    },
+    {
+      "id": 67,
+      "room": "Pets",
+      "name": "Pet bed",
+      "caps": [
+        "Activity"
+      ],
+      "base": {
+        "file": "world_library/villa.obj",
+        "mesh": "hh067_pet_bed"
+      },
+      "variants": {},
+      "note": "Capabilities are logical; unlisted visual states remain unimplemented."
+    },
+    {
+      "id": 68,
+      "room": "Pets",
+      "name": "Food bowl",
+      "caps": [
+        "Wash",
+        "Store"
+      ],
+      "base": {
+        "file": "world_library/villa.obj",
+        "mesh": "hh068_food_bowl"
+      },
+      "variants": {},
+      "note": "Capabilities are logical; unlisted visual states remain unimplemented."
+    },
+    {
+      "id": 69,
+      "room": "Pets",
+      "name": "Water bowl",
+      "caps": [
+        "Wash",
+        "Store"
+      ],
+      "base": {
+        "file": "world_library/villa.obj",
+        "mesh": "hh069_water_bowl"
+      },
+      "variants": {},
+      "note": "Capabilities are logical; unlisted visual states remain unimplemented."
+    },
+    {
+      "id": 70,
+      "room": "Pets",
+      "name": "Pet toy",
+      "caps": [
+        "Activity"
+      ],
+      "base": {
+        "file": "world_library/villa.obj",
+        "mesh": "hh070_pet_toy"
+      },
+      "variants": {},
+      "note": "Capabilities are logical; unlisted visual states remain unimplemented."
+    },
+    {
+      "id": 71,
+      "room": "Utility",
+      "name": "Washing machine",
+      "caps": [
+        "Open",
+        "Power",
+        "Service"
+      ],
+      "base": {
+        "file": "world_library/villa.obj",
+        "mesh": "hh071_washing_machine"
+      },
+      "variants": {
+        "open": {
+          "file": "world_library/villa.obj",
+          "mesh": "hh071_washing_machine_open"
+        }
+      },
+      "note": "Capabilities are logical; unlisted visual states remain unimplemented."
+    },
+    {
+      "id": 72,
+      "room": "Utility",
+      "name": "Cleaning supplies",
+      "caps": [
+        "Store"
+      ],
+      "base": {
+        "file": "world_library/villa.obj",
+        "mesh": "hh072_cleaning_supplies"
+      },
+      "variants": {},
+      "note": "Capabilities are logical; unlisted visual states remain unimplemented."
+    },
+    {
+      "id": 73,
+      "room": "Utility",
+      "name": "Air conditioner",
+      "caps": [
+        "Power"
+      ],
+      "base": {
+        "file": "world_library/villa.obj",
+        "mesh": "hh073_air_conditioner"
+      },
+      "variants": {},
+      "note": "Capabilities are logical; unlisted visual states remain unimplemented."
+    },
+    {
+      "id": 74,
+      "room": "Utility",
+      "name": "Light switch",
+      "caps": [
+        "Power"
+      ],
+      "base": {
+        "file": "world_library/villa.obj",
+        "mesh": "hh074_light_switch"
+      },
+      "variants": {},
+      "note": "Capabilities are logical; unlisted visual states remain unimplemented."
+    },
+    {
+      "id": 75,
+      "room": "Utility",
+      "name": "Trash bin",
+      "caps": [
+        "Open",
+        "Store",
+        "Service"
+      ],
+      "base": {
+        "file": "world_library/villa.obj",
+        "mesh": "hh075_trash_bin"
+      },
+      "variants": {
+        "open": {
+          "file": "world_library/villa.obj",
+          "mesh": "hh075_trash_bin_open"
+        }
+      },
+      "note": "Capabilities are logical; unlisted visual states remain unimplemented."
+    },
+    {
+      "id": 76,
+      "room": "Utility",
+      "name": "Storage box",
+      "caps": [
+        "Open",
+        "Store"
+      ],
+      "base": {
+        "file": "world_library/villa.obj",
+        "mesh": "hh076_storage_box"
+      },
+      "variants": {
+        "open": {
+          "file": "world_library/villa.obj",
+          "mesh": "hh076_storage_box_open"
+        }
+      },
+      "note": "Capabilities are logical; unlisted visual states remain unimplemented."
+    },
+    {
+      "id": 77,
+      "room": "Utility",
+      "name": "Smoke detector",
+      "caps": [
+        "Power"
+      ],
+      "base": {
+        "file": "world_library/villa.obj",
+        "mesh": "hh077_smoke_detector"
+      },
+      "variants": {},
+      "note": "Capabilities are logical; unlisted visual states remain unimplemented."
+    }
+  ],
+  "houseStations": {
+    "Lounge": [
+      {
+        "file": "world_library/villa.obj",
+        "mesh": "hh000_sofa"
+      },
+      {
+        "file": "world_library/villa.obj",
+        "mesh": "hh005_coffee_table"
+      }
+    ],
+    "Television": [
+      {
+        "file": "world_library/villa.obj",
+        "mesh": "hh002_television"
+      },
+      {
+        "file": "world_library/villa.obj",
+        "mesh": "hh002_television_on"
+      },
+      {
+        "file": "world_library/villa.obj",
+        "mesh": "hh000_sofa"
+      }
+    ],
+    "VideoGames": [
+      {
+        "file": "world_library/villa.obj",
+        "mesh": "hh003_console"
+      },
+      {
+        "file": "world_library_extra/villa_activities.obj",
+        "mesh": "villa_game_controller"
+      },
+      {
+        "file": "world_library/villa.obj",
+        "mesh": "hh002_television"
+      }
+    ],
+    "Kitchen": [
+      {
+        "file": "world_library/villa.obj",
+        "mesh": "hh012_refrigerator"
+      },
+      {
+        "file": "world_library/villa.obj",
+        "mesh": "hh014_oven"
+      },
+      {
+        "file": "world_library/villa.obj",
+        "mesh": "hh020_sink"
+      }
+    ],
+    "Music": [
+      {
+        "file": "world_library/villa.obj",
+        "mesh": "hh004_speakers"
+      },
+      {
+        "file": "world_library_extra/villa_activities.obj",
+        "mesh": "villa_dj_console"
+      }
+    ],
+    "Fitness": [
+      {
+        "file": "world_library/villa.obj",
+        "mesh": "hh047_treadmill"
+      },
+      {
+        "file": "world_library/villa.obj",
+        "mesh": "hh048_dumbbells"
+      },
+      {
+        "file": "world_library/villa.obj",
+        "mesh": "hh049_exercise_bike"
+      },
+      {
+        "file": "world_library_extra/villa_activities.obj",
+        "mesh": "villa_gym_bench"
+      }
+    ],
+    "Computer": [
+      {
+        "file": "world_library/villa.obj",
+        "mesh": "hh041_computer"
+      },
+      {
+        "file": "world_library_extra/villa_activities.obj",
+        "mesh": "villa_tablet"
+      },
+      {
+        "file": "world_library/villa.obj",
+        "mesh": "hh042_desk"
+      }
+    ],
+    "Pool": [
+      {
+        "file": "world_library/villa.obj",
+        "mesh": "hh056_pool"
+      },
+      {
+        "file": "world_library_extra/villa_activities.obj",
+        "mesh": "villa_pool_ladder"
+      }
+    ],
+    "PoolLoungers": [
+      {
+        "file": "world_library/villa.obj",
+        "mesh": "hh057_lounger"
+      },
+      {
+        "file": "world_library/villa.obj",
+        "mesh": "hh058_parasol"
+      }
+    ],
+    "BallGames": [
+      {
+        "file": "world_library/villa.obj",
+        "mesh": "hh059_ball"
+      }
+    ],
+    "Barbecue": [
+      {
+        "file": "world_library/villa.obj",
+        "mesh": "hh055_barbecue"
+      },
+      {
+        "file": "world_library_extra/villa_activities.obj",
+        "mesh": "villa_food_tray"
+      }
+    ],
+    "DiningRoom": [
+      {
+        "file": "world_library/villa.obj",
+        "mesh": "hh029_dining_chair"
+      },
+      {
+        "file": "world_library/villa.obj",
+        "mesh": "hh030_dining_table"
+      },
+      {
+        "file": "world_library_extra/villa_activities.obj",
+        "mesh": "villa_food_tray"
+      }
+    ],
+    "Bedroom": [
+      {
+        "file": "world_library/villa.obj",
+        "mesh": "hh031_bed"
+      },
+      {
+        "file": "world_library/villa.obj",
+        "mesh": "hh032_wardrobe"
+      }
+    ],
+    "Sofa": [
+      {
+        "file": "world_library/villa.obj",
+        "mesh": "hh000_sofa"
+      }
+    ],
+    "Cinema": [
+      {
+        "file": "world_library/villa.obj",
+        "mesh": "hh045_projector"
+      },
+      {
+        "file": "world_library/villa.obj",
+        "mesh": "hh046_cinema_seat"
+      },
+      {
+        "file": "world_library_extra/villa_activities.obj",
+        "mesh": "villa_cinema_screen"
+      }
+    ],
+    "LieutenantOffice": [
+      {
+        "file": "world_library/villa.obj",
+        "mesh": "hh042_desk"
+      },
+      {
+        "file": "world_library_extra/villa_activities.obj",
+        "mesh": "villa_office_chair"
+      },
+      {
+        "file": "world_library/villa.obj",
+        "mesh": "hh041_computer"
+      }
+    ],
+    "ExecutiveMeeting": [
+      {
+        "file": "world_library_extra/villa_activities.obj",
+        "mesh": "villa_meeting_table"
+      },
+      {
+        "file": "world_library_extra/villa_activities.obj",
+        "mesh": "villa_office_chair"
+      }
+    ],
+    "GarageShowroom": [
+      {
+        "file": "world_library_extra/villa_activities.obj",
+        "mesh": "villa_showroom_turntable"
+      },
+      {
+        "file": "world_library/villa.obj",
+        "mesh": "hh050_garage_door"
+      },
+      {
+        "file": "world_library/villa.obj",
+        "mesh": "hh052_work_bench"
+      }
+    ],
+    "PetPlay": [
+      {
+        "file": "world_library/villa.obj",
+        "mesh": "hh065_dog"
+      },
+      {
+        "file": "world_library/villa.obj",
+        "mesh": "hh066_cat"
+      },
+      {
+        "file": "world_library/villa.obj",
+        "mesh": "hh070_pet_toy"
+      },
+      {
+        "file": "world_library_extra/villa_activities.obj",
+        "mesh": "villa_pet_scratching_post"
+      }
+    ],
+    "Sauna": [
+      {
+        "file": "world_library_extra/villa_activities.obj",
+        "mesh": "villa_sauna_bench"
+      },
+      {
+        "file": "world_library_extra/villa_activities.obj",
+        "mesh": "villa_sauna_heater"
+      }
+    ],
+    "Spa": [
+      {
+        "file": "world_library_extra/villa_activities.obj",
+        "mesh": "villa_spa_jacuzzi"
+      },
+      {
+        "file": "world_library_extra/villa_activities.obj",
+        "mesh": "villa_massage_table"
+      }
+    ],
+    "GuestSuite": [
+      {
+        "file": "world_library/villa.obj",
+        "mesh": "hh031_bed"
+      },
+      {
+        "file": "world_library/villa.obj",
+        "mesh": "hh032_wardrobe"
+      },
+      {
+        "file": "world_library_extra/villa_activities.obj",
+        "mesh": "villa_guest_luggage"
+      }
+    ],
+    "Terrace": [
+      {
+        "file": "world_library_extra/villa_activities.obj",
+        "mesh": "villa_terrace_table"
+      },
+      {
+        "file": "world_library/villa.obj",
+        "mesh": "hh057_lounger"
+      },
+      {
+        "file": "world_library/villa.obj",
+        "mesh": "hh060_plant"
+      }
+    ],
+    "PrivateSuite": [
+      {
+        "file": "world_library/villa.obj",
+        "mesh": "hh031_bed"
+      },
+      {
+        "file": "world_library/villa.obj",
+        "mesh": "hh008_lamp"
+      }
+    ]
+  },
+  "homeDevices": {
+    "Lights": [
+      {
+        "file": "world_library/villa.obj",
+        "mesh": "hh008_lamp"
+      },
+      {
+        "file": "world_library/villa.obj",
+        "mesh": "hh008_lamp_on"
+      },
+      {
+        "file": "world_library/villa.obj",
+        "mesh": "hh074_light_switch"
+      }
+    ],
+    "Climate": [
+      {
+        "file": "world_library/villa.obj",
+        "mesh": "hh073_air_conditioner"
+      }
+    ],
+    "Security": [
+      {
+        "file": "world_library/villa.obj",
+        "mesh": "hh063_alarm"
+      },
+      {
+        "file": "world_library/villa.obj",
+        "mesh": "hh064_camera"
+      },
+      {
+        "file": "world_library_extra/villa_activities.obj",
+        "mesh": "villa_security_console"
+      }
+    ],
+    "PoolPump": [
+      {
+        "file": "world_library_extra/villa_activities.obj",
+        "mesh": "villa_pool_pump"
+      }
+    ],
+    "TV": [
+      {
+        "file": "world_library/villa.obj",
+        "mesh": "hh002_television"
+      },
+      {
+        "file": "world_library/villa.obj",
+        "mesh": "hh002_television_on"
+      }
+    ],
+    "Audio": [
+      {
+        "file": "world_library/villa.obj",
+        "mesh": "hh004_speakers"
+      }
+    ],
+    "Console": [
+      {
+        "file": "world_library/villa.obj",
+        "mesh": "hh003_console"
+      },
+      {
+        "file": "world_library_extra/villa_activities.obj",
+        "mesh": "villa_game_controller"
+      }
+    ],
+    "Kitchen": [
+      {
+        "file": "world_library/villa.obj",
+        "mesh": "hh014_oven"
+      },
+      {
+        "file": "world_library/villa.obj",
+        "mesh": "hh015_microwave"
+      },
+      {
+        "file": "world_library/villa.obj",
+        "mesh": "hh016_coffee_machine"
+      }
+    ],
+    "Computer": [
+      {
+        "file": "world_library/villa.obj",
+        "mesh": "hh041_computer"
+      },
+      {
+        "file": "world_library_extra/villa_activities.obj",
+        "mesh": "villa_tablet"
+      }
+    ],
+    "Garage": [
+      {
+        "file": "world_library/villa.obj",
+        "mesh": "hh050_garage_door"
+      },
+      {
+        "file": "world_library/villa.obj",
+        "mesh": "hh050_garage_door_open"
+      }
+    ]
+  },
+  "policeRooms": {
+    "Reception": [
+      {
+        "file": "world_library/police.obj",
+        "mesh": "station_reception"
+      },
+      {
+        "file": "world_library/police.obj",
+        "mesh": "station_waiting_bench"
+      }
+    ],
+    "Office": [
+      {
+        "file": "world_library/police.obj",
+        "mesh": "station_desk"
+      },
+      {
+        "file": "world_library/police.obj",
+        "mesh": "station_computer"
+      },
+      {
+        "file": "world_library/police.obj",
+        "mesh": "station_chair"
+      }
+    ],
+    "Armory": [
+      {
+        "file": "world_library/police.obj",
+        "mesh": "station_equipment_case"
+      },
+      {
+        "file": "world_library/police.obj",
+        "mesh": "station_equipment_rack"
+      }
+    ],
+    "Evidence": [
+      {
+        "file": "world_library/police.obj",
+        "mesh": "station_evidence_box"
+      },
+      {
+        "file": "world_library/police.obj",
+        "mesh": "station_evidence_cabinet"
+      }
+    ],
+    "Cells": [
+      {
+        "file": "world_library/police.obj",
+        "mesh": "station_cell_door"
+      },
+      {
+        "file": "world_library/police.obj",
+        "mesh": "station_cell_bunk"
+      },
+      {
+        "file": "world_library/police.obj",
+        "mesh": "station_cell_sink"
+      }
+    ],
+    "Interview": [
+      {
+        "file": "world_library/police.obj",
+        "mesh": "station_interview_table"
+      },
+      {
+        "file": "world_library/police.obj",
+        "mesh": "station_interview_chair"
+      }
+    ],
+    "Locker": [
+      {
+        "file": "world_library/police.obj",
+        "mesh": "station_locker_closed"
+      },
+      {
+        "file": "world_library/police.obj",
+        "mesh": "station_locker_open"
+      }
+    ],
+    "Garage": [
+      {
+        "file": "world_library/police.obj",
+        "mesh": "station_vehicle_bay_lift"
+      },
+      {
+        "file": "world_library/vehicles.obj",
+        "mesh": "jack"
+      },
+      {
+        "file": "world_library/vehicles.obj",
+        "mesh": "wheel_normal"
+      }
+    ],
+    "Control": [
+      {
+        "file": "world_library/police.obj",
+        "mesh": "station_monitor_wall"
+      },
+      {
+        "file": "world_library/police.obj",
+        "mesh": "station_radio"
+      }
+    ],
+    "Break": [
+      {
+        "file": "world_library/police.obj",
+        "mesh": "station_break_kitchen"
+      }
+    ],
+    "Helipad": [
+      {
+        "file": "world_library/police.obj",
+        "mesh": "station_helipad_marker"
+      }
+    ],
+    "Archive": [
+      {
+        "file": "world_library/police.obj",
+        "mesh": "station_archive_shelf"
+      }
+    ]
+  },
+  "policeSites": [
+    {
+      "siteId": 1,
+      "region": "Los Santos",
+      "district": "Pershing Square",
+      "profile": "hq",
+      "source": {
+        "file": "world_library_extra/police_sites.obj",
+        "mesh": "site_01_los_santos_pershing_square"
+      }
+    },
+    {
+      "siteId": 2,
+      "region": "Los Santos",
+      "district": "Ganton",
+      "profile": "local",
+      "source": {
+        "file": "world_library_extra/police_sites.obj",
+        "mesh": "site_02_los_santos_ganton"
+      }
+    },
+    {
+      "siteId": 3,
+      "region": "Los Santos",
+      "district": "Idlewood",
+      "profile": "local",
+      "source": {
+        "file": "world_library_extra/police_sites.obj",
+        "mesh": "site_03_los_santos_idlewood"
+      }
+    },
+    {
+      "siteId": 4,
+      "region": "Los Santos",
+      "district": "Vinewood",
+      "profile": "municipal",
+      "source": {
+        "file": "world_library_extra/police_sites.obj",
+        "mesh": "site_04_los_santos_vinewood"
+      }
+    },
+    {
+      "siteId": 5,
+      "region": "Los Santos",
+      "district": "Market",
+      "profile": "municipal",
+      "source": {
+        "file": "world_library_extra/police_sites.obj",
+        "mesh": "site_05_los_santos_market"
+      }
+    },
+    {
+      "siteId": 6,
+      "region": "Los Santos",
+      "district": "Santa Maria",
+      "profile": "marine",
+      "source": {
+        "file": "world_library_extra/police_sites.obj",
+        "mesh": "site_06_los_santos_santa_maria"
+      }
+    },
+    {
+      "siteId": 7,
+      "region": "Los Santos",
+      "district": "Airport",
+      "profile": "air",
+      "source": {
+        "file": "world_library_extra/police_sites.obj",
+        "mesh": "site_07_los_santos_airport"
+      }
+    },
+    {
+      "siteId": 8,
+      "region": "Los Santos",
+      "district": "East Beach",
+      "profile": "local",
+      "source": {
+        "file": "world_library_extra/police_sites.obj",
+        "mesh": "site_08_los_santos_east_beach"
+      }
+    },
+    {
+      "siteId": 9,
+      "region": "Los Santos",
+      "district": "Commerce",
+      "profile": "special",
+      "source": {
+        "file": "world_library_extra/police_sites.obj",
+        "mesh": "site_09_los_santos_commerce"
+      }
+    },
+    {
+      "siteId": 10,
+      "region": "Los Santos",
+      "district": "Verdant Bluffs",
+      "profile": "local",
+      "source": {
+        "file": "world_library_extra/police_sites.obj",
+        "mesh": "site_10_los_santos_verdant_bluffs"
+      }
+    },
+    {
+      "siteId": 11,
+      "region": "San Fierro",
+      "district": "Doherty",
+      "profile": "hq",
+      "source": {
+        "file": "world_library_extra/police_sites.obj",
+        "mesh": "site_11_san_fierro_doherty"
+      }
+    },
+    {
+      "siteId": 12,
+      "region": "San Fierro",
+      "district": "Garcia",
+      "profile": "local",
+      "source": {
+        "file": "world_library_extra/police_sites.obj",
+        "mesh": "site_12_san_fierro_garcia"
+      }
+    },
+    {
+      "siteId": 13,
+      "region": "San Fierro",
+      "district": "Chinatown",
+      "profile": "local",
+      "source": {
+        "file": "world_library_extra/police_sites.obj",
+        "mesh": "site_13_san_fierro_chinatown"
+      }
+    },
+    {
+      "siteId": 14,
+      "region": "San Fierro",
+      "district": "Queens",
+      "profile": "municipal",
+      "source": {
+        "file": "world_library_extra/police_sites.obj",
+        "mesh": "site_14_san_fierro_queens"
+      }
+    },
+    {
+      "siteId": 15,
+      "region": "San Fierro",
+      "district": "Esplanade",
+      "profile": "marine",
+      "source": {
+        "file": "world_library_extra/police_sites.obj",
+        "mesh": "site_15_san_fierro_esplanade"
+      }
+    },
+    {
+      "siteId": 16,
+      "region": "San Fierro",
+      "district": "Easter Bay",
+      "profile": "air",
+      "source": {
+        "file": "world_library_extra/police_sites.obj",
+        "mesh": "site_16_san_fierro_easter_bay"
+      }
+    },
+    {
+      "siteId": 17,
+      "region": "San Fierro",
+      "district": "Ocean Flats",
+      "profile": "local",
+      "source": {
+        "file": "world_library_extra/police_sites.obj",
+        "mesh": "site_17_san_fierro_ocean_flats"
+      }
+    },
+    {
+      "siteId": 18,
+      "region": "San Fierro",
+      "district": "Financial",
+      "profile": "municipal",
+      "source": {
+        "file": "world_library_extra/police_sites.obj",
+        "mesh": "site_18_san_fierro_financial"
+      }
+    },
+    {
+      "siteId": 19,
+      "region": "Las Venturas",
+      "district": "The Strip",
+      "profile": "hq",
+      "source": {
+        "file": "world_library_extra/police_sites.obj",
+        "mesh": "site_19_las_venturas_the_strip"
+      }
+    },
+    {
+      "siteId": 20,
+      "region": "Las Venturas",
+      "district": "Old Venturas",
+      "profile": "municipal",
+      "source": {
+        "file": "world_library_extra/police_sites.obj",
+        "mesh": "site_20_las_venturas_old_venturas"
+      }
+    },
+    {
+      "siteId": 21,
+      "region": "Las Venturas",
+      "district": "Redsands",
+      "profile": "local",
+      "source": {
+        "file": "world_library_extra/police_sites.obj",
+        "mesh": "site_21_las_venturas_redsands"
+      }
+    },
+    {
+      "siteId": 22,
+      "region": "Las Venturas",
+      "district": "Prickle Pine",
+      "profile": "local",
+      "source": {
+        "file": "world_library_extra/police_sites.obj",
+        "mesh": "site_22_las_venturas_prickle_pine"
+      }
+    },
+    {
+      "siteId": 23,
+      "region": "Las Venturas",
+      "district": "Airport",
+      "profile": "air",
+      "source": {
+        "file": "world_library_extra/police_sites.obj",
+        "mesh": "site_23_las_venturas_airport"
+      }
+    },
+    {
+      "siteId": 24,
+      "region": "Las Venturas",
+      "district": "Industrial",
+      "profile": "special",
+      "source": {
+        "file": "world_library_extra/police_sites.obj",
+        "mesh": "site_24_las_venturas_industrial"
+      }
+    },
+    {
+      "siteId": 25,
+      "region": "County",
+      "district": "Dillimore",
+      "profile": "local",
+      "source": {
+        "file": "world_library_extra/police_sites.obj",
+        "mesh": "site_25_county_dillimore"
+      }
+    },
+    {
+      "siteId": 26,
+      "region": "County",
+      "district": "Palomino Creek",
+      "profile": "local",
+      "source": {
+        "file": "world_library_extra/police_sites.obj",
+        "mesh": "site_26_county_palomino_creek"
+      }
+    },
+    {
+      "siteId": 27,
+      "region": "County",
+      "district": "Angel Pine",
+      "profile": "local",
+      "source": {
+        "file": "world_library_extra/police_sites.obj",
+        "mesh": "site_27_county_angel_pine"
+      }
+    },
+    {
+      "siteId": 28,
+      "region": "County",
+      "district": "Fort Carson",
+      "profile": "municipal",
+      "source": {
+        "file": "world_library_extra/police_sites.obj",
+        "mesh": "site_28_county_fort_carson"
+      }
+    },
+    {
+      "siteId": 29,
+      "region": "County",
+      "district": "Bayside",
+      "profile": "marine",
+      "source": {
+        "file": "world_library_extra/police_sites.obj",
+        "mesh": "site_29_county_bayside"
+      }
+    },
+    {
+      "siteId": 30,
+      "region": "County",
+      "district": "El Quebrados",
+      "profile": "local",
+      "source": {
+        "file": "world_library_extra/police_sites.obj",
+        "mesh": "site_30_county_el_quebrados"
+      }
+    }
+  ],
+  "stationVehicleActions": {
+    "Inspect": [
+      {
+        "file": "world_library/vehicles.obj",
+        "mesh": "diagnostic_tablet"
+      }
+    ],
+    "Enter": [
+      {
+        "file": "world_library_extra/vehicle_states.obj",
+        "mesh": "car_door_left_open"
+      },
+      {
+        "file": "world_library/vehicles.obj",
+        "mesh": "car_seat_front"
+      }
+    ],
+    "Exit": [
+      {
+        "file": "world_library_extra/vehicle_states.obj",
+        "mesh": "car_door_left_open"
+      }
+    ],
+    "Door": [
+      {
+        "file": "world_library/vehicles.obj",
+        "mesh": "car_door_left"
+      },
+      {
+        "file": "world_library_extra/vehicle_states.obj",
+        "mesh": "car_door_left_open"
+      },
+      {
+        "file": "world_library/vehicles.obj",
+        "mesh": "car_door_right"
+      },
+      {
+        "file": "world_library_extra/vehicle_states.obj",
+        "mesh": "car_door_right_open"
+      }
+    ],
+    "Trunk": [
+      {
+        "file": "world_library/vehicles.obj",
+        "mesh": "trunk_lid"
+      },
+      {
+        "file": "world_library_extra/vehicle_states.obj",
+        "mesh": "trunk_lid_open"
+      },
+      {
+        "file": "world_library/vehicles.obj",
+        "mesh": "trunk_interior"
+      },
+      {
+        "file": "world_library/vehicles.obj",
+        "mesh": "trunk_gas_strut"
+      },
+      {
+        "file": "world_library_extra/vehicle_states.obj",
+        "mesh": "cargo_case_open"
+      }
+    ],
+    "Lights": [
+      {
+        "file": "world_library/vehicles.obj",
+        "mesh": "police_lightbar_off"
+      },
+      {
+        "file": "world_library/vehicles.obj",
+        "mesh": "police_lightbar_on"
+      }
+    ],
+    "Siren": [
+      {
+        "file": "world_library/vehicles.obj",
+        "mesh": "police_lightbar_off"
+      },
+      {
+        "file": "world_library/vehicles.obj",
+        "mesh": "police_lightbar_on"
+      }
+    ],
+    "Radio": [
+      {
+        "file": "world_library/police.obj",
+        "mesh": "station_radio"
+      }
+    ],
+    "Seatbelt": [
+      {
+        "file": "world_library/vehicles.obj",
+        "mesh": "seatbelt"
+      }
+    ],
+    "Refuel": [
+      {
+        "file": "world_library/vehicles.obj",
+        "mesh": "fuel_cap"
+      },
+      {
+        "file": "world_library/vehicles.obj",
+        "mesh": "fuel_nozzle"
+      },
+      {
+        "file": "world_library_extra/vehicle_states.obj",
+        "mesh": "fuel_door_closed"
+      },
+      {
+        "file": "world_library_extra/vehicle_states.obj",
+        "mesh": "fuel_door_open"
+      },
+      {
+        "file": "world_library/vehicles.obj",
+        "mesh": "jerrycan"
+      }
+    ],
+    "Wash": [
+      {
+        "file": "world_library/vehicles.obj",
+        "mesh": "car_wash_brush"
+      }
+    ],
+    "Repair": [
+      {
+        "file": "world_library/vehicles.obj",
+        "mesh": "jack"
+      },
+      {
+        "file": "world_library/vehicles.obj",
+        "mesh": "wheel_wrench"
+      },
+      {
+        "file": "world_library/vehicles.obj",
+        "mesh": "engine_block"
+      },
+      {
+        "file": "world_library/vehicles.obj",
+        "mesh": "brake_disc"
+      },
+      {
+        "file": "world_library/vehicles.obj",
+        "mesh": "wheel_normal"
+      },
+      {
+        "file": "world_library/vehicles.obj",
+        "mesh": "wheel_flat_proxy"
+      }
+    ],
+    "Park": [
+      {
+        "file": "world_library_extra/villa_activities.obj",
+        "mesh": "villa_showroom_turntable"
+      }
+    ],
+    "Tow": [
+      {
+        "file": "world_library/vehicles.obj",
+        "mesh": "tow_hook"
+      }
+    ]
+  },
+  "vehicleService": {
+    "Fuel": [
+      {
+        "file": "world_library/vehicles.obj",
+        "mesh": "fuel_nozzle"
+      },
+      {
+        "file": "world_library/vehicles.obj",
+        "mesh": "fuel_cap"
+      }
+    ],
+    "Tyres": [
+      {
+        "file": "world_library/vehicles.obj",
+        "mesh": "wheel_normal"
+      },
+      {
+        "file": "world_library_extra/vehicle_states.obj",
+        "mesh": "wheel_worn"
+      },
+      {
+        "file": "world_library/vehicles.obj",
+        "mesh": "wheel_flat_proxy"
+      }
+    ],
+    "Oil": [
+      {
+        "file": "world_library/vehicles.obj",
+        "mesh": "oil_filter"
+      }
+    ],
+    "Brakes": [
+      {
+        "file": "world_library/vehicles.obj",
+        "mesh": "brake_disc"
+      }
+    ],
+    "Wash": [
+      {
+        "file": "world_library/vehicles.obj",
+        "mesh": "car_wash_brush"
+      }
+    ]
+  },
+  "airportActivities": {
+    "CheckIn": [
+      {
+        "file": "world_library/airports.obj",
+        "mesh": "airport_checkin_desk"
+      },
+      {
+        "file": "world_library/airports.obj",
+        "mesh": "airport_self_service_kiosk"
+      }
+    ],
+    "Baggage": [
+      {
+        "file": "world_library/airports.obj",
+        "mesh": "airport_baggage_scale"
+      },
+      {
+        "file": "world_library/airports.obj",
+        "mesh": "airport_baggage_conveyor"
+      },
+      {
+        "file": "world_library/airports.obj",
+        "mesh": "airport_baggage_cart"
+      }
+    ],
+    "Boarding": [
+      {
+        "file": "world_library/airports.obj",
+        "mesh": "airport_gate_scanner"
+      },
+      {
+        "file": "world_library/airports.obj",
+        "mesh": "airport_boarding_bridge"
+      },
+      {
+        "file": "world_library/airports.obj",
+        "mesh": "airport_stair_truck"
+      }
+    ],
+    "GroundService": [
+      {
+        "file": "world_library/airports.obj",
+        "mesh": "airport_ground_power_unit"
+      },
+      {
+        "file": "world_library/airports.obj",
+        "mesh": "airport_tow_tractor"
+      },
+      {
+        "file": "world_library/airports.obj",
+        "mesh": "airport_fuel_hose"
+      }
+    ]
+  },
+  "aircraftActivities": {
+    "Seat": [
+      {
+        "file": "world_library/aircraft.obj",
+        "mesh": "aircraft_economy_seat"
+      },
+      {
+        "file": "world_library_extra/aircraft_states.obj",
+        "mesh": "aircraft_seat_reclined"
+      },
+      {
+        "file": "world_library/aircraft.obj",
+        "mesh": "aircraft_business_seat"
+      },
+      {
+        "file": "world_library/aircraft.obj",
+        "mesh": "aircraft_seatbelt"
+      }
+    ],
+    "Tray": [
+      {
+        "file": "world_library/aircraft.obj",
+        "mesh": "aircraft_tray_table_closed"
+      },
+      {
+        "file": "world_library/aircraft.obj",
+        "mesh": "aircraft_tray_table_open"
+      }
+    ],
+    "OverheadBin": [
+      {
+        "file": "world_library/aircraft.obj",
+        "mesh": "aircraft_overhead_bin_closed"
+      },
+      {
+        "file": "world_library/aircraft.obj",
+        "mesh": "aircraft_overhead_bin_open"
+      }
+    ],
+    "Door": [
+      {
+        "file": "world_library/aircraft.obj",
+        "mesh": "aircraft_cabin_door_closed"
+      },
+      {
+        "file": "world_library/aircraft.obj",
+        "mesh": "aircraft_cabin_door_open"
+      }
+    ],
+    "Gear": [
+      {
+        "file": "world_library/aircraft.obj",
+        "mesh": "aircraft_landing_gear"
+      },
+      {
+        "file": "world_library_extra/aircraft_states.obj",
+        "mesh": "aircraft_gear_retracted"
+      }
+    ],
+    "FlightControl": [
+      {
+        "file": "world_library/aircraft.obj",
+        "mesh": "aircraft_yoke"
+      },
+      {
+        "file": "world_library/aircraft.obj",
+        "mesh": "aircraft_joystick"
+      },
+      {
+        "file": "world_library/aircraft.obj",
+        "mesh": "aircraft_flap"
+      },
+      {
+        "file": "world_library_extra/aircraft_states.obj",
+        "mesh": "aircraft_flap_deployed"
+      },
+      {
+        "file": "world_library_extra/aircraft_states.obj",
+        "mesh": "aircraft_aileron_up"
+      },
+      {
+        "file": "world_library_extra/aircraft_states.obj",
+        "mesh": "aircraft_aileron_down"
+      }
+    ],
+    "Engine": [
+      {
+        "file": "world_library/aircraft.obj",
+        "mesh": "aircraft_engine_nacelle"
+      },
+      {
+        "file": "world_library/aircraft.obj",
+        "mesh": "aircraft_propeller"
+      },
+      {
+        "file": "world_library/aircraft.obj",
+        "mesh": "helicopter_main_rotor"
+      }
+    ],
+    "Cabin": [
+      {
+        "file": "world_library/aircraft.obj",
+        "mesh": "aircraft_cabin_section"
+      },
+      {
+        "file": "world_library/aircraft.obj",
+        "mesh": "aircraft_cockpit_section"
+      }
+    ]
+  }
+}
