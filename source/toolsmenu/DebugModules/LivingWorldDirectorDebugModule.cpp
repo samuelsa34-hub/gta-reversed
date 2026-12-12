@@ -22,6 +22,7 @@
 #include "extensions/LivingWorld/EmergencyServicePolicy.h"
 #include "extensions/LivingWorld/PoliceStationPolicy.h"
 #include "extensions/LivingWorld/PoliceNetworkPolicy.h"
+#include "extensions/LivingWorld/BuildingObjectState.h"
 
 #include <imgui.h>
 #include <cstdint>
@@ -614,6 +615,24 @@ void LivingWorldDirectorDebugModule::RenderWindow() {
         }
         ImGui::TextWrapped("Independent GPS contracts for recruited lieutenants; police, social and budget are simulated.");
         if (ImGui::BeginTabBar("WorldDirectorTabs")) {
+            if (ImGui::BeginTabItem("Building objects")) {
+                namespace ob = livingworld::objects;
+                static ob::Registry<210> registry{};
+                static int building=1, object=0;
+                constexpr const char* labels[]{"Door","Window","Cabinet","Light","Television","Chair","Bin"};
+                constexpr const char* actions[]{"Open","Close","Toggle","Sit","Stand","Deposit","Retrieve"};
+                ImGui::TextWrapped("Virtual object state; no native geometry or save integration.");
+                ImGui::SliderInt("Building",&building,1,30);
+                ImGui::Combo("Object",&object,labels,7);
+                const auto b=static_cast<unsigned>(building), id=static_cast<unsigned>(object+1);
+                registry.Add(b,id,static_cast<ob::Kind>(object));
+                if(auto* state=registry.Find(b,id)){
+                    for(unsigned i=0;i<7;++i)
+                        if(ImGui::Button(actions[i])) state->Apply(static_cast<ob::Action>(i));
+                    ImGui::Text("Open %d | Active %d | Occupied %d | Contents %u",state->open,state->active,state->occupied,state->contents);
+                }
+                ImGui::EndTabItem();
+            }
             if (ImGui::BeginTabItem("Police network")) {
                 namespace pn = livingworld::network;
                 ImGui::TextWrapped("Virtual planning catalog; no physical sites or spawned fleets.");
