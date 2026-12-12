@@ -105,7 +105,7 @@ void LivingWorldGarageDebugModule::RenderWindow() {
             for (std::size_t i = 0; i < livingworld::FictionalFacilities.size(); ++i) {
                 const auto& spec = livingworld::FictionalFacilities[i];
                 ImGui::PushID(static_cast<int>(i));
-                if (ImGui::Button(spec.name.data())) m_FacilitySandbox.Select(i);
+                if (ImGui::Button(spec.name.data()) && !m_FacilityInterior.AmphibiousActive(m_FacilitySandbox)) m_FacilitySandbox.Select(i);
                 ImGui::PopID();
             }
             const auto& spec = m_FacilitySandbox.Spec();
@@ -132,15 +132,59 @@ void LivingWorldGarageDebugModule::RenderWindow() {
                 ImGui::TreePop();
             }
             if (ImGui::Button("Change simulated shift")) m_FacilitySandbox.ToggleShift();
-            if (ImGui::Button("Start flight training")) m_FacilitySandbox.StartTraining();
+            if (ImGui::Button("Start flight training") && !m_FacilityInterior.AmphibiousActive(m_FacilitySandbox)) m_FacilitySandbox.StartTraining();
             ImGui::SameLine();
             if (ImGui::Button("Simulate takeoff")) m_FacilitySandbox.Launch();
             ImGui::SameLine();
             if (ImGui::Button("Simulate recovery")) m_FacilitySandbox.Recover();
-            if (ImGui::Button("Start arcade carrier challenge")) m_FacilitySandbox.StartChallenge();
-            if (ImGui::Button("Award fictional challenge point")) m_FacilitySandbox.AwardChallengePoint();
-            ImGui::SameLine();
+            if (ImGui::Button("Start fictional facility control challenge") && !m_FacilityInterior.AmphibiousActive(m_FacilitySandbox)) m_FacilitySandbox.StartChallenge();
+            if (m_FacilitySandbox.Activity() == livingworld::FacilityActivity::CaptureChallenge) {
+                static constexpr const char* symbols[]{"Circle", "Square", "Star"};
+                ImGui::Text("Arcade matching game: select %s", symbols[static_cast<int>(livingworld::ExpectedArcadeSymbol(m_FacilitySandbox))]);
+                for (int i=0; i<3; ++i) {
+                    if (i) ImGui::SameLine();
+                    if (ImGui::Button(symbols[i])) livingworld::SubmitArcadeSymbol(m_FacilitySandbox, static_cast<livingworld::ArcadeSymbol>(i));
+                }
+            }
             if (ImGui::Button("Cancel activity")) m_FacilitySandbox.Cancel();
+            if (ImGui::TreeNode("Interactive virtual interiors and amphibious simulator")) {
+                using namespace livingworld;
+                auto& rooms = m_FacilityInterior;
+                auto& sim = m_FacilitySandbox;
+                for (std::size_t i=0; i<FacilityRoomNames.size(); ++i) {
+                    const auto room = static_cast<FacilityRoom>(i);
+                    if (!RoomAvailable(spec.kind, room)) continue;
+                    ImGui::PushID(static_cast<int>(i));
+                    if (ImGui::Button(FacilityRoomNames[i].data())) rooms.Visit(sim, room);
+                    ImGui::SameLine();
+                    ImGui::TextDisabled("%d simulated crew", rooms.Occupancy(sim, room));
+                    ImGui::PopID();
+                }
+                ImGui::Text("Room: %s | energy %d | wellbeing %d | morale %d",
+                    FacilityRoomNames[static_cast<std::size_t>(rooms.Room(sim))].data(),
+                    rooms.Energy(sim), rooms.Wellbeing(sim), rooms.Morale(sim));
+                static constexpr const char* actions[]{"Rest", "Eat", "Checkup", "Inspect", "Briefing", "Recreation", "Talk to crew"};
+                for (int i=0; i<7; ++i) {
+                    ImGui::PushID(i);
+                    if (ImGui::Button(actions[i])) rooms.Act(sim, static_cast<InteriorAction>(i));
+                    ImGui::PopID();
+                }
+                ImGui::Text("Visits %d | inspections %d | briefings %d | conversations %d",
+                    rooms.Visits(sim), rooms.Inspections(sim), rooms.Briefings(sim), rooms.Conversations(sim));
+                if (rooms.Room(sim) == FacilityRoom::Simulator) {
+                    ImGui::TextWrapped("ICON A5-inspired arcade simulator: match environment tokens, not native flight physics.");
+                    static constexpr const char* stages[]{"Idle", "Ground", "Air outbound", "Water", "Air return", "Complete"};
+                    ImGui::Text("Stage: %s | completed %d", stages[static_cast<int>(rooms.Stage(sim))], rooms.SimulatorCompletions(sim));
+                    if (ImGui::Button("Begin amphibious session")) rooms.BeginAmphibious(sim);
+                    for (int i=2; i<=5; ++i) {
+                        ImGui::PushID(i);
+                        if (ImGui::Button(stages[i])) rooms.AdvanceAmphibious(sim, static_cast<AmphibiousStage>(i));
+                        ImGui::PopID();
+                    }
+                    if (ImGui::Button("Cancel amphibious session")) rooms.CancelAmphibious(sim);
+                }
+                ImGui::TreePop();
+            }
         }
         if (ImGui::CollapsingHeader("Extended vehicle catalogue (planning only)")) {
             ImGui::Text("%zu distinct catalogue entries; no installation implied.", livingworld::ExpandedTransportCatalog.size());

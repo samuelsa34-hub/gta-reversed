@@ -4,6 +4,7 @@
 #include "extensions/LivingWorld/GarageRegistry.h"
 #include "extensions/LivingWorld/FleetBindings.h"
 #include "extensions/LivingWorld/FacilitySandbox.h"
+#include "extensions/LivingWorld/FacilityInterior.h"
 
 #include <cstdint>
 #include <string_view>
@@ -39,6 +40,7 @@ private:
     void BindSessionCar(CVehicle* car, std::uint32_t id);
     void ClearSessionCar();
     livingworld::FacilitySandbox m_FacilitySandbox{};
+    livingworld::FacilityInterior m_FacilityInterior{};
     char m_TransportSearch[96]{};
     char m_Nickname[49]{"My car"};
     char m_Plate[13]{"LW-001"};

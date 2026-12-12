@@ -2,7 +2,7 @@
 using namespace livingworld;
 constexpr bool Exercise() {
     FacilitySandbox sim;
-    if (!sim.Valid() || sim.StartChallenge() || !sim.StartTraining()) return false;
+    if (!sim.Valid() || !sim.StartChallenge() || !sim.Cancel() || !sim.StartTraining()) return false;
     if (!sim.Launch() || sim.Cancel() || sim.Select(3) || sim.ToggleShift()) return false;
     if (sim.CrewAt(0).duty != CrewDuty::Flight || !sim.Recover()) return false;
     for (int i=0;i<2;++i) if (!sim.Launch() || !sim.Recover()) return false;

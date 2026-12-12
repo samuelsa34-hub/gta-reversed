@@ -50,6 +50,7 @@ public:
         if (index >= FictionalFacilities.size() || Active()) return false;
         selected = index; return true;
     }
+    constexpr std::size_t SelectedIndex() const { return selected; }
     constexpr const FacilitySpec& Spec() const { return FictionalFacilities[selected]; }
     constexpr FacilityCrew Crew() const { return CrewOnShift(Spec(), Night()); }
     constexpr int CrewCount() const { return CrewOnShift(Spec(), false).Total(); }
@@ -93,7 +94,7 @@ public:
         return true;
     }
     constexpr bool StartChallenge() {
-        if (Active() || Airborne() != 0 || Controlled() || Spec().kind != FacilityKind::Carrier) return false;
+        if (Active() || Airborne() != 0 || Controlled()) return false;
         Current().activity = FacilityActivity::CaptureChallenge; Current().score = 0; return true;
     }
     // Abstract fictional score challenge; not an intrusion simulation.
