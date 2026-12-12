@@ -20,6 +20,7 @@
 #include "Pools/PedPool.h"
 #include "extensions/LivingWorld/CityLifePolicy.h"
 #include "extensions/LivingWorld/EmergencyServicePolicy.h"
+#include "extensions/LivingWorld/PoliceStationPolicy.h"
 
 #include <imgui.h>
 #include <cstdint>
@@ -612,6 +613,25 @@ void LivingWorldDirectorDebugModule::RenderWindow() {
         }
         ImGui::TextWrapped("Independent GPS contracts for recruited lieutenants; police, social and budget are simulated.");
         if (ImGui::BeginTabBar("WorldDirectorTabs")) {
+            if (ImGui::BeginTabItem("Station preview")) {
+                namespace st = livingworld::station;
+                static st::Session session{};
+                ImGui::TextWrapped("Virtual story sandbox only; no native world effects.");
+                for (auto room:st::Rooms) ImGui::BulletText("%s",room.data());
+                if (ImGui::Button("Retrieve story prop")) session.Start(st::Mission::RetrieveProp);
+                if (ImGui::Button("Rescue ally story")) session.Start(st::Mission::RescueAlly);
+                if (ImGui::Button("Rival encounter story")) session.Start(st::Mission::RivalEncounter);
+                if (ImGui::Button("Place story token")) session.Start(st::Mission::PlaceStoryToken);
+                bool costume=session.costume;
+                if (ImGui::Checkbox("Story costume",&costume)) session.SetCostume(costume);
+                if (ImGui::Button("Simulate success")) session.StoryEvent(session.mission,true);
+                if (ImGui::Button("Simulate failure")) session.StoryEvent(session.mission,false);
+                if (ImGui::Button("Reset preview")) session.Reset();
+                ImGui::Text("Mission %u / phase %u / score %u",static_cast<unsigned>(session.mission),static_cast<unsigned>(session.phase),session.score);
+                ImGui::Separator();
+                for (auto action:st::VehicleActions) ImGui::BulletText("%s",action.data());
+                ImGui::EndTabItem();
+            }
             if (ImGui::BeginTabItem("Emergency fleet")) {
                 namespace em = livingworld::emergency;
                 ImGui::TextWrapped("Proposed vehicle variants only: no DFF/TXD assets or native dispatch changes.");
