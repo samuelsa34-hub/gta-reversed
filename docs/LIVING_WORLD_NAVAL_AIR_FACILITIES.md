@@ -4,7 +4,7 @@ Catalogue now includes 18 amphibious candidates, 35 fighter candidates, 12 bombe
 
 ## C++ sandbox
 
-Five independent fictional facility presets: two airfields, a naval station and two carriers. Crew role counts (pilots, technicians, deck teams and services) vary by day/night shift. A session-only simulation in the Garage debug UI tracks finite hangar capacity, takeoff/recovery, training completion after three recoveries, and an abstract five-point arcade carrier challenge which assigns a simulated control flag. Active activities block changing facility; aircraft cannot be duplicated or lost in inventory. No native NPCs, entities, missions, world placement, ship navigation, save persistence, flight physics or real access procedures are implemented. The challenge points are debug buttons, not a finished heist or infiltration mechanic.
+Six independent fictional facility presets: two airfields, a naval station and three carriers. Each preset retains its own simulation state while switching between facilities during a session. Individual crew IDs and duties are listed in the debug UI (not native peds); changing shifts is refused while aircraft are airborne. Crew role counts (pilots, technicians, deck teams and services) vary by day/night shift. A session-only simulation in the Garage debug UI tracks finite hangar capacity, takeoff/recovery, training completion after three recoveries, and an abstract five-point arcade carrier challenge which assigns a simulated control flag. Active activities block changing facility; aircraft cannot be duplicated or lost in inventory. No native NPCs, entities, missions, world placement, ship navigation, save persistence, flight physics or real access procedures are implemented. The challenge points are debug buttons, not a finished heist or infiltration mechanic.
 
 ## Native acceptance backlog
 
@@ -13,3 +13,5 @@ Build original fictional carrier and base environments with interior hangar, bri
 ## Source art published
 
 Original stylized OBJ blockouts: Ocean Crown carrier exterior, ICON A5-inspired amphibious visual prototype, fictional airfield scene, and seven isolated modular interiors (hangar, lounge, crew quarters, canteen, clinic, workshop and recreation). The interior kit is deliberately not a connected floorplan. Five additional licensed aircraft GLB sources are imported. Geometry is art-only; no DFF/TXD/COL/IPL, native navigation or collision, flight or ship physics. The facilities use fictional game environments, not real bases.
+
+Portable C++ regression scenario compiled and executed locally with GCC C++20 and strict warnings. Exact Git blob hashes checked against the locally compiled header and test. Native MSVC and in-game validation remain pending.

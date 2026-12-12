@@ -119,6 +119,18 @@ void LivingWorldGarageDebugModule::RenderWindow() {
                 m_FacilitySandbox.Night() ? "night" : "day",
                 m_FacilitySandbox.Controlled() ? "player" : "facility",
                 static_cast<int>(m_FacilitySandbox.Activity()));
+            if (ImGui::TreeNode("Individual simulated crew roster")) {
+                static constexpr const char* roleNames[]{"Pilot", "Technician", "Deck crew", "Services"};
+                static constexpr const char* dutyNames[]{"Rest", "Standby", "Flight", "Maintenance", "Deck service", "Support"};
+                if (ImGui::BeginChild("FacilityCrewRoster", {0.f, 180.f}, true)) {
+                    for (int i = 0; i < m_FacilitySandbox.CrewCount(); ++i) {
+                        const auto member = m_FacilitySandbox.CrewAt(i);
+                        ImGui::Text("#%d | %s | %s", member.id, roleNames[static_cast<int>(member.role)], dutyNames[static_cast<int>(member.duty)]);
+                    }
+                }
+                ImGui::EndChild();
+                ImGui::TreePop();
+            }
             if (ImGui::Button("Change simulated shift")) m_FacilitySandbox.ToggleShift();
             if (ImGui::Button("Start flight training")) m_FacilitySandbox.StartTraining();
             ImGui::SameLine();
@@ -310,6 +322,7 @@ json LivingWorldGarageDebugModule::Serialize() const {
 }
 
 void LivingWorldGarageDebugModule::Deserialize(const json& state) {
+    m_FacilitySandbox = livingworld::FacilitySandbox{}; // Explicitly session-only.
     ClearSessionCar();
     m_Fleet.ClearAll(ReleaseFleetRef);
     // Restore UI visibility independently from vehicle record validation.

@@ -1,6 +1,6 @@
 # Living World — transport catalogue beyond 1,350
 
-This update adds **1780 distinct catalogue names/keys** (1600 road-vehicle entries selected from VehiclesDB, 180 Living World transport and facility candidates). It preserves the separate 188 native replacement-slot entries and the 21 previously imported source/prototype models; these counts overlap and must not be added as unique playable vehicles. Names include historic and contemporary vehicles; the compact upstream dataset has no model-year field. No colour variants were generated. No new native IDs or additional playable assets are claimed.
+This update adds **1780 distinct catalogue names/keys** (1600 road-vehicle entries selected from VehiclesDB, 180 Living World transport and facility candidates). It preserves the separate 188 native replacement-slot entries and the 28 source/prototype transport models; these counts overlap and must not be added as unique playable vehicles. Names include historic and contemporary vehicles; the compact upstream dataset has no model-year field. No colour variants were generated. No new native IDs or additional playable assets are claimed.
 
 ## Counts
 
