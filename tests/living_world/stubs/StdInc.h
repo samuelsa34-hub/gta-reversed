@@ -9,6 +9,7 @@ struct MockAutoPilot {
 };
 struct MockVehicleFlags { bool bEngineBroken{}; };
 struct CVehicle {
+    int registeredRefs{};
     void* m_pDriver{};
     MockVehicleFlags vehicleFlags{};
     MockAutoPilot m_autoPilot{};
