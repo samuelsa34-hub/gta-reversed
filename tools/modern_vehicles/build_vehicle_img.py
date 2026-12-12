@@ -109,12 +109,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--vehicles-ide", type=Path, required=True)
     parser.add_argument("--assets", type=Path, required=True)
+    parser.add_argument("--allow-experimental", action="store_true", help="Opt in only after slot-specific compatibility review")
     parser.add_argument("--source-img", type=Path, required=True)
     parser.add_argument("--output-img", type=Path, required=True)
     args = parser.parse_args()
     try:
         entries = plan(args.vehicles_ide, args.assets,
-                       json.loads(CATALOG.read_text(encoding="utf-8")))
+                       json.loads(CATALOG.read_text(encoding="utf-8")), args.allow_experimental)
         replacements = {}
         for vehicle, files in entries:
             for path, name, digest in files:
