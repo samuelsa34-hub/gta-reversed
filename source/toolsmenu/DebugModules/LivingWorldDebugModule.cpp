@@ -106,6 +106,14 @@ bool ServiceCarReady(CVehicle* car, CPlayerPed* player) {
 
 } // namespace
 
+bool LivingWorldDebugModule::SelectedFleetReady(CVehicle* car) const {
+    if (!m_FleetRecordId) return true; // Manual registration path.
+    const auto* fleet = LivingWorldGarageDebugModule::GetFleet();
+    const auto* binding = fleet ? fleet->Find(m_FleetRecordId) : nullptr;
+    return binding && car && binding->car == car && binding->driver &&
+        car->m_pDriver == binding->driver;
+}
+
 bool LivingWorldDebugModule::StartChauffeurService(
     livingworld::ServiceKind kind, livingworld::ServicePoint target
 ) {
@@ -118,7 +126,7 @@ bool LivingWorldDebugModule::StartChauffeurService(
         !(kind == ServiceKind::GarageReturn && order.Pending()) &&
         !m_Convoy.IsMoving() && m_Convoy.GetTripState() != TripState::EnRoute &&
         m_Convoy.GetVehicleCount() == 1 && ServicePlayerSafe(player) &&
-        ServiceCarReady(car, player);
+        ServiceCarReady(car, player) && SelectedFleetReady(car);
     const auto now = static_cast<std::uint32_t>(CTimer::GetTimeInMS());
     if (!bridge.service.Start(kind, target, ServicePosition(car), ServicePosition(player), now, safe))
         return false;
@@ -138,7 +146,7 @@ void LivingWorldDebugModule::UpdateChauffeurService(std::uint32_t now) {
     auto* car = m_Convoy.GetLeader();
     const bool safe = !bridge.directorBusy && !SharedHqConvoyOrder().Dispatched() &&
         m_Convoy.GetVehicleCount() == 1 && ServicePlayerSafe(player) &&
-        ServiceCarReady(car, player);
+        ServiceCarReady(car, player) && SelectedFleetReady(car);
     const bool parked = car && car->GetMoveSpeed().SquaredMagnitude2D() <= sq(0.02f) &&
         std::fabs(car->GetMoveSpeed().z) <= 0.02f;
     const auto action = service.Observe(now, safe, m_Convoy.IsMoving(), parked,
@@ -170,6 +178,7 @@ void LivingWorldDebugModule::RenderChauffeurService() {
     auto* player = FindPlayerPed();
     ImGui::Separator();
     ImGui::Text("Personal chauffeur: %s", ServiceStateLabel(service.State()));
+    if (m_FleetRecordId) ImGui::Text("Selected fleet record #%u", m_FleetRecordId);
     if (service.State() != ServiceState::Idle) {
         const auto target = service.Target();
         ImGui::Text("%s: %.1f, %.1f, %.1f",
@@ -196,6 +205,7 @@ void LivingWorldDebugModule::RenderChauffeurService() {
                     return (car->GetPosition() - player->GetPosition()).SquaredMagnitude2D();
                 }, 300.f);
                 if (selected && m_Convoy.AddVehicle(selected->car)) {
+                    m_FleetRecordId = selected->id;
                     m_Status = "Fleet record #" + std::to_string(selected->id) +
                         " selected. Call chauffeur, then board when stopped.";
                 } else m_Status = "No linked, stopped, empty car with its assigned recruited chauffeur within 300m.";
@@ -300,7 +310,7 @@ void LivingWorldDebugModule::RenderWindow() {
                 } else if (auto* player = FindPlayerPed()) {
                     const auto [car, follower] = FindChauffeurCandidate(player);
                     if (car && follower && livingworld::RequestFollowerAsDriver(car, follower, player)) {
-                        m_Convoy.AddVehicle(car);
+                        if (m_Convoy.AddVehicle(car)) m_FleetRecordId = 0;
                         m_Status = "Follower asked to enter as driver. Allow him to board before ordering CJ to enter.";
                     } else {
                         m_Status = "Requires a recruited follower near an empty parked car (within 25m of CJ).";
@@ -315,12 +325,18 @@ void LivingWorldDebugModule::RenderWindow() {
                 if (!vehicle || !vehicle->m_pDriver || vehicle->m_pDriver == player) {
                     m_Status = "CJ must be a passenger with an NPC driver.";
                 } else {
-                    m_Status = m_Convoy.AddVehicle(vehicle) ? "Vehicle added." : "Vehicle cannot be registered.";
+                    const bool first = m_Convoy.GetVehicleCount() == 0;
+                    const bool added = m_Convoy.AddVehicle(vehicle);
+                    if (first && added) m_FleetRecordId = 0;
+                    m_Status = added ? "Vehicle added." : "Vehicle cannot be registered.";
                 }
             }
             if (ImGui::Button("Register nearby NPC-driven car (40m)")) {
                 if (auto* vehicle = FindClosestDrivenCar(m_Convoy)) {
-                    m_Status = m_Convoy.AddVehicle(vehicle) ? "Vehicle added." : "Vehicle cannot be registered.";
+                    const bool first = m_Convoy.GetVehicleCount() == 0;
+                    const bool added = m_Convoy.AddVehicle(vehicle);
+                    if (first && added) m_FleetRecordId = 0;
+                    m_Status = added ? "Vehicle added." : "Vehicle cannot be registered.";
                 } else {
                     m_Status = "No eligible nearby NPC vehicle found.";
                 }
@@ -396,6 +412,7 @@ void LivingWorldDebugModule::RenderWindow() {
         }
         if (ImGui::Button("Clear convoy")) {
             m_Convoy.Clear();
+            m_FleetRecordId = 0;
             service.Cancel();
             order.Finish(false);
             order.Cancel();
