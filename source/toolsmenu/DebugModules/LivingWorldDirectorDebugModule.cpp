@@ -5,6 +5,9 @@
 #include "extensions/LivingWorld/DirectorConnectedPolicy.h"
 #include "extensions/LivingWorld/LieutenantPresencePolicy.h"
 #include "TaskSimpleChat.h"
+#include "TaskManager.h"
+#include "TaskComplexGoToPointAndStandStill.h"
+#include "TaskSimpleStandStill.h"
 #include "Entity.h"
 
 #include <imgui.h>
@@ -178,6 +181,57 @@ void LivingWorldDirectorDebugModule::UpdateLieutenantContracts(
     }
 }
 
+void LivingWorldDirectorDebugModule::UpdateHeadquartersRoutine(
+    CPlayerPed* player, std::uint32_t now, bool playerAlive, bool scriptedMission
+) {
+    if (!m_HqRoutine.Poll(now)) return;
+    if (!playerAlive || scriptedMission || player->bInVehicle ||
+        player->GetWantedLevel() != 0 || !m_Headquarters.HasCenter() ||
+        m_World.Missions().State() == WorldMissionState::Active) return;
+    // Do not interfere with any contract already accepted by CJ.
+    for (const auto& entry : m_Lieutenants.Entries()) {
+        if (entry.mission.State() == WorldMissionState::Active) return;
+    }
+    const auto playerPos = ReadHeadquartersPosition(player);
+    if (!HeadquartersWithin(playerPos, m_Headquarters.Center(), 120.f, 25.f)) return;
+    for (const auto& office : m_Headquarters.Offices()) {
+        if (!office.contactId) continue;
+        const auto* entry = m_Lieutenants.Find(office.contactId);
+        auto* actor = entry ? entry->actor : nullptr;
+        if (!actor || actor == player || !actor->IsAlive() || actor->bInVehicle ||
+            !player->GetPlayerGroup().GetMembership().IsFollower(actor) ||
+            !IsLieutenantContact(m_World.Social(), office.contactId)) continue;
+        const auto actorPos = ReadHeadquartersPosition(actor);
+        // Existing same-floor positions only; no teleportation or cross-floor routing.
+        const bool local = HeadquartersWithin(actorPos, playerPos, 35.f, 2.5f) &&
+            HeadquartersWithin(actorPos, office.position, 20.f, 2.5f) &&
+            HeadquartersWithin(playerPos, office.position, 35.f, 2.5f);
+        if (!local) continue;
+        auto& tasks = actor->GetTaskManager();
+        const bool tasksFree = !tasks.GetTaskPrimary(TASK_PRIMARY_PHYSICAL_RESPONSE) &&
+            !tasks.GetTaskPrimary(TASK_PRIMARY_EVENT_RESPONSE_TEMP) &&
+            !tasks.GetTaskPrimary(TASK_PRIMARY_EVENT_RESPONSE_NONTEMP) &&
+            !tasks.GetTaskPrimary(TASK_PRIMARY_PRIMARY) &&
+            !tasks.GetTaskSecondary(TASK_SECONDARY_ATTACK) &&
+            !tasks.GetTaskSecondary(TASK_SECONDARY_DUCK);
+        const auto action = DecideHqRoutine({
+            true, true, local, tasksFree,
+            HqOnBreak(now, m_HqRoutine.Started(), office.contactId),
+            m_Headquarters.AtOffice(office.contactId, actorPos)
+        });
+        if (action == HqRoutineAction::WalkToOffice) {
+            const CVector target{office.position.x, office.position.y, office.position.z};
+            tasks.SetTask(new CTaskComplexGoToPointAndStandStill{
+                PEDMOVE_WALK, target, 1.25f, 2.f, false, false
+            }, TASK_PRIMARY_PRIMARY);
+        } else if (action == HqRoutineAction::WorkAtOffice) {
+            // Short ambient stand, not an actual office computer or paperwork system.
+            tasks.SetTask(new CTaskSimpleStandStill{8'000, false, true}, TASK_PRIMARY_PRIMARY);
+        }
+        // Break and suspended phases do not issue or cancel native tasks.
+    }
+}
+
 void LivingWorldDirectorDebugModule::Update() {
     const auto now = static_cast<std::uint32_t>(CTimer::GetTimeInMS());
     m_World.Tick(now);
@@ -186,6 +240,7 @@ void LivingWorldDirectorDebugModule::Update() {
     const bool scriptedMission = CTheScripts::IsPlayerOnAMission();
 
     UpdateLieutenantContracts(player, now, playerAlive, scriptedMission);
+    UpdateHeadquartersRoutine(player, now, playerAlive, scriptedMission);
 
     // Read-only observation of native GTA wanted level. The ledger is fictional.
     if (m_ObserveWanted && player) {
@@ -448,6 +503,14 @@ void LivingWorldDirectorDebugModule::RenderHeadquarters() {
     const bool canMark = player && player->IsAlive() && !player->bInVehicle &&
         !CTheScripts::IsPlayerOnAMission();
     ImGui::TextWrapped("Mark real positions in an existing interior or estate. No new building or furniture is created.");
+    const auto now = static_cast<std::uint32_t>(CTimer::GetTimeInMS());
+    bool routineEnabled = m_HqRoutine.Enabled();
+    if (ImGui::Checkbox("Enable local HQ work / break routines", &routineEnabled)) {
+        if (routineEnabled && m_Headquarters.HasCenter()) m_HqRoutine.Enable(now);
+        else m_HqRoutine.Disable();
+    }
+    ImGui::TextDisabled("90s work / 30s break, staggered by contact. Requests every 30s.");
+    ImGui::TextWrapped("Only nearby, same-floor followers with free priority task slots. No new requests during contracts, wanted level or scripted missions. Turning off stops new requests, not tasks already issued.");
     if (m_Headquarters.HasCenter()) {
         const auto center = m_Headquarters.Center();
         ImGui::Text("HQ: %.1f, %.1f, %.1f | Area %d", center.x, center.y, center.z, center.area);
@@ -496,6 +559,9 @@ void LivingWorldDirectorDebugModule::RenderHeadquarters() {
             office.position.y, office.position.z, office.position.area);
         ImGui::TextDisabled("%s", ready ? "CJ and lieutenant ready at office"
             : present ? "Lieutenant at office" : "Lieutenant not observed at office");
+        if (m_HqRoutine.Enabled())
+            ImGui::TextDisabled("Schedule: %s (not observed task state)",
+                HqOnBreak(now, m_HqRoutine.Started(), office.contactId) ? "Break" : "Work");
         if (entry && entry->mission.State() == WorldMissionState::Active)
             ImGui::TextDisabled("CJ has an active contract from this lieutenant.");
     }
@@ -553,6 +619,7 @@ void LivingWorldDirectorDebugModule::Deserialize(const json& state) {
     ClearBoundLieutenants();
     m_Headquarters = {};
     m_HeadquartersDuty = 0;
+    m_HqRoutine.Disable();
     if (!state.is_object()) return;
     if (const auto it = state.find("open"); it != state.end() && it->is_boolean()) {
         m_IsOpen = it->get<bool>();
