@@ -22,6 +22,8 @@ public:
     LivingWorldDirectorDebugModule();
     static bool IsHouseActorReserved(const CPed* actor) noexcept;
     static bool HouseContextReady() noexcept;
+    static bool SpendVehicleBudget(std::uint64_t amount) noexcept;
+    static bool CreditVehicleBudget(std::uint64_t amount) noexcept;
     ~LivingWorldDirectorDebugModule() override;
     void Update() override;
     void RenderMenuEntry() override;
@@ -30,7 +32,7 @@ public:
     void Deserialize(const json& state) override;
     std::string_view GetID() const override { return "LivingWorldDirectorDebugModule"; }
 private:
-    inline static const LivingWorldDirectorDebugModule* s_Instance{};
+    inline static LivingWorldDirectorDebugModule* s_Instance{};
     void RenderContracts();
     void RenderPolice();
     void RenderSocial();

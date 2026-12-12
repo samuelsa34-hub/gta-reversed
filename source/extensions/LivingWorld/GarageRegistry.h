@@ -29,6 +29,8 @@ struct GarageVehicle {
     std::array<float, 3> lastPosition{};
     std::vector<TrunkItem> trunk{};
     bool parkedAtSavedSpot{};
+    std::uint8_t estateBay{}; // 0 = unassigned; local mansion bay ID, not a world position.
+    std::uint64_t acquisitionCost{};
 };
 
 // Owns garage metadata, never live GTA vehicle pointers or game assets.
@@ -43,6 +45,8 @@ public:
     [[nodiscard]] std::uint32_t NextId() const noexcept { return m_NextId; }
     const auto& CarriedItems() const noexcept { return m_Carried; }
     static constexpr std::size_t MaxCarriedTypes = 24;
+    static constexpr unsigned EstateBayCount = 12;
+    static constexpr std::uint64_t MaxAcquisitionCost = 10'000'000;
     const GarageVehicle* Find(std::uint32_t id) const noexcept {
         for (const auto& v : m_Records) if (v.id == id) return &v;
         return nullptr;
@@ -69,6 +73,38 @@ public:
             return true;
         }
         return false;
+    }
+    bool AssignEstateBay(std::uint32_t id, unsigned bay) noexcept {
+        if (bay > EstateBayCount) return false;
+        for (const auto& v : m_Records)
+            if (v.id != id && bay && v.estateBay == bay) return false;
+        for (auto& v : m_Records) if (v.id == id) {
+            v.estateBay = static_cast<std::uint8_t>(bay);
+            return true;
+        }
+        return false;
+    }
+    // A logical acquisition of an existing record, not a native car purchase.
+    template<class Spend>
+    bool RecordAcquisition(std::uint32_t id, std::uint64_t price, Spend spend) {
+        if (!price || price > MaxAcquisitionCost) return false;
+        for (auto& v : m_Records) if (v.id == id && !v.acquisitionCost) {
+            if (!spend(price)) return false;
+            v.acquisitionCost = price;
+            return true;
+        }
+        return false;
+    }
+    // No speculative credit on free records, no cargo destruction, no resale
+    // above acquisition cost in this initial virtual accounting model.
+    template<class Credit>
+    bool RecordSale(std::uint32_t id, std::uint64_t price, Credit credit) {
+        const auto it = std::find_if(m_Records.begin(), m_Records.end(),
+            [id](const auto& v) { return v.id == id; });
+        if (it == m_Records.end() || !it->acquisitionCost || !price ||
+            price > it->acquisitionCost || !it->trunk.empty() || !credit(price)) return false;
+        m_Records.erase(it);
+        return true;
     }
     bool Rename(std::uint32_t id, std::string nickname, std::string plate) {
         plate = NormalizePlate(plate);
@@ -194,7 +230,8 @@ public:
             record.plate = NormalizePlate(record.plate);
             if (!ValidRecord(record)) return false;
             for (const auto& existing : replacement.m_Records) {
-                if (existing.id == record.id || existing.plate == record.plate) return false;
+                if (existing.id == record.id || existing.plate == record.plate ||
+                    (record.estateBay && existing.estateBay == record.estateBay)) return false;
             }
             highestId = std::max(highestId, record.id);
             replacement.m_Records.push_back(std::move(record));
@@ -262,7 +299,8 @@ private:
 
     static bool ValidRecord(const GarageVehicle& v) {
         if (v.id == 0 || v.id > 1'000'000 || v.modelId <= 0 ||
-            !ValidLabel(v.nickname, 48) || !ValidLabel(v.garage, 32) || !ValidPlate(v.plate)) return false;
+            !ValidLabel(v.nickname, 48) || !ValidLabel(v.garage, 32) || !ValidPlate(v.plate) ||
+            v.estateBay > EstateBayCount || v.acquisitionCost > MaxAcquisitionCost) return false;
         for (const float coord : v.lastPosition) if (!std::isfinite(coord)) return false;
         if (v.trunk.size() > MaxTrunkItemTypes) return false;
         for (std::size_t i = 0; i < v.trunk.size(); ++i) {

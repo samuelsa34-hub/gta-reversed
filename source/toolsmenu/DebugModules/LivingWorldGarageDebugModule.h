@@ -39,6 +39,8 @@ private:
     bool BindSessionCar(CVehicle* car, std::uint32_t id);
     void RenderVehicleInteractions();
     int m_Component{};
+    int m_EstateBay{};
+    int m_TradePrice{10000};
     int m_PrimaryColor{};
     int m_SecondaryColor{};
     char m_Nickname[49]{"My car"};

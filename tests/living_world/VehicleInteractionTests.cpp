@@ -31,6 +31,15 @@ int main() {
     CHECK(g.Register(411,"Car","LW-1","Home",{0,0,0})==1);
     CHECK(g.Register(400,"SUV","LW-2","Home",{0,0,0})==2);
     CHECK(!g.Rename(1,"New","LW-2") && g.Rename(1,"New","LW-3"));
+    CHECK(g.AssignEstateBay(1,12) && !g.AssignEstateBay(2,12) && !g.AssignEstateBay(1,13));
+    CHECK(g.AssignEstateBay(1,0) && g.AssignEstateBay(2,12));
+    std::uint64_t balance=1000;
+    auto spend=[&](std::uint64_t n){if(n>balance)return false;balance-=n;return true;};
+    auto credit=[&](std::uint64_t n){balance+=n;return true;};
+    CHECK(!g.RecordAcquisition(1,1001,spend) && balance==1000);
+    CHECK(g.RecordAcquisition(1,300,spend) && balance==700);
+    CHECK(!g.RecordAcquisition(1,300,spend) && !g.RecordSale(1,301,credit) && balance==700);
+    CHECK(!g.RecordSale(2,1,credit) && balance==700);
     CHECK(g.ProvisionCarried("First aid",99));
     CHECK(g.TransferCargo(1,"first aid",90,true));
     CHECK(g.CarriedItems()[0].quantity==9 && g.Find(1)->trunk[0].quantity==90);
@@ -49,9 +58,20 @@ int main() {
     GarageRegistry restored;
     CHECK(restored.Restore(g.Records(),g.NextId(),g.CarriedItems()));
     CHECK(restored.CarriedItems()[0].quantity==4 && restored.Find(2)->trunk[0].quantity==99);
+    CHECK(restored.Find(1)->acquisitionCost==300 && restored.Find(2)->estateBay==12);
+    CHECK(!g.RecordSale(1,200,credit) && balance==700);
+    auto invalid=g.Records(); invalid[0].estateBay=12;
+    CHECK(!restored.Restore(invalid,g.NextId(),g.CarriedItems()));
     CHECK(!restored.Restore(g.Records(),g.NextId(),{{"Tools",1},{"tools",2}}));
     CHECK(restored.CarriedItems()[0].quantity==4);
     for(unsigned i=0;i<GarageRegistry::MaxTrunkItemTypes-1;++i) CHECK(g.AddTrunkItem(1,"Item "+std::to_string(i),1));
     CHECK(!g.TransferCargo(1,"Tools",1,true) && g.CarriedItems()[0].quantity==4);
+    GarageRegistry sale;
+    CHECK(sale.Register(411,"Car","LW-9","Home",{0,0,0})==1);
+    CHECK(sale.RecordAcquisition(1,200,spend) && balance==500);
+    CHECK(!sale.RecordSale(1,150,[](std::uint64_t){return false;}));
+    CHECK(sale.Find(1) && balance==500);
+    CHECK(sale.RecordSale(1,150,credit) && balance==650 && !sale.Find(1));
+    CHECK(!sale.RecordSale(1,150,credit) && balance==650);
     return 0;
 }

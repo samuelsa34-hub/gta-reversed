@@ -168,6 +168,14 @@ bool LivingWorldDirectorDebugModule::HouseContextReady() noexcept {
         !SharedChauffeurService().directorBusy;
 }
 
+bool LivingWorldDirectorDebugModule::SpendVehicleBudget(std::uint64_t amount) noexcept {
+    return s_Instance && !s_Instance->m_DirectorReadOnly && s_Instance->m_World.Economy().Spend(amount);
+}
+
+bool LivingWorldDirectorDebugModule::CreditVehicleBudget(std::uint64_t amount) noexcept {
+    return s_Instance && !s_Instance->m_DirectorReadOnly && s_Instance->m_World.Economy().Credit(amount);
+}
+
 LivingWorldDirectorDebugModule::~LivingWorldDirectorDebugModule() {
     if (s_Instance == this) s_Instance = nullptr;
     SharedHqConvoyOrder().Cancel();

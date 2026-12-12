@@ -1,6 +1,7 @@
 #include "StdInc.h"
 
 #include "LivingWorldGarageDebugModule.h"
+#include "LivingWorldDirectorDebugModule.h"
 #include "Entity.h"
 #include "PlayerPed.h"
 #include "Automobile.h"
@@ -138,7 +139,9 @@ void LivingWorldGarageDebugModule::RenderWindow() {
                 ImGui::TextDisabled("[PARKED RECORD]");
             }
             ImGui::SameLine();
-            ImGui::BeginDisabled(!record.trunk.empty());
+            if (record.estateBay) ImGui::TextDisabled("Grand Estate bay %u", static_cast<unsigned>(record.estateBay));
+            if (record.acquisitionCost) ImGui::TextDisabled("Acquisition cost: $%llu virtual", static_cast<unsigned long long>(record.acquisitionCost));
+            ImGui::BeginDisabled(!record.trunk.empty() || record.acquisitionCost != 0);
             if (ImGui::SmallButton("Forget (empty cargo)")) {
                 toRemove = record.id;
             }
@@ -224,6 +227,52 @@ void LivingWorldGarageDebugModule::RenderWindow() {
                 : "Select a registered vehicle and enter a valid garage label.";
         }
         ImGui::Separator();
+        ImGui::SliderInt("Grand Estate reserved bay (0 = none)", &m_EstateBay, 0,
+            static_cast<int>(livingworld::GarageRegistry::EstateBayCount));
+        if (ImGui::Button("Assign selected vehicle to estate bay")) {
+            m_Status = m_Garage.AssignEstateBay(m_SelectedId, static_cast<unsigned>(m_EstateBay))
+                ? "Bay reservation saved; this is not physical parking."
+                : "Select a record and an unreserved bay.";
+        }
+        ImGui::TextDisabled("Grand Estate bay IDs match the 12-place 3D garage manifest; no GTA world anchor yet.");
+        ImGui::InputInt("Virtual acquisition / resale price", &m_TradePrice);
+        const auto* tradePlayer = FindPlayerPed();
+        const auto* tradeRecord = m_Garage.Find(m_SelectedId);
+        auto* tradeCar = SelectedCar();
+        const auto& tradeBridge = livingworld::SharedChauffeurService();
+        const auto& tradeOrder = livingworld::SharedHqConvoyOrder();
+        const bool tradeSafe = tradePlayer && tradePlayer->IsAlive() && tradePlayer->bInVehicle &&
+            tradeCar && tradePlayer->m_pVehicle == tradeCar && tradeRecord &&
+            tradeRecord->modelId == static_cast<int>(tradeCar->GetModelIndex()) &&
+            tradeCar->m_pDriver == tradePlayer && tradeCar->m_nNumPassengers == 0 &&
+            tradeCar->m_nNumGettingIn == 0 && !tradeCar->IsMissionVehicle() &&
+            tradeCar->GetStatus() != STATUS_WRECKED && tradeCar->GetHealth() > 250.f &&
+            !tradeCar->m_pFire && !tradeCar->vehicleFlags.bIsLawEnforcer &&
+            !tradeCar->vehicleFlags.bIsAmbulanceOnDuty && !tradeCar->vehicleFlags.bIsFireTruckOnDuty &&
+            !tradeCar->vehicleFlags.bIsRCVehicle && tradeCar->IsAutomobile() &&
+            tradeCar->GetMoveSpeed().SquaredMagnitude2D() <= sq(0.02f) &&
+            std::fabs(tradeCar->GetMoveSpeed().z) <= 0.02f &&
+            tradePlayer->GetWantedLevel() == 0 && !CTheScripts::IsPlayerOnAMission() &&
+            !tradeBridge.convoyRegistered && !tradeBridge.service.Active() && !tradeBridge.directorBusy &&
+            !tradeOrder.Pending() && !tradeOrder.Dispatched() && !m_Fleet.Find(m_SelectedId) &&
+            m_TradePrice > 0;
+        ImGui::BeginDisabled(!tradeSafe);
+        if (ImGui::Button("Pay for selected record (virtual acquisition)")) {
+            m_Status = m_Garage.RecordAcquisition(m_SelectedId, static_cast<std::uint64_t>(m_TradePrice),
+                LivingWorldDirectorDebugModule::SpendVehicleBudget)
+                ? "Acquisition paid from virtual estate treasury; existing car unchanged."
+                : "Already acquired, invalid price, insufficient virtual funds or Director unavailable.";
+        }
+        if (ImGui::Button("Sell selected empty record (virtual resale)")) {
+            if (m_Garage.RecordSale(m_SelectedId, static_cast<std::uint64_t>(m_TradePrice),
+                    LivingWorldDirectorDebugModule::CreditVehicleBudget)) {
+                m_Cars.Clear(m_SelectedId, ReleaseFleetRef);
+                m_SelectedId = 0;
+                m_Status = "Record sold; virtual treasury credited. Live GTA car remains unchanged.";
+            } else m_Status = "Need paid record, empty trunk, resale <= acquisition and treasury capacity.";
+        }
+        ImGui::EndDisabled();
+        ImGui::TextDisabled("Transactions are sandbox bookkeeping, not a dealership, theft detector or native money transfer.");
         RenderVehicleInteractions();
         ImGui::EndDisabled();
         ImGui::Separator();
@@ -402,7 +451,8 @@ json LivingWorldGarageDebugModule::Serialize() const {
             {"garage", record.garage},
             {"position", record.lastPosition},
             {"cargo", std::move(cargo)},
-            {"parked", record.parkedAtSavedSpot}
+            {"parked", record.parkedAtSavedSpot},
+            {"estateBay", record.estateBay}, {"acquisitionCost", record.acquisitionCost}
         });
     }
     json carried = json::array();
@@ -487,6 +537,26 @@ void LivingWorldGarageDebugModule::Deserialize(const json& state) {
                     data.at("garage").get<std::string>(),
                     data.at("position").get<std::array<float, 3>>()
                 });
+                if (const auto bay = data.find("estateBay"); bay != data.end()) {
+                    if (!bay->is_number_integer() ||
+                        (bay->is_number_unsigned() && bay->get<std::uint64_t>() > livingworld::GarageRegistry::EstateBayCount)) {
+                        reject(); return;
+                    }
+                    const auto value = bay->get<std::int64_t>();
+                    if (value < 0 || value > livingworld::GarageRegistry::EstateBayCount) { reject(); return; }
+                    records.back().estateBay = static_cast<std::uint8_t>(value);
+                }
+                if (const auto cost = data.find("acquisitionCost"); cost != data.end()) {
+                    if (!cost->is_number_integer() ||
+                        (cost->is_number_unsigned() && cost->get<std::uint64_t>() > livingworld::GarageRegistry::MaxAcquisitionCost)) {
+                        reject(); return;
+                    }
+                    const auto value = cost->get<std::int64_t>();
+                    if (value < 0 || static_cast<std::uint64_t>(value) > livingworld::GarageRegistry::MaxAcquisitionCost) {
+                        reject(); return;
+                    }
+                    records.back().acquisitionCost = static_cast<std::uint64_t>(value);
+                }
                 if (const auto parkedIt = data.find("parked"); parkedIt != data.end()) {
                     if (!parkedIt->is_boolean()) {
                         reject();
