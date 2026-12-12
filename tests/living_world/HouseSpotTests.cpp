@@ -34,6 +34,21 @@ int main() {
     CHECK(p.AddSpot(HouseStation::PetPlay, {150,140,10}) == 35);
     CHECK(p.AddSpot(HouseStation::PrivateSuite, {152,140,10}) == 36);
     CHECK(p.Spots().size() == 9);
+    static_assert(!IsValidHouseStationValue(-1));
+    static_assert(!IsValidHouseStationValue(256));
+    static_assert(!IsValidHouseStationValue(24));
+    HouseActivityPolicy all;
+    CHECK(all.SetHome({0,0,0}));
+    for (std::int64_t i = 0; i <= static_cast<std::int64_t>(HouseStation::PrivateSuite); ++i) {
+        CHECK(IsValidHouseStationValue(i));
+        CHECK(all.AddSpot(static_cast<HouseStation>(i), {static_cast<float>(i * 2), 0.f, 0.f}));
+    }
+    HouseActivityPolicy loaded;
+    CHECK(loaded.Restore(true, all.Home(), all.Spots(), all.NextId()));
+    CHECK(loaded.Spots().size() == 24);
+    for (std::size_t i = 0; i < loaded.Spots().size(); ++i) {
+        CHECK(loaded.Spots()[i].type == all.Spots()[i].type);
+    }
     CHECK(p.SetHome({0,0,0}));
     CHECK(p.Spots().empty());
     CHECK(!p.SetHome({std::numeric_limits<float>::quiet_NaN(),0,0}));
