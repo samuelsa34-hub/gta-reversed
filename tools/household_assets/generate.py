@@ -194,7 +194,7 @@ def generate(output, rows=None):
         (output/(slug+".obj")).write_text(mesh.obj(slug),encoding="utf-8")
         manifest.append({"kind":kind,"room":room,"name":name,"capabilities":caps.split("|"),
                          "source":slug+".obj","bounds_m":mesh.bounds(),"collision":"AABB proxy",
-                         "runtime_model_id":None,"rigged":False,"license":"MIT"})
+                         "runtime_model_id":None,"rigged":False,"provenance":"original procedural geometry; redistribution license not separately specified"})
     (output/"manifest.json").write_text(json.dumps({"schema":1,"units":"metres","up":"Z","models":manifest},indent=2)+"\n",encoding="utf-8")
     return manifest
 
