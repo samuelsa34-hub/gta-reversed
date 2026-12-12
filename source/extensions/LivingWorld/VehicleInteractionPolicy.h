@@ -46,6 +46,7 @@ public:
     }
     template<class Register>
     bool Bind(std::uint32_t id, Car* car, Register reg) {
+        Prune();
         if (!id || !car || Find(id) || IdOf(car)) return false;
         for (auto& e : m_Entries) {
             if (e.car) continue;

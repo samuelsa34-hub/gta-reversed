@@ -46,6 +46,8 @@ CVehicle* LivingWorldGarageDebugModule::SelectedCar() const noexcept {
 
 bool LivingWorldGarageDebugModule::BindSessionCar(CVehicle* car, std::uint32_t id) {
     const auto* record = m_Garage.Find(id);
+    m_Cars.Prune();
+    m_Fleet.Prune(ReleaseFleetRef);
     if (!car || !record || record->modelId != static_cast<int>(car->GetModelIndex())) return false;
     for (const auto& e : m_Fleet.Entries())
         if (e.car && ((e.id == id && e.car != car) || (e.car == car && e.id != id))) return false;
@@ -84,7 +86,9 @@ void LivingWorldGarageDebugModule::RenderWindow() {
         if (ImGui::Button("Register vehicle CJ is in")) {
             if (CTheScripts::IsPlayerOnAMission()) {
                 m_Status = "Registration disabled during missions.";
-            } else if (auto* vehicle = FindPlayerVehicle(0, true)) {
+            } else if (auto* vehicle = FindPlayerVehicle(0, true);
+                       vehicle && FindPlayerPed() && FindPlayerPed()->IsAlive() &&
+                       FindPlayerPed()->bInVehicle && FindPlayerPed()->m_pVehicle == vehicle) {
                 if (m_Cars.IdOf(vehicle) || std::any_of(m_Fleet.Entries().begin(), m_Fleet.Entries().end(),
                     [vehicle](const auto& e) { return e.car == vehicle; })) {
                     m_Status = "This exact live car is already registered.";
@@ -134,9 +138,11 @@ void LivingWorldGarageDebugModule::RenderWindow() {
                 ImGui::TextDisabled("[PARKED RECORD]");
             }
             ImGui::SameLine();
-            if (ImGui::SmallButton("Forget")) {
+            ImGui::BeginDisabled(!record.trunk.empty());
+            if (ImGui::SmallButton("Forget (empty cargo)")) {
                 toRemove = record.id;
             }
+            ImGui::EndDisabled();
             ImGui::PopID();
         }
         if (toRemove) {
@@ -259,7 +265,7 @@ livingworld::VehicleAccessReading ReadAccess(CPlayerPed* player, CVehicle* car, 
     reading.safeCar = !car->IsMissionVehicle() && car->GetStatus() != STATUS_WRECKED &&
         !car->vehicleFlags.bIsDrowning && !car->vehicleFlags.bIsRCVehicle &&
         !car->vehicleFlags.bIsLawEnforcer && !car->vehicleFlags.bIsAmbulanceOnDuty &&
-        !car->vehicleFlags.bIsFireTruckOnDuty && car->GetHealth() > 250.f;
+        !car->vehicleFlags.bIsFireTruckOnDuty && !car->m_pFire && car->GetHealth() > 250.f;
     reading.sameArea = player->GetAreaCode() == car->GetAreaCode();
     const auto speed = car->GetMoveSpeed();
     reading.stopped = speed.SquaredMagnitude2D() <= sq(0.02f) && std::fabs(speed.z) <= 0.02f;
@@ -320,6 +326,26 @@ void LivingWorldGarageDebugModule::RenderVehicleInteractions() {
         car->m_nPrimaryColor = static_cast<std::uint8_t>(m_PrimaryColor);
         car->m_nSecondaryColor = static_cast<std::uint8_t>(m_SecondaryColor);
         m_Status = "Live paint changed; not saved as physical vehicle state.";
+    }
+    if (ImGui::Button("Switch headlights on")) car->m_nOverrideLights = FORCE_CAR_LIGHTS_ON;
+    ImGui::SameLine();
+    if (ImGui::Button("Switch headlights off")) car->m_nOverrideLights = FORCE_CAR_LIGHTS_OFF;
+    ImGui::SameLine();
+    if (ImGui::Button("Restore automatic lights")) car->m_nOverrideLights = NO_CAR_LIGHT_OVERRIDE;
+    if (ImGui::Button("Stop engine")) static_cast<CAutomobile*>(car)->SetEngineState(false);
+    ImGui::EndDisabled();
+    const auto hood = ReadAccess(player, car, Components[1]);
+    const bool serviceReady = livingworld::CanAccessCargo(hood, Unlocked(car),
+        hood.componentIntact ? car->GetDooorAngleOpenRatio(DOOR_BONNET) : 0.f);
+    ImGui::BeginDisabled(!serviceReady);
+    if (ImGui::Button("Restore body and mechanical condition (sandbox)")) {
+        // Fix resets body/wheel damage. Restrict to a non-burning, stopped,
+        // ordinary, unoccupied automobile. No native cash is charged.
+        auto* automobile = static_cast<CAutomobile*>(car);
+        automobile->Fix();
+        automobile->m_fHealth = 1000.f;
+        automobile->vehicleFlags.bEngineBroken = false;
+        m_Status = "Native repair requested; no fee charged. Verify model condition.";
     }
     ImGui::EndDisabled();
 
