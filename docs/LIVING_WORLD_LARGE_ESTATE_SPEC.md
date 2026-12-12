@@ -10,3 +10,7 @@ Existing GTA ambient tasks provide only a generic chat/look-about/stand visual *
 The **30-minute** session duration and guest budget are intended as defensive prototype bounds: guest actors are not serialized into permanent game saves. A room station accommodates at most three guest slots; 4 stations are needed to attempt 12 guests, 8 stations for 24.
 
 Next implementation: spawn only valid ordinary built-in GTA NPCs into marked reachable house zones and track their original creation type with safe references; keep recruited lieutenants separate. No teleportation of third-party NPCs, forced sexual actions, or interference with scripted missions.
+
+## Assignment policy
+
+New `EstateAssignmentPolicy.h` distinguishes the gang chain of command from party civilians: recruited lieutenants prefer `LieutenantOffice` or `ExecutiveMeeting`, and the other visitors prefer leisure rooms (pool, barbecue, cinema, gaming, garden). When one category has no stations, it falls back to the available spaces. This is native task routing only, **not** a complex management AI or guaranteed avoidance of crowding. The pure behavior is covered by the `EstateAssignmentTests` suite.

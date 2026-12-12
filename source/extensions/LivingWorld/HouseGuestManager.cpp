@@ -1,6 +1,7 @@
 #include "StdInc.h"
 #include "HouseGuestManager.h"
 #include "HomeGuestPolicy.h"
+#include "EstateAssignmentPolicy.h"
 #include "HouseSocialRuntime.h"
 #include "PlayerPed.h"
 #include "Entity.h"
@@ -86,7 +87,7 @@ std::size_t HouseGuestManager::Start(CPlayerPed* player, const HouseActivityPoli
             std::fabs(guest->GetPosition().z - home.Home()[2]) > 25.f) continue;
 
         // Only detach a member after GTA accepted the first normal task.
-        const auto& spot = home.Spots()[m_Allocated % home.Spots().size()];
+        const auto& spot = home.Spots()[ChooseEstateStationIndex(home.Spots(), true, m_Allocated)];
         if (!RequestGangHouseActivity(guest, player, spot)) continue;
 
         // A temporary mission-protected classification avoids immediate
@@ -135,7 +136,7 @@ std::size_t HouseGuestManager::PopulateTo(
         if (pool->GetNoOfFreeSpaces() <= 16) break;
 
         const auto slot = m_Allocated;
-        const auto& station = home.Spots()[slot % home.Spots().size()];
+        const auto& station = home.Spots()[ChooseEstateStationIndex(home.Spots(), false, slot)];
         const auto row = slot / home.Spots().size();
         const float ox = row % 3 == 0 ? 0.f : row % 3 == 1 ? 1.4f : -1.4f;
         const float oy = row % 3 == 0 ? 1.4f : -1.4f;
@@ -171,7 +172,7 @@ std::size_t HouseGuestManager::Dispatch(const HouseActivityPolicy& home) {
     std::size_t count = 0;
     for (std::size_t i = 0; i < m_Allocated; ++i) {
         if (m_Guests[i] && RequestHomeGuestActivity(
-            m_Guests[i], home.Spots()[i % home.Spots().size()], m_HomeArea)) {
+            m_Guests[i], home.Spots()[ChooseEstateStationIndex(home.Spots(), m_FormerFollower[i], i)], m_HomeArea)) {
             ++count;
         }
     }
