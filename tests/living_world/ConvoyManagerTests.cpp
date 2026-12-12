@@ -132,6 +132,28 @@ int main() {
     }
 
     {
+        // Service legs use the same registered leader but do not require CJ aboard.
+        ConvoyManager convoy;
+        CVehicle car{}, escort{};
+        car.m_pDriver = &npc;
+        escort.m_pDriver = &npc;
+        CHECK(!convoy.MarkStoppedServiceArrival());
+        CHECK(convoy.AddVehicle(&car));
+        CHECK(!convoy.MarkStoppedServiceArrival());
+        CHECK(convoy.DriveToWaypoint(CVector{20, 0, 0}, 20));
+        CHECK(!convoy.MarkStoppedServiceArrival());
+        CHECK(convoy.Hold());
+        CHECK(convoy.MarkStoppedServiceArrival());
+        CHECK(convoy.GetTripState() == livingworld::TripState::Arrived);
+        CHECK(!convoy.MarkStoppedServiceArrival());
+        CHECK(convoy.AddVehicle(&escort));
+        CHECK(convoy.DriveToWaypoint(CVector{20, 0, 0}, 20));
+        CHECK(convoy.Hold());
+        CHECK(!convoy.MarkStoppedServiceArrival());
+        convoy.Clear();
+    }
+
+    {
         ConvoyManager convoy;
         CHECK(convoy.AddVehicle(&extra));
         CHECK(extra.registeredRefs == 1);
