@@ -79,6 +79,27 @@ bool IsLieutenantContact(const SocialRelations& social, std::uint32_t id) {
     return false;
 }
 
+bool HqTasksFree(CTaskManager& tasks) {
+    return !tasks.GetTaskPrimary(TASK_PRIMARY_PHYSICAL_RESPONSE) &&
+        !tasks.GetTaskPrimary(TASK_PRIMARY_EVENT_RESPONSE_TEMP) &&
+        !tasks.GetTaskPrimary(TASK_PRIMARY_EVENT_RESPONSE_NONTEMP) &&
+        !tasks.GetTaskPrimary(TASK_PRIMARY_PRIMARY) &&
+        !tasks.GetTaskSecondary(TASK_SECONDARY_ATTACK) &&
+        !tasks.GetTaskSecondary(TASK_SECONDARY_DUCK);
+}
+
+const char* MeetingStateName(HqMeetingState state) {
+    switch (state) {
+    case HqMeetingState::Idle: return "Not convened";
+    case HqMeetingState::Gathering: return "Gathering";
+    case HqMeetingState::Briefing: return "Briefing";
+    case HqMeetingState::Completed: return "Completed";
+    case HqMeetingState::Cancelled: return "Cancelled";
+    case HqMeetingState::TimedOut: return "Timed out";
+    }
+    return "Unknown";
+}
+
 const char* MissionStateName(WorldMissionState state) {
     switch (state) {
     case WorldMissionState::Unconfigured: return "Not configured";
@@ -184,7 +205,7 @@ void LivingWorldDirectorDebugModule::UpdateLieutenantContracts(
 void LivingWorldDirectorDebugModule::UpdateHeadquartersRoutine(
     CPlayerPed* player, std::uint32_t now, bool playerAlive, bool scriptedMission
 ) {
-    if (!m_HqRoutine.Poll(now)) return;
+    if (m_Meeting.Active() || !m_HqRoutine.Poll(now)) return;
     if (!playerAlive || scriptedMission || player->bInVehicle ||
         player->GetWantedLevel() != 0 || !m_Headquarters.HasCenter() ||
         m_World.Missions().State() == WorldMissionState::Active) return;
@@ -208,12 +229,7 @@ void LivingWorldDirectorDebugModule::UpdateHeadquartersRoutine(
             HeadquartersWithin(playerPos, office.position, 35.f, 2.5f);
         if (!local) continue;
         auto& tasks = actor->GetTaskManager();
-        const bool tasksFree = !tasks.GetTaskPrimary(TASK_PRIMARY_PHYSICAL_RESPONSE) &&
-            !tasks.GetTaskPrimary(TASK_PRIMARY_EVENT_RESPONSE_TEMP) &&
-            !tasks.GetTaskPrimary(TASK_PRIMARY_EVENT_RESPONSE_NONTEMP) &&
-            !tasks.GetTaskPrimary(TASK_PRIMARY_PRIMARY) &&
-            !tasks.GetTaskSecondary(TASK_SECONDARY_ATTACK) &&
-            !tasks.GetTaskSecondary(TASK_SECONDARY_DUCK);
+        const bool tasksFree = HqTasksFree(tasks);
         const auto action = DecideHqRoutine({
             true, true, local, tasksFree,
             HqOnBreak(now, m_HqRoutine.Started(), office.contactId),
@@ -232,6 +248,72 @@ void LivingWorldDirectorDebugModule::UpdateHeadquartersRoutine(
     }
 }
 
+bool LivingWorldDirectorDebugModule::MeetingContextSafe(CPlayerPed* player) const {
+    if (!player || !player->IsAlive() || player->bInVehicle ||
+        CTheScripts::IsPlayerOnAMission() || player->GetWantedLevel() != 0 ||
+        !m_HasMeetingRoom || !m_Headquarters.HasCenter() ||
+        !HeadquartersWithin(m_MeetingRoom, m_Headquarters.Center(), 120.f, 25.f) ||
+        !HeadquartersWithin(ReadHeadquartersPosition(player), m_MeetingRoom, 35.f, 2.5f) ||
+        m_World.Missions().State() == WorldMissionState::Active) return false;
+    for (const auto& entry : m_Lieutenants.Entries())
+        if (entry.mission.State() == WorldMissionState::Active) return false;
+    return true;
+}
+
+void LivingWorldDirectorDebugModule::UpdateMeeting(CPlayerPed* player, std::uint32_t now) {
+    if (!m_Meeting.Active()) return;
+    if (!MeetingContextSafe(player)) {
+        m_Meeting.Cancel();
+        m_Status = "HQ meeting cancelled: CJ unavailable or unsafe context.";
+        return;
+    }
+    std::array<bool, HqMeetingSession::Capacity> present{};
+    bool allLinked = true;
+    const auto playerPos = ReadHeadquartersPosition(player);
+    for (std::size_t i = 0; i < m_Meeting.Members().size(); ++i) {
+        const auto id = m_Meeting.Members()[i];
+        if (!id) continue;
+        const auto* entry = m_Lieutenants.Find(id);
+        const auto* actor = entry ? entry->actor : nullptr;
+        if (!actor || actor == player || !actor->IsAlive() ||
+            !player->GetPlayerGroup().GetMembership().IsFollower(entry->actor) ||
+            !IsLieutenantContact(m_World.Social(), id) ||
+            !m_Headquarters.Find(id) || m_MeetingSeats[i].contactId != id) {
+            allLinked = false;
+            continue;
+        }
+        present[i] = !actor->bInVehicle && HeadquartersWithin(
+            ReadHeadquartersPosition(entry->actor), m_MeetingSeats[i].position, 1.5f, 1.5f);
+    }
+    const auto oldState = m_Meeting.State();
+    m_Meeting.Observe(now, true, allLinked,
+        HeadquartersWithin(playerPos, m_MeetingRoom, 8.f, 1.5f), present);
+    if (!m_Meeting.Active()) {
+        m_Status = m_Meeting.State() == HqMeetingState::TimedOut
+            ? "HQ meeting timed out." : "HQ meeting cancelled: attendance or binding lost.";
+        return;
+    }
+    if (oldState != HqMeetingState::Gathering ||
+        now - m_MeetingLastDispatch < 10'000u) return;
+    m_MeetingLastDispatch = now;
+    for (std::size_t i = 0; i < m_Meeting.Members().size(); ++i) {
+        const auto id = m_Meeting.Members()[i];
+        if (!id || present[i]) continue;
+        const auto* entry = m_Lieutenants.Find(id);
+        auto* actor = entry ? entry->actor : nullptr;
+        if (!actor || actor->bInVehicle) continue; // Already validated in the attendance pass.
+        const auto pos = ReadHeadquartersPosition(actor);
+        const auto target = m_MeetingSeats[i].position;
+        if (!HeadquartersWithin(pos, target, 20.f, 2.5f) ||
+            !HeadquartersWithin(pos, playerPos, 35.f, 2.5f)) continue;
+        auto& tasks = actor->GetTaskManager();
+        if (!HqTasksFree(tasks)) continue;
+        tasks.SetTask(new CTaskComplexGoToPointAndStandStill{
+            PEDMOVE_WALK, CVector{target.x, target.y, target.z}, 1.25f, 2.f, false, false
+        }, TASK_PRIMARY_PRIMARY);
+    }
+}
+
 void LivingWorldDirectorDebugModule::Update() {
     const auto now = static_cast<std::uint32_t>(CTimer::GetTimeInMS());
     m_World.Tick(now);
@@ -240,6 +322,7 @@ void LivingWorldDirectorDebugModule::Update() {
     const bool scriptedMission = CTheScripts::IsPlayerOnAMission();
 
     UpdateLieutenantContracts(player, now, playerAlive, scriptedMission);
+    UpdateMeeting(player, now);
     UpdateHeadquartersRoutine(player, now, playerAlive, scriptedMission);
 
     // Read-only observation of native GTA wanted level. The ledger is fictional.
@@ -324,6 +407,10 @@ void LivingWorldDirectorDebugModule::RenderWindow() {
                 RenderHeadquarters();
                 ImGui::EndTabItem();
             }
+            if (ImGui::BeginTabItem("HQ meeting")) {
+                RenderMeeting();
+                ImGui::EndTabItem();
+            }
             if (ImGui::BeginTabItem("Estate budget")) {
                 RenderEconomy();
                 ImGui::EndTabItem();
@@ -338,6 +425,10 @@ void LivingWorldDirectorDebugModule::RenderWindow() {
 }
 
 void LivingWorldDirectorDebugModule::RenderContracts() {
+    if (m_Meeting.Active()) {
+        ImGui::TextUnformatted("Finish or cancel the HQ meeting before accepting a contract.");
+        return;
+    }
     ImGui::Text("Delivery status: %s", MissionStateName(m_World.Missions().State()));
     ImGui::TextDisabled("Capture a new map waypoint at least 60m away, off GTA missions.");
     if (ImGui::Button("Use the GTA map waypoint")) {
@@ -500,7 +591,7 @@ void LivingWorldDirectorDebugModule::RenderSocial() {
 
 void LivingWorldDirectorDebugModule::RenderHeadquarters() {
     auto* player = FindPlayerPed();
-    const bool canMark = player && player->IsAlive() && !player->bInVehicle &&
+    const bool canMark = !m_Meeting.Active() && player && player->IsAlive() && !player->bInVehicle &&
         !CTheScripts::IsPlayerOnAMission();
     ImGui::TextWrapped("Mark real positions in an existing interior or estate. No new building or furniture is created.");
     const auto now = static_cast<std::uint32_t>(CTimer::GetTimeInMS());
@@ -518,9 +609,11 @@ void LivingWorldDirectorDebugModule::RenderHeadquarters() {
         ImGui::TextUnformatted("HQ not configured.");
     }
     if (ImGui::Button("Mark HQ center at CJ")) {
-        m_Status = canMark && m_Headquarters.SetCenter(ReadHeadquartersPosition(player))
-            ? "HQ center marked for this session."
-            : "Stand alive on foot off mission; remove all assigned offices before moving HQ.";
+        if (canMark && m_Headquarters.SetCenter(ReadHeadquartersPosition(player))) {
+            m_HasMeetingRoom = false;
+            m_MeetingSeats = {};
+            m_Status = "HQ center marked; old meeting room cleared.";
+        } else m_Status = "Stand alive on foot off mission; end meeting and remove offices before moving HQ.";
     }
     for (const auto& contact : m_World.Social().Contacts()) {
         if (contact.role != SocialRole::Lieutenant) continue;
@@ -542,7 +635,7 @@ void LivingWorldDirectorDebugModule::RenderHeadquarters() {
     }
     ImGui::SameLine();
     if (ImGui::Button("Remove selected office")) {
-        m_Status = m_Headquarters.Remove(id) ? "Office assignment removed; missions unchanged."
+        m_Status = !m_Meeting.Active() && m_Headquarters.Remove(id) ? "Office assignment removed; missions unchanged."
                                             : "No selected office.";
     }
     ImGui::Separator();
@@ -566,6 +659,112 @@ void LivingWorldDirectorDebugModule::RenderHeadquarters() {
             ImGui::TextDisabled("CJ has an active contract from this lieutenant.");
     }
     ImGui::TextWrapped("Use GPS contract > Accept contract at assigned HQ office for an office briefing. Department is a label, not autonomous AI. Office assignments survive unbinding within this session only.");
+}
+
+void LivingWorldDirectorDebugModule::RenderMeeting() {
+    auto* player = FindPlayerPed();
+    const auto now = static_cast<std::uint32_t>(CTimer::GetTimeInMS());
+    UpdateMeeting(player, now);
+    const bool canMark = !m_Meeting.Active() && player && player->IsAlive() &&
+        !player->bInVehicle && !CTheScripts::IsPlayerOnAMission();
+    const auto p = ReadHeadquartersPosition(player);
+    ImGui::Text("Meeting: %s", MeetingStateName(m_Meeting.State()));
+    if (m_HasMeetingRoom)
+        ImGui::Text("Room: %.1f, %.1f, %.1f | Area %d", m_MeetingRoom.x, m_MeetingRoom.y,
+            m_MeetingRoom.z, m_MeetingRoom.area);
+    if (ImGui::Button("Mark meeting room at CJ")) {
+        if (canMark && m_Headquarters.HasCenter() &&
+            HeadquartersWithin(p, m_Headquarters.Center(), 120.f, 25.f)) {
+            m_MeetingRoom = p;
+            m_HasMeetingRoom = true;
+            m_MeetingSeats = {};
+            m_Status = "Meeting room marked; mark each participant position separately.";
+        } else m_Status = "Mark a room inside the HQ, on foot, with no active meeting.";
+    }
+    for (const auto& office : m_Headquarters.Offices()) {
+        if (!office.contactId) continue;
+        ImGui::PushID(static_cast<int>(office.contactId));
+        const auto id = static_cast<int>(office.contactId);
+        for (const auto& contact : m_World.Social().Contacts()) {
+            if (contact.id != office.contactId) continue;
+            if (ImGui::Selectable(contact.nickname.c_str(), m_SelectedContactId == id))
+                m_SelectedContactId = id;
+            break;
+        }
+        ImGui::SameLine();
+        ImGui::TextDisabled("%s", HeadquartersDutyNames[static_cast<std::size_t>(office.duty)]);
+        ImGui::PopID();
+    }
+    const auto id = m_SelectedContactId > 0 ? static_cast<std::uint32_t>(m_SelectedContactId) : 0u;
+    if (ImGui::Button("Mark selected participant position at CJ")) {
+        if (canMark && m_HasMeetingRoom && m_Headquarters.Find(id) &&
+            HeadquartersWithin(p, m_MeetingRoom, 8.f, 1.5f)) {
+            MeetingSeat* slot = nullptr;
+            bool overlap = false;
+            for (auto& seat : m_MeetingSeats) {
+                if (seat.contactId == id) { slot = &seat; continue; }
+                if (!seat.contactId) { if (!slot) slot = &seat; continue; }
+                if (HeadquartersWithin(p, seat.position, 3.f, 3.f)) overlap = true;
+            }
+            if (slot && !overlap) {
+                *slot = {id, p};
+                m_Status = "Participant position marked.";
+            } else m_Status = "Position overlaps another participant or capacity reached.";
+        } else m_Status = "Select an assigned lieutenant and mark a free position in the room.";
+    }
+    if (ImGui::Button("Remove selected participant position")) {
+        if (!m_Meeting.Active() && id) {
+            for (auto& seat : m_MeetingSeats) if (seat.contactId == id) seat = {};
+        }
+    }
+    if (ImGui::Button("Convene marked lieutenants")) {
+        HqMeetingSession::Participants members{};
+        bool valid = MeetingContextSafe(player);
+        for (std::size_t i = 0; i < m_MeetingSeats.size(); ++i) {
+            const auto sid = m_MeetingSeats[i].contactId;
+            if (!sid) continue;
+            members[i] = sid;
+            const auto* entry = m_Lieutenants.Find(sid);
+            if (!valid || !entry || !entry->actor || !entry->actor->IsAlive() ||
+                !player->GetPlayerGroup().GetMembership().IsFollower(entry->actor) ||
+                !m_Headquarters.Find(sid) || !IsLieutenantContact(m_World.Social(), sid))
+                valid = false;
+        }
+        if (valid && m_Meeting.Start(members, now)) {
+            m_MeetingLastDispatch = now - 10'000u;
+            m_Status = "HQ meeting convened; two-minute deadline.";
+            UpdateMeeting(player, now);
+        } else m_Status = "Need at least two distinct linked lieutenants, marked positions and safe HQ context.";
+    }
+    ImGui::Text("Attendance: %zu / %zu | %s", m_Meeting.Present(), m_Meeting.Count(),
+        m_Meeting.Ready() ? "All present including CJ" : "Not ready");
+    for (const auto& seat : m_MeetingSeats) {
+        if (!seat.contactId) continue;
+        const auto* entry = m_Lieutenants.Find(seat.contactId);
+        const bool present = entry && entry->actor && entry->actor->IsAlive() &&
+            !entry->actor->bInVehicle && HeadquartersWithin(
+                ReadHeadquartersPosition(entry->actor), seat.position, 1.5f, 1.5f);
+        ImGui::Text("Lieutenant #%u: %s", seat.contactId, present ? "At marked position" : "Absent");
+    }
+    if (ImGui::Button("Begin collective briefing")) {
+        if (m_Meeting.BeginBriefing(now)) {
+            for (const auto sid : m_Meeting.Members()) {
+                const auto* entry = m_Lieutenants.Find(sid);
+                if (!entry || !entry->actor) continue;
+                auto& tasks = entry->actor->GetTaskManager();
+                if (HqTasksFree(tasks)) tasks.SetTask(new CTaskSimpleChat{3'000u}, TASK_PRIMARY_PRIMARY);
+            }
+            m_Status = "Collective briefing started; review assigned departments.";
+        } else m_Status = "All invited lieutenants and CJ must be physically present.";
+    }
+    if (ImGui::Button("Finish briefing")) {
+        m_Status = m_Meeting.Finish(now) ? "Meeting completed; department assignments unchanged."
+            : "Briefing needs at least ten seconds with all participants present.";
+    }
+    if (ImGui::Button("Cancel meeting")) {
+        if (m_Meeting.Cancel()) m_Status = "HQ meeting cancelled.";
+    }
+    ImGui::TextWrapped("Same-floor local movement only. Office routines pause during the meeting. No spoken dialogue, dispatch orders or forced native task cancellation.");
 }
 
 void LivingWorldDirectorDebugModule::RenderEconomy() {
@@ -620,6 +819,11 @@ void LivingWorldDirectorDebugModule::Deserialize(const json& state) {
     m_Headquarters = {};
     m_HeadquartersDuty = 0;
     m_HqRoutine.Disable();
+    m_Meeting = {};
+    m_MeetingSeats = {};
+    m_HasMeetingRoom = false;
+    m_MeetingRoom = {};
+    m_MeetingLastDispatch = 0;
     if (!state.is_object()) return;
     if (const auto it = state.find("open"); it != state.end() && it->is_boolean()) {
         m_IsOpen = it->get<bool>();
