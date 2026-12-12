@@ -1,0 +1,1644 @@
+{
+  "schema": 1,
+  "units": "metres",
+  "axes": "X east, Y north, Z up; local unplaced origin",
+  "site": [
+    -55,
+    -35,
+    65,
+    65
+  ],
+  "villa": [
+    -30,
+    -18,
+    30,
+    18
+  ],
+  "garage": [
+    32,
+    -18,
+    62,
+    18
+  ],
+  "floorElevations": [
+    0,
+    4,
+    8,
+    12
+  ],
+  "rooms": [
+    {
+      "zone": "ground",
+      "name": "cinema",
+      "bounds": [
+        -30,
+        -18,
+        -6,
+        -10.8
+      ],
+      "z": 0,
+      "door": [
+        -6,
+        -14.4,
+        0
+      ]
+    },
+    {
+      "zone": "ground",
+      "name": "gym",
+      "bounds": [
+        -30,
+        -10.8,
+        -6,
+        -3.6
+      ],
+      "z": 0,
+      "door": [
+        -6,
+        -7.2,
+        0
+      ]
+    },
+    {
+      "zone": "ground",
+      "name": "gaming",
+      "bounds": [
+        -30,
+        -3.6,
+        -6,
+        3.6
+      ],
+      "z": 0,
+      "door": [
+        -6,
+        0,
+        0
+      ]
+    },
+    {
+      "zone": "ground",
+      "name": "lounge",
+      "bounds": [
+        -30,
+        3.6,
+        -6,
+        10.8
+      ],
+      "z": 0,
+      "door": [
+        -6,
+        7.2,
+        0
+      ]
+    },
+    {
+      "zone": "ground",
+      "name": "wellness",
+      "bounds": [
+        -30,
+        10.8,
+        -6,
+        18
+      ],
+      "z": 0,
+      "door": [
+        -6,
+        14.4,
+        0
+      ]
+    },
+    {
+      "zone": "ground",
+      "name": "garage_lobby",
+      "bounds": [
+        6,
+        -18,
+        30,
+        -10.8
+      ],
+      "z": 0,
+      "door": [
+        6,
+        -14.4,
+        0
+      ]
+    },
+    {
+      "zone": "ground",
+      "name": "kitchen",
+      "bounds": [
+        6,
+        -10.8,
+        30,
+        -3.6
+      ],
+      "z": 0,
+      "door": [
+        6,
+        -7.2,
+        0
+      ]
+    },
+    {
+      "zone": "ground",
+      "name": "dining",
+      "bounds": [
+        6,
+        -3.6,
+        30,
+        3.6
+      ],
+      "z": 0,
+      "door": [
+        6,
+        0,
+        0
+      ]
+    },
+    {
+      "zone": "ground",
+      "name": "music",
+      "bounds": [
+        6,
+        3.6,
+        30,
+        10.8
+      ],
+      "z": 0,
+      "door": [
+        6,
+        7.2,
+        0
+      ]
+    },
+    {
+      "zone": "ground",
+      "name": "living",
+      "bounds": [
+        6,
+        10.8,
+        30,
+        18
+      ],
+      "z": 0,
+      "door": [
+        6,
+        14.4,
+        0
+      ]
+    },
+    {
+      "zone": "first",
+      "name": "cj_suite",
+      "bounds": [
+        -30,
+        -18,
+        -6,
+        -10.8
+      ],
+      "z": 4,
+      "door": [
+        -6,
+        -14.4,
+        4
+      ]
+    },
+    {
+      "zone": "first",
+      "name": "guest_1",
+      "bounds": [
+        -30,
+        -10.8,
+        -6,
+        -3.6
+      ],
+      "z": 4,
+      "door": [
+        -6,
+        -7.2,
+        4
+      ]
+    },
+    {
+      "zone": "first",
+      "name": "guest_2",
+      "bounds": [
+        -30,
+        -3.6,
+        -6,
+        3.6
+      ],
+      "z": 4,
+      "door": [
+        -6,
+        0,
+        4
+      ]
+    },
+    {
+      "zone": "first",
+      "name": "guest_3",
+      "bounds": [
+        -30,
+        3.6,
+        -6,
+        10.8
+      ],
+      "z": 4,
+      "door": [
+        -6,
+        7.2,
+        4
+      ]
+    },
+    {
+      "zone": "first",
+      "name": "staff_rest",
+      "bounds": [
+        -30,
+        10.8,
+        -6,
+        18
+      ],
+      "z": 4,
+      "door": [
+        -6,
+        14.4,
+        4
+      ]
+    },
+    {
+      "zone": "first",
+      "name": "guest_4",
+      "bounds": [
+        6,
+        -18,
+        30,
+        -10.8
+      ],
+      "z": 4,
+      "door": [
+        6,
+        -14.4,
+        4
+      ]
+    },
+    {
+      "zone": "first",
+      "name": "guest_5",
+      "bounds": [
+        6,
+        -10.8,
+        30,
+        -3.6
+      ],
+      "z": 4,
+      "door": [
+        6,
+        -7.2,
+        4
+      ]
+    },
+    {
+      "zone": "first",
+      "name": "guest_6",
+      "bounds": [
+        6,
+        -3.6,
+        30,
+        3.6
+      ],
+      "z": 4,
+      "door": [
+        6,
+        0,
+        4
+      ]
+    },
+    {
+      "zone": "first",
+      "name": "library",
+      "bounds": [
+        6,
+        3.6,
+        30,
+        10.8
+      ],
+      "z": 4,
+      "door": [
+        6,
+        7.2,
+        4
+      ]
+    },
+    {
+      "zone": "first",
+      "name": "private_suite",
+      "bounds": [
+        6,
+        10.8,
+        30,
+        18
+      ],
+      "z": 4,
+      "door": [
+        6,
+        14.4,
+        4
+      ]
+    },
+    {
+      "zone": "second",
+      "name": "lieutenant_1",
+      "bounds": [
+        -30,
+        -18,
+        -6,
+        -10.8
+      ],
+      "z": 8,
+      "door": [
+        -6,
+        -14.4,
+        8
+      ]
+    },
+    {
+      "zone": "second",
+      "name": "lieutenant_2",
+      "bounds": [
+        -30,
+        -10.8,
+        -6,
+        -3.6
+      ],
+      "z": 8,
+      "door": [
+        -6,
+        -7.2,
+        8
+      ]
+    },
+    {
+      "zone": "second",
+      "name": "lieutenant_3",
+      "bounds": [
+        -30,
+        -3.6,
+        -6,
+        3.6
+      ],
+      "z": 8,
+      "door": [
+        -6,
+        0,
+        8
+      ]
+    },
+    {
+      "zone": "second",
+      "name": "lieutenant_4",
+      "bounds": [
+        -30,
+        3.6,
+        -6,
+        10.8
+      ],
+      "z": 8,
+      "door": [
+        -6,
+        7.2,
+        8
+      ]
+    },
+    {
+      "zone": "second",
+      "name": "meeting",
+      "bounds": [
+        -30,
+        10.8,
+        -6,
+        18
+      ],
+      "z": 8,
+      "door": [
+        -6,
+        14.4,
+        8
+      ]
+    },
+    {
+      "zone": "second",
+      "name": "lieutenant_5",
+      "bounds": [
+        6,
+        -18,
+        30,
+        -10.8
+      ],
+      "z": 8,
+      "door": [
+        6,
+        -14.4,
+        8
+      ]
+    },
+    {
+      "zone": "second",
+      "name": "lieutenant_6",
+      "bounds": [
+        6,
+        -10.8,
+        30,
+        -3.6
+      ],
+      "z": 8,
+      "door": [
+        6,
+        -7.2,
+        8
+      ]
+    },
+    {
+      "zone": "second",
+      "name": "lieutenant_7",
+      "bounds": [
+        6,
+        -3.6,
+        30,
+        3.6
+      ],
+      "z": 8,
+      "door": [
+        6,
+        0,
+        8
+      ]
+    },
+    {
+      "zone": "second",
+      "name": "cj_office",
+      "bounds": [
+        6,
+        3.6,
+        30,
+        10.8
+      ],
+      "z": 8,
+      "door": [
+        6,
+        7.2,
+        8
+      ]
+    },
+    {
+      "zone": "second",
+      "name": "security",
+      "bounds": [
+        6,
+        10.8,
+        30,
+        18
+      ],
+      "z": 8,
+      "door": [
+        6,
+        14.4,
+        8
+      ]
+    }
+  ],
+  "doors": [
+    {
+      "zone": "ground",
+      "name": "cinema",
+      "point": [
+        -6,
+        -14.4,
+        0
+      ],
+      "width": 2.2,
+      "height": 2.7
+    },
+    {
+      "zone": "ground",
+      "name": "gym",
+      "point": [
+        -6,
+        -7.2,
+        0
+      ],
+      "width": 2.2,
+      "height": 2.7
+    },
+    {
+      "zone": "ground",
+      "name": "gaming",
+      "point": [
+        -6,
+        0,
+        0
+      ],
+      "width": 2.2,
+      "height": 2.7
+    },
+    {
+      "zone": "ground",
+      "name": "lounge",
+      "point": [
+        -6,
+        7.2,
+        0
+      ],
+      "width": 2.2,
+      "height": 2.7
+    },
+    {
+      "zone": "ground",
+      "name": "wellness",
+      "point": [
+        -6,
+        14.4,
+        0
+      ],
+      "width": 2.2,
+      "height": 2.7
+    },
+    {
+      "zone": "ground",
+      "name": "garage_lobby",
+      "point": [
+        6,
+        -14.4,
+        0
+      ],
+      "width": 2.2,
+      "height": 2.7
+    },
+    {
+      "zone": "ground",
+      "name": "kitchen",
+      "point": [
+        6,
+        -7.2,
+        0
+      ],
+      "width": 2.2,
+      "height": 2.7
+    },
+    {
+      "zone": "ground",
+      "name": "dining",
+      "point": [
+        6,
+        0,
+        0
+      ],
+      "width": 2.2,
+      "height": 2.7
+    },
+    {
+      "zone": "ground",
+      "name": "music",
+      "point": [
+        6,
+        7.2,
+        0
+      ],
+      "width": 2.2,
+      "height": 2.7
+    },
+    {
+      "zone": "ground",
+      "name": "living",
+      "point": [
+        6,
+        14.4,
+        0
+      ],
+      "width": 2.2,
+      "height": 2.7
+    },
+    {
+      "zone": "ground",
+      "name": "garage_link",
+      "point": [
+        30,
+        -14.4,
+        0
+      ],
+      "width": 2.6,
+      "height": 2.7
+    },
+    {
+      "zone": "ground",
+      "name": "main_entrance",
+      "point": [
+        0,
+        -18,
+        0
+      ],
+      "width": 4,
+      "height": 2.7
+    },
+    {
+      "zone": "ground",
+      "name": "garden_exit",
+      "point": [
+        0,
+        18,
+        0
+      ],
+      "width": 4,
+      "height": 2.7
+    },
+    {
+      "zone": "first",
+      "name": "cj_suite",
+      "point": [
+        -6,
+        -14.4,
+        4
+      ],
+      "width": 2.2,
+      "height": 2.7
+    },
+    {
+      "zone": "first",
+      "name": "guest_1",
+      "point": [
+        -6,
+        -7.2,
+        4
+      ],
+      "width": 2.2,
+      "height": 2.7
+    },
+    {
+      "zone": "first",
+      "name": "guest_2",
+      "point": [
+        -6,
+        0,
+        4
+      ],
+      "width": 2.2,
+      "height": 2.7
+    },
+    {
+      "zone": "first",
+      "name": "guest_3",
+      "point": [
+        -6,
+        7.2,
+        4
+      ],
+      "width": 2.2,
+      "height": 2.7
+    },
+    {
+      "zone": "first",
+      "name": "staff_rest",
+      "point": [
+        -6,
+        14.4,
+        4
+      ],
+      "width": 2.2,
+      "height": 2.7
+    },
+    {
+      "zone": "first",
+      "name": "guest_4",
+      "point": [
+        6,
+        -14.4,
+        4
+      ],
+      "width": 2.2,
+      "height": 2.7
+    },
+    {
+      "zone": "first",
+      "name": "guest_5",
+      "point": [
+        6,
+        -7.2,
+        4
+      ],
+      "width": 2.2,
+      "height": 2.7
+    },
+    {
+      "zone": "first",
+      "name": "guest_6",
+      "point": [
+        6,
+        0,
+        4
+      ],
+      "width": 2.2,
+      "height": 2.7
+    },
+    {
+      "zone": "first",
+      "name": "library",
+      "point": [
+        6,
+        7.2,
+        4
+      ],
+      "width": 2.2,
+      "height": 2.7
+    },
+    {
+      "zone": "first",
+      "name": "private_suite",
+      "point": [
+        6,
+        14.4,
+        4
+      ],
+      "width": 2.2,
+      "height": 2.7
+    },
+    {
+      "zone": "second",
+      "name": "lieutenant_1",
+      "point": [
+        -6,
+        -14.4,
+        8
+      ],
+      "width": 2.2,
+      "height": 2.7
+    },
+    {
+      "zone": "second",
+      "name": "lieutenant_2",
+      "point": [
+        -6,
+        -7.2,
+        8
+      ],
+      "width": 2.2,
+      "height": 2.7
+    },
+    {
+      "zone": "second",
+      "name": "lieutenant_3",
+      "point": [
+        -6,
+        0,
+        8
+      ],
+      "width": 2.2,
+      "height": 2.7
+    },
+    {
+      "zone": "second",
+      "name": "lieutenant_4",
+      "point": [
+        -6,
+        7.2,
+        8
+      ],
+      "width": 2.2,
+      "height": 2.7
+    },
+    {
+      "zone": "second",
+      "name": "meeting",
+      "point": [
+        -6,
+        14.4,
+        8
+      ],
+      "width": 2.2,
+      "height": 2.7
+    },
+    {
+      "zone": "second",
+      "name": "lieutenant_5",
+      "point": [
+        6,
+        -14.4,
+        8
+      ],
+      "width": 2.2,
+      "height": 2.7
+    },
+    {
+      "zone": "second",
+      "name": "lieutenant_6",
+      "point": [
+        6,
+        -7.2,
+        8
+      ],
+      "width": 2.2,
+      "height": 2.7
+    },
+    {
+      "zone": "second",
+      "name": "lieutenant_7",
+      "point": [
+        6,
+        0,
+        8
+      ],
+      "width": 2.2,
+      "height": 2.7
+    },
+    {
+      "zone": "second",
+      "name": "cj_office",
+      "point": [
+        6,
+        7.2,
+        8
+      ],
+      "width": 2.2,
+      "height": 2.7
+    },
+    {
+      "zone": "second",
+      "name": "security",
+      "point": [
+        6,
+        14.4,
+        8
+      ],
+      "width": 2.2,
+      "height": 2.7
+    },
+    {
+      "zone": "garage",
+      "name": "villa_link",
+      "point": [
+        32,
+        -14.4,
+        0
+      ],
+      "width": 2.6,
+      "height": 2.7
+    },
+    {
+      "zone": "garage",
+      "name": "vehicle_entry",
+      "point": [
+        47,
+        -18,
+        0
+      ],
+      "width": 8,
+      "height": 3.3
+    }
+  ],
+  "parking": [
+    {
+      "id": 1,
+      "center": [
+        38,
+        -10,
+        0.05
+      ],
+      "heading": 90,
+      "dimensions": [
+        5.5,
+        3.2
+      ]
+    },
+    {
+      "id": 2,
+      "center": [
+        38,
+        -5,
+        0.05
+      ],
+      "heading": 90,
+      "dimensions": [
+        5.5,
+        3.2
+      ]
+    },
+    {
+      "id": 3,
+      "center": [
+        38,
+        0,
+        0.05
+      ],
+      "heading": 90,
+      "dimensions": [
+        5.5,
+        3.2
+      ]
+    },
+    {
+      "id": 4,
+      "center": [
+        38,
+        5,
+        0.05
+      ],
+      "heading": 90,
+      "dimensions": [
+        5.5,
+        3.2
+      ]
+    },
+    {
+      "id": 5,
+      "center": [
+        38,
+        10,
+        0.05
+      ],
+      "heading": 90,
+      "dimensions": [
+        5.5,
+        3.2
+      ]
+    },
+    {
+      "id": 6,
+      "center": [
+        38,
+        15,
+        0.05
+      ],
+      "heading": 90,
+      "dimensions": [
+        5.5,
+        3.2
+      ]
+    },
+    {
+      "id": 7,
+      "center": [
+        56,
+        -10,
+        0.05
+      ],
+      "heading": 270,
+      "dimensions": [
+        5.5,
+        3.2
+      ]
+    },
+    {
+      "id": 8,
+      "center": [
+        56,
+        -5,
+        0.05
+      ],
+      "heading": 270,
+      "dimensions": [
+        5.5,
+        3.2
+      ]
+    },
+    {
+      "id": 9,
+      "center": [
+        56,
+        0,
+        0.05
+      ],
+      "heading": 270,
+      "dimensions": [
+        5.5,
+        3.2
+      ]
+    },
+    {
+      "id": 10,
+      "center": [
+        56,
+        5,
+        0.05
+      ],
+      "heading": 270,
+      "dimensions": [
+        5.5,
+        3.2
+      ]
+    },
+    {
+      "id": 11,
+      "center": [
+        56,
+        10,
+        0.05
+      ],
+      "heading": 270,
+      "dimensions": [
+        5.5,
+        3.2
+      ]
+    },
+    {
+      "id": 12,
+      "center": [
+        56,
+        15,
+        0.05
+      ],
+      "heading": 270,
+      "dimensions": [
+        5.5,
+        3.2
+      ]
+    }
+  ],
+  "stations": [
+    {
+      "id": 1,
+      "zone": "ground",
+      "name": "cinema_0",
+      "type": "Cinema",
+      "local": [
+        -9,
+        -16.1,
+        0.05
+      ],
+      "room": "cinema"
+    },
+    {
+      "id": 2,
+      "zone": "ground",
+      "name": "cinema_1",
+      "type": "Cinema",
+      "local": [
+        -10.3,
+        -14.45,
+        0.05
+      ],
+      "room": "cinema"
+    },
+    {
+      "id": 3,
+      "zone": "ground",
+      "name": "gym_0",
+      "type": "Fitness",
+      "local": [
+        -9,
+        -8.9,
+        0.05
+      ],
+      "room": "gym"
+    },
+    {
+      "id": 4,
+      "zone": "ground",
+      "name": "gym_1",
+      "type": "Fitness",
+      "local": [
+        -10.3,
+        -7.25,
+        0.05
+      ],
+      "room": "gym"
+    },
+    {
+      "id": 5,
+      "zone": "ground",
+      "name": "gaming_0",
+      "type": "VideoGames",
+      "local": [
+        -9,
+        -1.7,
+        0.05
+      ],
+      "room": "gaming"
+    },
+    {
+      "id": 6,
+      "zone": "ground",
+      "name": "gaming_1",
+      "type": "Computer",
+      "local": [
+        -10.3,
+        -0.05,
+        0.05
+      ],
+      "room": "gaming"
+    },
+    {
+      "id": 7,
+      "zone": "ground",
+      "name": "lounge_0",
+      "type": "Lounge",
+      "local": [
+        -9,
+        5.5,
+        0.05
+      ],
+      "room": "lounge"
+    },
+    {
+      "id": 8,
+      "zone": "ground",
+      "name": "lounge_1",
+      "type": "Television",
+      "local": [
+        -10.3,
+        7.15,
+        0.05
+      ],
+      "room": "lounge"
+    },
+    {
+      "id": 9,
+      "zone": "ground",
+      "name": "lounge_2",
+      "type": "Sofa",
+      "local": [
+        -11.6,
+        8.8,
+        0.05
+      ],
+      "room": "lounge"
+    },
+    {
+      "id": 10,
+      "zone": "ground",
+      "name": "wellness_0",
+      "type": "Sauna",
+      "local": [
+        -9,
+        12.7,
+        0.05
+      ],
+      "room": "wellness"
+    },
+    {
+      "id": 11,
+      "zone": "ground",
+      "name": "wellness_1",
+      "type": "Spa",
+      "local": [
+        -10.3,
+        14.35,
+        0.05
+      ],
+      "room": "wellness"
+    },
+    {
+      "id": 12,
+      "zone": "ground",
+      "name": "kitchen_0",
+      "type": "Kitchen",
+      "local": [
+        9,
+        -8.9,
+        0.05
+      ],
+      "room": "kitchen"
+    },
+    {
+      "id": 13,
+      "zone": "ground",
+      "name": "kitchen_1",
+      "type": "Kitchen",
+      "local": [
+        10.3,
+        -7.25,
+        0.05
+      ],
+      "room": "kitchen"
+    },
+    {
+      "id": 14,
+      "zone": "ground",
+      "name": "dining_0",
+      "type": "DiningRoom",
+      "local": [
+        9,
+        -1.7,
+        0.05
+      ],
+      "room": "dining"
+    },
+    {
+      "id": 15,
+      "zone": "ground",
+      "name": "dining_1",
+      "type": "DiningRoom",
+      "local": [
+        10.3,
+        -0.05,
+        0.05
+      ],
+      "room": "dining"
+    },
+    {
+      "id": 16,
+      "zone": "ground",
+      "name": "music_0",
+      "type": "Music",
+      "local": [
+        9,
+        5.5,
+        0.05
+      ],
+      "room": "music"
+    },
+    {
+      "id": 17,
+      "zone": "ground",
+      "name": "music_1",
+      "type": "Music",
+      "local": [
+        10.3,
+        7.15,
+        0.05
+      ],
+      "room": "music"
+    },
+    {
+      "id": 18,
+      "zone": "ground",
+      "name": "living_0",
+      "type": "Lounge",
+      "local": [
+        9,
+        12.7,
+        0.05
+      ],
+      "room": "living"
+    },
+    {
+      "id": 19,
+      "zone": "ground",
+      "name": "living_1",
+      "type": "Sofa",
+      "local": [
+        10.3,
+        14.35,
+        0.05
+      ],
+      "room": "living"
+    },
+    {
+      "id": 20,
+      "zone": "first",
+      "name": "cj_suite_0",
+      "type": "Bedroom",
+      "local": [
+        -12,
+        -16.1,
+        4.05
+      ],
+      "room": "cj_suite"
+    },
+    {
+      "id": 21,
+      "zone": "first",
+      "name": "cj_suite_1",
+      "type": "PrivateSuite",
+      "local": [
+        -13.3,
+        -14.45,
+        4.05
+      ],
+      "room": "cj_suite"
+    },
+    {
+      "id": 22,
+      "zone": "first",
+      "name": "guest_1_0",
+      "type": "GuestSuite",
+      "local": [
+        -12,
+        -8.9,
+        4.05
+      ],
+      "room": "guest_1"
+    },
+    {
+      "id": 23,
+      "zone": "first",
+      "name": "guest_2_0",
+      "type": "GuestSuite",
+      "local": [
+        -12,
+        -1.7,
+        4.05
+      ],
+      "room": "guest_2"
+    },
+    {
+      "id": 24,
+      "zone": "first",
+      "name": "guest_3_0",
+      "type": "GuestSuite",
+      "local": [
+        -12,
+        5.5,
+        4.05
+      ],
+      "room": "guest_3"
+    },
+    {
+      "id": 25,
+      "zone": "first",
+      "name": "staff_rest_0",
+      "type": "Bedroom",
+      "local": [
+        -12,
+        12.7,
+        4.05
+      ],
+      "room": "staff_rest"
+    },
+    {
+      "id": 26,
+      "zone": "first",
+      "name": "guest_4_0",
+      "type": "GuestSuite",
+      "local": [
+        12,
+        -16.1,
+        4.05
+      ],
+      "room": "guest_4"
+    },
+    {
+      "id": 27,
+      "zone": "first",
+      "name": "guest_5_0",
+      "type": "GuestSuite",
+      "local": [
+        12,
+        -8.9,
+        4.05
+      ],
+      "room": "guest_5"
+    },
+    {
+      "id": 28,
+      "zone": "first",
+      "name": "guest_6_0",
+      "type": "GuestSuite",
+      "local": [
+        12,
+        -1.7,
+        4.05
+      ],
+      "room": "guest_6"
+    },
+    {
+      "id": 29,
+      "zone": "first",
+      "name": "library_0",
+      "type": "Computer",
+      "local": [
+        12,
+        5.5,
+        4.05
+      ],
+      "room": "library"
+    },
+    {
+      "id": 30,
+      "zone": "first",
+      "name": "private_suite_0",
+      "type": "PrivateSuite",
+      "local": [
+        12,
+        12.7,
+        4.05
+      ],
+      "room": "private_suite"
+    },
+    {
+      "id": 31,
+      "zone": "second",
+      "name": "lieutenant_1_0",
+      "type": "LieutenantOffice",
+      "local": [
+        -15,
+        -16.1,
+        8.05
+      ],
+      "room": "lieutenant_1"
+    },
+    {
+      "id": 32,
+      "zone": "second",
+      "name": "lieutenant_2_0",
+      "type": "LieutenantOffice",
+      "local": [
+        -15,
+        -8.9,
+        8.05
+      ],
+      "room": "lieutenant_2"
+    },
+    {
+      "id": 33,
+      "zone": "second",
+      "name": "lieutenant_3_0",
+      "type": "LieutenantOffice",
+      "local": [
+        -15,
+        -1.7,
+        8.05
+      ],
+      "room": "lieutenant_3"
+    },
+    {
+      "id": 34,
+      "zone": "second",
+      "name": "lieutenant_4_0",
+      "type": "LieutenantOffice",
+      "local": [
+        -15,
+        5.5,
+        8.05
+      ],
+      "room": "lieutenant_4"
+    },
+    {
+      "id": 35,
+      "zone": "second",
+      "name": "meeting_0",
+      "type": "ExecutiveMeeting",
+      "local": [
+        -15,
+        12.7,
+        8.05
+      ],
+      "room": "meeting"
+    },
+    {
+      "id": 36,
+      "zone": "second",
+      "name": "meeting_1",
+      "type": "ExecutiveMeeting",
+      "local": [
+        -16.3,
+        14.35,
+        8.05
+      ],
+      "room": "meeting"
+    },
+    {
+      "id": 37,
+      "zone": "second",
+      "name": "lieutenant_5_0",
+      "type": "LieutenantOffice",
+      "local": [
+        15,
+        -16.1,
+        8.05
+      ],
+      "room": "lieutenant_5"
+    },
+    {
+      "id": 38,
+      "zone": "second",
+      "name": "lieutenant_6_0",
+      "type": "LieutenantOffice",
+      "local": [
+        15,
+        -8.9,
+        8.05
+      ],
+      "room": "lieutenant_6"
+    },
+    {
+      "id": 39,
+      "zone": "second",
+      "name": "lieutenant_7_0",
+      "type": "LieutenantOffice",
+      "local": [
+        15,
+        -1.7,
+        8.05
+      ],
+      "room": "lieutenant_7"
+    },
+    {
+      "id": 40,
+      "zone": "second",
+      "name": "cj_office_0",
+      "type": "Computer",
+      "local": [
+        15,
+        5.5,
+        8.05
+      ],
+      "room": "cj_office"
+    },
+    {
+      "id": 41,
+      "zone": "second",
+      "name": "security_0",
+      "type": "Computer",
+      "local": [
+        15,
+        12.7,
+        8.05
+      ],
+      "room": "security"
+    },
+    {
+      "id": 42,
+      "zone": "site",
+      "name": "pool_edge",
+      "type": "Pool",
+      "local": [
+        -3,
+        32,
+        0.08
+      ],
+      "room": "pool_deck"
+    },
+    {
+      "id": 43,
+      "zone": "site",
+      "name": "lounger_area",
+      "type": "PoolLoungers",
+      "local": [
+        -28.2,
+        32,
+        0.08
+      ],
+      "room": "pool_deck"
+    },
+    {
+      "id": 44,
+      "zone": "site",
+      "name": "ball_court",
+      "type": "BallGames",
+      "local": [
+        17,
+        40,
+        0.08
+      ],
+      "room": "ball_court"
+    },
+    {
+      "id": 45,
+      "zone": "site",
+      "name": "barbecue_area",
+      "type": "Barbecue",
+      "local": [
+        12,
+        22,
+        0.08
+      ],
+      "room": "garden_patio"
+    },
+    {
+      "id": 46,
+      "zone": "site",
+      "name": "pet_area",
+      "type": "PetPlay",
+      "local": [
+        36,
+        44,
+        0.05
+      ],
+      "room": "garden"
+    },
+    {
+      "id": 47,
+      "zone": "roof",
+      "name": "roof_terrace",
+      "type": "Terrace",
+      "local": [
+        0,
+        10,
+        12.05
+      ],
+      "room": "roof"
+    },
+    {
+      "id": 48,
+      "zone": "garage",
+      "name": "showroom",
+      "type": "GarageShowroom",
+      "local": [
+        34.5,
+        -13,
+        0.05
+      ],
+      "room": "garage"
+    }
+  ],
+  "stats": {
+    "rooms": 30,
+    "stations": 48,
+    "types": 24,
+    "parking": 12,
+    "boxes": 640,
+    "triangles": 7680,
+    "collisionBoxes": 553,
+    "zones": 6
+  }
+}
