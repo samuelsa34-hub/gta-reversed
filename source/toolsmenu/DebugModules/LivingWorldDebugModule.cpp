@@ -103,6 +103,9 @@ void LivingWorldDebugModule::Update() {
         break;
     default: break;
     }
+    if (m_Convoy.GetTripState() == livingworld::TripState::EnRoute) {
+        m_Convoy.RecoverEscorts(CTimer::GetTimeInMS());
+    }
 }
 
 void LivingWorldDebugModule::RenderMenuEntry() {
@@ -121,6 +124,7 @@ void LivingWorldDebugModule::RenderWindow() {
         ImGui::TextUnformatted("Existing NPC-driven cars only; no vehicle spawning.");
         ImGui::Text("Vehicles: %zu / %zu", m_Convoy.GetVehicleCount(), livingworld::ConvoyManager::MaxVehicles);
         ImGui::Text("Trip: %s", livingworld::TripStateLabel(m_Convoy.GetTripState()));
+        ImGui::Text("Automatic escort recovery commands: %zu", m_Convoy.GetAutoRecoveryCount());
         if (ImGui::Button("Assign group follower as chauffeur (empty car)")) {
             if (m_Convoy.GetVehicleCount() != 0) {
                 m_Status = "Clear the existing convoy first.";

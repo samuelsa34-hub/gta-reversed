@@ -2,6 +2,7 @@
 
 #include "ConvoyManager.h"
 #include "ConvoyRuntime.h"
+#include "EscortRecoveryPolicy.h"
 #include "Entity.h"
 
 #include <cmath>
@@ -68,6 +69,9 @@ bool ConvoyManager::DriveToWaypoint(const CVector& destination, std::uint8_t cru
     }
     m_TripDestination = {destination.x, destination.y, destination.z};
     m_TripState = TripState::EnRoute;
+    m_LastEscortCheckMs = 0;
+    m_HasEscortCheck = false;
+    m_AutoRecoveryCount = 0;
     m_Moving = true;
     return true;
 }
@@ -82,6 +86,33 @@ bool ConvoyManager::Regroup() {
         }
     }
     return true;
+}
+
+std::size_t ConvoyManager::RecoverEscorts(std::uint32_t nowMs) {
+    if (!m_Moving || m_TripState != TripState::EnRoute || m_Count < 2 || !CanDrive()
+        || !EscortRecoveryDue(nowMs, m_LastEscortCheckMs, m_HasEscortCheck)) {
+        return 0;
+    }
+    m_LastEscortCheckMs = nowMs;
+    m_HasEscortCheck = true;
+
+    const auto leaderPosition = m_Vehicles[0]->GetPosition();
+    std::size_t recovered = 0;
+    for (std::size_t i = 1; i < m_Count; ++i) {
+        auto* const escort = m_Vehicles[i];
+        const auto position = escort->GetPosition();
+        const float dx = leaderPosition.x - position.x;
+        const float dy = leaderPosition.y - position.y;
+        if (ShouldRecoverEscort({
+            .distanceSquared = dx * dx + dy * dy,
+            .driverPresent = escort->m_pDriver != nullptr,
+            .engineHealthy = !escort->vehicleFlags.bEngineBroken
+        }) && ConvoyRuntime::FollowVehicle(escort, m_Vehicles[0], GetGap(i))) {
+            ++recovered;
+        }
+    }
+    m_AutoRecoveryCount += recovered;
+    return recovered;
 }
 
 TripState ConvoyManager::UpdateTrip(bool cjSeated, bool chauffeurReady) {
@@ -138,6 +169,9 @@ void ConvoyManager::Clear() {
     m_Moving = false;
     m_TripState = TripState::Idle;
     m_TripDestination = {};
+    m_LastEscortCheckMs = 0;
+    m_HasEscortCheck = false;
+    m_AutoRecoveryCount = 0;
 }
 
 } // namespace livingworld

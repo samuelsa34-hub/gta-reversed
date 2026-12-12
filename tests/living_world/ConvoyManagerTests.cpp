@@ -52,13 +52,24 @@ int main() {
         CHECK(!convoy.AddVehicle(&extra));
         CHECK(convoy.Regroup());
         CHECK(CCarAI::followCalls == 8);
+        CHECK(convoy.RecoverEscorts(1000) == 0);
+        first.position.x = 150.0f;
+        CHECK(convoy.RecoverEscorts(3000) == 0); // Five-second cooldown.
+        CHECK(convoy.RecoverEscorts(6000) == 1);
+        CHECK(CCarAI::followCalls == 9);
+        CHECK(convoy.GetAutoRecoveryCount() == 1);
+        CHECK(convoy.RecoverEscorts(6001) == 0);
+        first.position.x = 0.0f;
+        CHECK(convoy.RecoverEscorts(12000) == 0);
         CHECK(convoy.Hold());
+        CHECK(convoy.RecoverEscorts(20000) == 0); // Not moving: no AI spam.
         CHECK(!convoy.IsMoving());
         CHECK(lead.m_autoPilot.mission == MISSION_NONE);
         CHECK(!convoy.Regroup());
         CHECK(convoy.GetTripState() == livingworld::TripState::Interrupted);
         convoy.Clear();
         CHECK(convoy.GetTripState() == livingworld::TripState::Idle);
+        CHECK(convoy.GetAutoRecoveryCount() == 0);
         CHECK(convoy.GetVehicleCount() == 0);
         CHECK(lead.registeredRefs == 0 && fourth.registeredRefs == 0);
     }
