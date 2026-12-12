@@ -109,8 +109,10 @@ struct Item {
     unsigned id{}, kind{}, station{}, area{};
     int condition{100}, cleanliness{100}, stock{}, hunger{}, mood{100}, energy{100};
     bool opened{}, powered{}, locked{};
+    int channel{}, volume{50};
 };
 inline bool Has(const Item& x, unsigned cap) { return x.kind < CatalogSize && (Catalog[x.kind].caps & cap) != 0; }
+inline bool IsMedia(const Item& x) { return x.kind==2u||x.kind==3u||x.kind==4u||x.kind==41u||x.kind==45u; }
 inline bool Valid(const Item& x) {
     if (!x.id || x.id>100000 || x.kind>=CatalogSize || !x.station || x.station>10000 || x.area>255) return false;
     const auto bounded=[](int n){return n>=0 && n<=100;};
@@ -118,6 +120,7 @@ inline bool Valid(const Item& x) {
     if ((x.opened&&!Has(x,Open))||(x.powered&&!Has(x,Power))||(x.locked&&!Has(x,Lock))||(x.locked&&x.opened)) return false;
     if (!Has(x,Store|Consume)&&x.stock!=0) return false;
     if (!Has(x,Pet)&&(x.hunger!=0||x.mood!=100||x.energy!=100)) return false;
+    if(x.channel<0||x.channel>15||!bounded(x.volume)||(!IsMedia(x)&&(x.channel!=0||x.volume!=50))) return false;
     return x.condition!=0 || (!x.opened&&!x.powered);
 }
 inline bool Local(bool alive,bool onFoot,bool mission,int area,const Item& x,float d2,float dz) {
@@ -228,6 +231,12 @@ public:
            s->kind!=RepairKitKind||s->stock==0||s->condition==0) return false;
         --s->stock; x->condition=100; return true;
     }
+    bool SetMedia(unsigned id,int channel,int volume) {
+        auto* x=Mutable(id);
+        if(!x||!IsMedia(*x)||!x->powered||x->condition==0||
+           channel<0||channel>15||volume<0||volume>100) return false;
+        x->channel=channel; x->volume=volume; return true;
+    }
     // Observe native destruction without pretending a visual repair took place.
     bool ObserveBreak(unsigned id) {
         auto* x=Mutable(id);
@@ -247,9 +256,10 @@ public:
         return PetIntent::Idle;
     }
     // Bounded virtual routines, no animal entity or pathfinding.
-    void RoutineHour(bool autoPets,bool autoClean) {
-        AdvanceHour();
-        if(autoPets) for(auto& p:items_) if(Has(p,Pet)) {
+    void RoutineHour(bool autoPets,bool autoClean,int area=-1) {
+        const auto local=[area](const Item& x){return area<0||x.area==static_cast<unsigned>(area);};
+        for(auto& x:items_) if(Has(x,Pet)&&local(x)) AdvancePet(x);
+        if(autoPets) for(auto& p:items_) if(Has(p,Pet)&&local(p)) {
             switch(Intent(p)) {
             case PetIntent::Eat:
                 for(auto& f:items_) if(FeedFromStock(p.id,f.id)) break;
@@ -259,19 +269,20 @@ public:
             case PetIntent::Idle: break;
             }
         }
-        if(autoClean) for(auto& x:items_) if(x.cleanliness<=60) {
+        if(autoClean) for(auto& x:items_) if(local(x)&&x.cleanliness<=60) {
             for(auto& supply:items_) if(CleanWithSupply(x.id,supply.id)) return; // one job/hour
         }
     }
     // Explicit simulation step; no offline time or real game-clock claims.
     void AdvanceHour() {
-        for(auto& x:items_) if(Has(x,Pet)) {
-            x.hunger=std::min(100,x.hunger+10);
-            x.energy=std::max(0,x.energy-5);
-            if(x.hunger>=70) x.mood=std::max(0,x.mood-5);
-        }
+        for(auto& x:items_) if(Has(x,Pet)) AdvancePet(x);
     }
 private:
+    static void AdvancePet(Item& x) {
+        x.hunger=std::min(100,x.hunger+10);
+        x.energy=std::max(0,x.energy-5);
+        if(x.hunger>=70) x.mood=std::max(0,x.mood-5);
+    }
     Item* Mutable(unsigned id) { for(auto& x:items_) if(x.id==id) return &x; return nullptr; }
     std::vector<Item> items_;
     unsigned next_{1};
