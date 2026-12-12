@@ -7,6 +7,7 @@
 #include "extensions/LivingWorld/HomeUtilities.h"
 #include "extensions/LivingWorld/EstatePropPolicy.h"
 #include "extensions/LivingWorld/EstateLayoutPolicy.h"
+#include "extensions/LivingWorld/EstateLiftPolicy.h"
 #include <cstdint>
 #include <string>
 #include <string_view>
@@ -50,6 +51,13 @@ private:
     void RenderEstateLayout();
     std::vector<livingworld::SavedEstateProp> m_EstateLayout{};
     int m_LayoutSelected{};
+    int m_ActivityProp{-1};
+    bool EstateActivityReady() const;
+    livingworld::EstateLift m_Lift{};
+    int m_LiftFrom{},m_LiftTo{1};
+    bool LiftSafe() const;
+    void RenderEstateLift();
+    void UpdateEstateLift(std::uint32_t now);
     void RenderHomeLife();
     bool HomeLifeSafe(std::uint32_t id,int area) const;
     livingworld::HomeLifeState m_HomeLife{};

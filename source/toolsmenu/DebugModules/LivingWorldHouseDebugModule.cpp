@@ -16,6 +16,7 @@
 #include "Garages.h"
 #include "PointLights.h"
 #include "ColModel.h"
+#include "TaskManager.h"
 
 #include <imgui.h>
 #include <array>
@@ -94,6 +95,7 @@ std::size_t LivingWorldHouseDebugModule::AssignFollowers() {
 void LivingWorldHouseDebugModule::Update() {
     if (m_ReadOnly) {
         ClearEstateProps();
+        m_Lift.Reset();
         m_HomeSession.Cancel();
         if (m_Guests.Active()) m_Guests.Release(nullptr, m_House, false);
         return;
@@ -101,11 +103,13 @@ void LivingWorldHouseDebugModule::Update() {
     const auto now = static_cast<std::uint32_t>(CTimer::GetTimeInMS());
     m_Utilities.Tick(now,HomeUtilityContext(),m_HomeLife);
     UpdateEstateProps(now);
+    UpdateEstateLift(now);
     if(m_HomeSession.Active()) {
-        const bool safe=HomeLifeSafe(m_HomeSession.Id(),m_HomeSession.Area());
+        const bool safe=HomeLifeSafe(m_HomeSession.Id(),m_HomeSession.Area())&&EstateActivityReady();
         if(m_HomeSession.Update(now,safe,m_HomeLife))m_Status="Home activity completed; virtual resources and wellness updated.";
         else if(!m_HomeSession.Active())m_Status="Home activity cancelled; no effects applied.";
     }
+    if(!m_HomeSession.Active())m_ActivityProp=-1;
     const bool previouslyActive = m_Guests.Active();
     m_Guests.Update(FindPlayerPed(), m_House, now);
     if (previouslyActive && !m_Guests.Active()) {
@@ -149,7 +153,7 @@ void LivingWorldHouseDebugModule::RenderWindow() {
                 const auto p = player->GetPosition();
                 ClearBoundObject();
                 ClearEstateProps();
-                m_EstateLayout.clear();m_LayoutSelected=0;
+                m_EstateLayout.clear();m_LayoutSelected=0;m_Lift.Reset();
                 m_House.SetHome({p.x, p.y, p.z});
                 m_HomeSession.Cancel();
                 m_Utilities.Reset();
@@ -315,6 +319,7 @@ void LivingWorldHouseDebugModule::RenderWindow() {
         }
         RenderHomeLife();
         RenderEstateProps();
+        RenderEstateLift();
         ImGui::EndDisabled();
         ImGui::Separator();
         ImGui::Text("NPC activity commands sent: %zu", m_CommandsSent);
@@ -357,7 +362,7 @@ void LivingWorldHouseDebugModule::RenderHomeLife() {
             const auto dx=p.x-centre[0],dy=p.y-centre[1];
             if(dx*dx+dy*dy<=9.f&&std::fabs(p.z-centre[2])<=1.5f){
                 if(m_HomeLifeArea!=static_cast<int>(player->GetAreaCode())){
-                    ClearEstateProps();m_EstateLayout.clear();m_LayoutSelected=0;
+                    ClearEstateProps();m_EstateLayout.clear();m_LayoutSelected=0;m_Lift.Reset();
                 }
                 m_HomeSession.Cancel();m_Utilities.Reset();m_HomeLifeArea=static_cast<int>(player->GetAreaCode());
             }
@@ -478,6 +483,9 @@ bool LivingWorldHouseDebugModule::PropContext() const {
         !bridge.convoyRegistered&&!bridge.service.Active()&&!order.Pending()&&!order.Dispatched();
 }
 void LivingWorldHouseDebugModule::ReleaseProp(OwnedProp& p){
+    if(m_ActivityProp==static_cast<int>(&p-m_Props.data())){
+        m_HomeSession.Cancel();m_ActivityProp=-1;
+    }
     auto* o=p.object;
     if(o&&m_BoundObject==o)ClearBoundObject();
     if(o){
@@ -496,7 +504,7 @@ void LivingWorldHouseDebugModule::ClearEstateProps(){
 bool LivingWorldHouseDebugModule::SpawnEstateProp(EstatePropKind kind,bool exactPivot,int layoutIndex){
     auto* player=FindPlayerPed();
     const auto spec=PropSpec(kind);
-    if(!PropContext()||!spec.model||m_PropPlacementArea!=m_HomeLifeArea||
+    if(m_Lift.Active()||!PropContext()||!spec.model||m_PropPlacementArea!=m_HomeLifeArea||
         !m_PropPlacement.Valid()||!PropNear(ReadPropPoint(player),m_PropPlacement.point,12.f,2.5f)||
         !PropNear(m_PropPlacement.point,m_House.Home(),115.f,24.f))return false;
     auto* pool=GetObjectPool();
@@ -553,7 +561,7 @@ bool LivingWorldHouseDebugModule::SpawnEstateProp(EstatePropKind kind,bool exact
 bool LivingWorldHouseDebugModule::MoveEstateProp(OwnedProp& p,PropPose target){
     auto* player=FindPlayerPed();
     auto* o=p.object;
-    if(!PropContext()||!EstatePropReady(o,p.kind,p.area)||!target.Valid()||
+    if(m_Lift.Active()||!PropContext()||!EstatePropReady(o,p.kind,p.area)||!target.Valid()||
         p.area!=m_HomeLifeArea||!PropPoseNear(ReadPropPose(o),p.observed)||
         !PropNear(ReadPropPoint(player),p.observed.point,12.f,3.f)||
         !PropNear(target.point,m_House.Home(),115.f,24.f))return false;
@@ -614,7 +622,7 @@ void LivingWorldHouseDebugModule::UpdateEstateProps(std::uint32_t now){
 }
 void LivingWorldHouseDebugModule::RenderEstateProps(){
     if(!ImGui::CollapsingHeader("Native estate objects / powered doors"))return;
-    const bool ready=PropContext();
+    const bool ready=PropContext()&&!m_Lift.Active();
     auto* player=FindPlayerPed();
     ImGui::TextWrapped("Temporary original GTA models. Mark a clear floor position, step away, then spawn. Never targets existing map objects. Ground and sparse wall probes are checked; still verify static clearance manually.");
     const char* labels[static_cast<unsigned>(EstatePropKind::Count)]{};
@@ -689,8 +697,10 @@ void LivingWorldHouseDebugModule::RenderEstateProps(){
         if(RequestPlayerHouseActivity(player,*station)&&
             m_HomeSession.Start(station->id,action,m_HomeLifeArea,
                 static_cast<std::uint32_t>(CTimer::GetTimeInMS()),m_HomeLife))
+        {
+            m_ActivityProp=m_PropSelected;
             m_Status="Ambient furnishing activity requested; remain at station.";
-        else m_Status="Furnishing action unavailable.";
+        }else m_Status="Furnishing action unavailable.";
     }
     ImGui::EndDisabled();
     if(ImGui::Button("Remove selected estate prop"))ReleaseProp(p);
@@ -702,7 +712,7 @@ void LivingWorldHouseDebugModule::RenderEstateProps(){
 
 void LivingWorldHouseDebugModule::RenderEstateLayout(){
     if(!ImGui::CollapsingHeader("Saved furnishing layout"))return;
-    const bool ready=PropContext();
+    const bool ready=PropContext()&&!m_Lift.Active();
     ImGui::TextWrapped("Snapshot replaces the saved layout with the current live objects. Powered doors restore closed. No auto-spawn; restore individual items only in the same home area.");
     ImGui::BeginDisabled(!ready);
     if(ImGui::Button("Save current live furnishing layout")){
@@ -757,6 +767,90 @@ void LivingWorldHouseDebugModule::RenderEstateLayout(){
     ImGui::EndDisabled();
 }
 
+bool LivingWorldHouseDebugModule::EstateActivityReady() const {
+    if(m_ActivityProp<0)return true;
+    if(static_cast<std::size_t>(m_ActivityProp)>=m_Props.size())return false;
+    const auto& p=m_Props[static_cast<std::size_t>(m_ActivityProp)];
+    const auto* spot=m_House.Find(m_HomeSession.Id());
+    return spot&&EstatePropReady(p.object,p.kind,p.area)&&p.area==m_HomeLifeArea&&
+        PropMatchesStation(p.kind,spot->type)&&PropPoseNear(ReadPropPose(p.object),p.observed)&&
+        PropNear(p.observed.point,spot->point,3.f,1.5f);
+}
+
+bool LivingWorldHouseDebugModule::LiftSafe() const {
+    auto* player=FindPlayerPed();
+    if(!PropContext()||m_Guests.Active()||m_PartyEnabled||!m_HomeLife.power||
+        !m_Utilities.Enabled(HomeDevice::Garage)||!player->bIsStanding||
+        player->GetMoveSpeed().SquaredMagnitude2D()>sq(.02f)||
+        std::fabs(player->GetMoveSpeed().z)>.02f)return false;
+    for(auto* follower:player->GetPlayerGroup().GetMembership().GetFollowers())
+        if(follower)return false;
+    for(const auto& prop:m_Props)if(prop.motor.Active())return false;
+    auto& tasks=player->GetTaskManager();
+    return !tasks.GetTaskPrimary(TASK_PRIMARY_PHYSICAL_RESPONSE)&&
+        !tasks.GetTaskPrimary(TASK_PRIMARY_EVENT_RESPONSE_TEMP)&&
+        !tasks.GetTaskPrimary(TASK_PRIMARY_EVENT_RESPONSE_NONTEMP)&&
+        !tasks.GetTaskPrimary(TASK_PRIMARY_PRIMARY)&&
+        !tasks.GetTaskSecondary(TASK_SECONDARY_ATTACK)&&
+        !tasks.GetTaskSecondary(TASK_SECONDARY_DUCK);
+}
+
+void LivingWorldHouseDebugModule::UpdateEstateLift(std::uint32_t now){
+    if(!m_Lift.Active())return;
+    auto* player=FindPlayerPed();
+    const bool safe=LiftSafe();
+    m_Lift.Observe(now,player?ReadPropPoint(player):PropPoint{},safe);
+    if(!m_Lift.Active())m_Status="Lift call cancelled; CJ not moved.";
+}
+
+void LivingWorldHouseDebugModule::RenderEstateLift(){
+    if(!ImGui::CollapsingHeader("Experimental floor transfer (no cabin)"))return;
+    ImGui::TextWrapped("Mark each landing by walking there normally first. Same area, near a common shaft; confirm transfer manually after a 3s call. No NPC or vehicle transport. Requires garage equipment and electricity.");
+    auto* player=FindPlayerPed();
+    const bool safe=LiftSafe();
+    const char* names[]={"Ground","First","Second","Roof"};
+    ImGui::Combo("Departure landing",&m_LiftFrom,names,4);
+    ImGui::Combo("Destination landing",&m_LiftTo,names,4);
+    ImGui::BeginDisabled(!safe||m_Lift.Active());
+    if(ImGui::Button("Mark departure landing at CJ")){
+        bool found=false;
+        const auto pos=player->GetPosition();
+        const auto ground=CWorld::FindGroundZFor3DCoord(pos+CVector{0.f,0.f,.2f},&found);
+        m_Status=found&&m_Lift.Mark(static_cast<unsigned>(m_LiftFrom),{ReadPropPoint(player),ground},m_House.Home())
+            ?"Landing marked for this session.":"Landing refused: check ground, ordering or alignment.";
+    }
+    const auto now=static_cast<std::uint32_t>(CTimer::GetTimeInMS());
+    if(ImGui::Button("Call floor transfer")){
+        m_Status=m_Lift.Start(static_cast<unsigned>(m_LiftFrom),static_cast<unsigned>(m_LiftTo),
+            now,ReadPropPoint(player),safe)?"Lift call started; remain at departure.":"Call refused: mark both landings and stand at departure.";
+    }
+    ImGui::EndDisabled();
+    for(unsigned i=0;i<EstateLift::Floors;i++)
+        ImGui::TextDisabled("%s: %s",names[i],m_Lift.Landings()[i]?"marked":"unset");
+    if(m_Lift.Active()){
+        ImGui::Text("Requested destination: %s",names[m_Lift.To()]);
+        ImGui::BeginDisabled(!safe||!m_Lift.Ready(now)||!m_Lift.At(m_Lift.From(),ReadPropPoint(player)));
+        if(ImGui::Button("Confirm native transfer to marked floor")){
+            const auto landing=*m_Lift.Landings()[m_Lift.To()];
+            const auto dest=PropVector(landing.standing);
+            bool found=false;
+            const auto ground=CWorld::FindGroundZFor3DCoord(dest+CVector{0.f,0.f,.2f},&found);
+            const bool clear=found&&std::isfinite(ground)&&std::fabs(ground-landing.floor)<=.15f&&
+                !CWorld::TestSphereAgainstWorld(dest,.32f,player,true,true,true,true,true,false)&&
+                !CWorld::TestSphereAgainstWorld(dest+CVector{0.f,0.f,.5f},.32f,player,true,true,true,true,true,false);
+            m_Lift.Cancel();
+            if(clear&&LiftSafe()){
+                player->Teleport(dest,false);
+                m_Status="Native floor transfer requested; verify landing.";
+            }else m_Status="Destination obstructed or floor changed; CJ not moved.";
+        }
+        ImGui::EndDisabled();
+        if(ImGui::Button("Cancel floor transfer"))m_Lift.Cancel();
+    }
+    if(ImGui::Button("Clear all lift landings"))m_Lift.Reset();
+    ImGui::TextDisabled("Prototype uses explicit same-area native teleport, not moving platform physics or an installed elevator.");
+}
+
 json LivingWorldHouseDebugModule::Serialize() const {
     if (m_ReadOnly) return m_RawState;
     json spots = json::array();
@@ -779,6 +873,7 @@ void LivingWorldHouseDebugModule::Deserialize(const json& state) {
     m_Guests.Release(nullptr, m_House, false);
     ClearBoundObject();
     ClearEstateProps();
+    m_Lift.Reset();m_ActivityProp=-1;
     m_HomeSession.Cancel();
     m_Utilities.Reset();
     if (state.is_object()) {
