@@ -2,6 +2,7 @@
 
 #include "DebugModule.h"
 #include "extensions/LivingWorld/ConvoyManager.h"
+#include "extensions/LivingWorld/ChauffeurService.h"
 
 #include <string>
 
@@ -13,6 +14,11 @@ public:
     void RenderWindow() override;
 
 private:
+    void RenderChauffeurService();
+    void UpdateChauffeurService(std::uint32_t now);
+    bool StartChauffeurService(livingworld::ServiceKind kind, livingworld::ServicePoint target);
+    bool m_HasGaragePoint{};
+    livingworld::ServicePoint m_GaragePoint{};
     bool m_IsOpen{};
     livingworld::ConvoyManager m_Convoy{};
     float m_Destination[3]{};
