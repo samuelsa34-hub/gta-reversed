@@ -1,0 +1,51 @@
+{
+  "schema": 1,
+  "note": "External reference projects, not vendored or executable dependencies. Review exact revision and license before copying. Generic CC0 assets do not imply branded asset rights.",
+  "sources": [
+    {
+      "url": "https://github.com/Parik27/DragonFF",
+      "role": "Blender DFF/TXD/COL import/export; external authoring tool",
+      "license": "review upstream license before use"
+    },
+    {
+      "url": "https://github.com/aap/librw",
+      "role": "C++ RenderWare reference and offline inspection",
+      "license": "MIT"
+    },
+    {
+      "url": "https://github.com/user-grinch/ModelExtras",
+      "role": "native vehicle component behavior reference; no ASI injection",
+      "license": "MIT"
+    },
+    {
+      "url": "https://github.com/INU-ez/INU_Core_GTA",
+      "role": "offline format inspection and validation",
+      "license": "review upstream license"
+    },
+    {
+      "url": "https://kenney.nl/assets/car-kit",
+      "role": "generic car source meshes",
+      "license": "CC0"
+    },
+    {
+      "url": "https://kenney.nl/assets/watercraft-kit",
+      "role": "generic marine source meshes",
+      "license": "CC0"
+    },
+    {
+      "url": "https://quaternius.itch.io/lowpoly-animated-animals",
+      "role": "animated animal source meshes",
+      "license": "CC0"
+    },
+    {
+      "url": "https://github.com/fastman92/fastman92_limit_adjuster",
+      "role": "research only: limits and add-on IDs; not compatible by assumption",
+      "license": "review upstream license"
+    },
+    {
+      "url": "https://open.mp/docs/scripting/resources/vehicleid",
+      "role": "native model ID reference",
+      "license": "reference only"
+    }
+  ]
+}
