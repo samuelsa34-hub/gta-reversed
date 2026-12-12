@@ -143,11 +143,14 @@ def rw_header(path, kind):
         raise ValueError("Invalid outer RenderWare chunk: "+path.name)
     return {"bytes":len(data),"sha256":hashlib.sha256(data).hexdigest(),"version":version}
 
-def collision_header(path):
+def collision_header(path, expected_model):
     data = path.read_bytes()
     if len(data) < 32 or data[:4] != b"COL3" or struct.unpack_from("<I",data,4)[0]+8 != len(data):
         raise ValueError("Invalid single COL3 chunk: "+path.name)
-    return {"bytes":len(data),"sha256":hashlib.sha256(data).hexdigest()}
+    model = data[8:30].split(b"\0",1)[0].decode("ascii")
+    if model != expected_model:
+        raise ValueError("COL3 model name mismatch: "+path.name)
+    return {"bytes":len(data),"sha256":hashlib.sha256(data).hexdigest(),"model":model}
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)

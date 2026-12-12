@@ -64,11 +64,13 @@ class FacilityExportTests(unittest.TestCase):
             self.assertEqual(rw_header(p,0x10)["sha256"],hashlib.sha256(p.read_bytes()).hexdigest())
             with self.assertRaises(ValueError):
                 rw_header(p,0x16)
-            p.write_bytes(b"COL3"+struct.pack("<I",24)+b"\0"*24)
-            self.assertEqual(collision_header(p)["bytes"],32)
+            p.write_bytes(struct.pack("<4sI22sH",b"COL3",24,b"lwfr01",0))
+            self.assertEqual(collision_header(p,"lwfr01")["bytes"],32)
+            with self.assertRaises(ValueError):
+                collision_header(p,"lwfr02")
             p.write_bytes(p.read_bytes()+b"x")
             with self.assertRaises(ValueError):
-                collision_header(p)
+                collision_header(p,"lwfr01")
 
 if __name__=="__main__":
     unittest.main()

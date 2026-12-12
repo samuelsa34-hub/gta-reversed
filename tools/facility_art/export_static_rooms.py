@@ -47,6 +47,7 @@ def export_room(room, colors, atlas, out):
     name=room["model"]
     col=bpy.data.collections.new(name)
     bpy.context.scene.collection.children.link(col)
+    col.dff.auto_bounds=True
     obj=make_mesh(name,room,col)
     obj.dff.type="OBJ"
     mat=bpy.data.materials.new(name+"_mat")
@@ -80,7 +81,7 @@ def export_room(room, colors, atlas, out):
         only_selected=True,use_active_collection=False,apply_transformations=True,
         export_face_groups=False,clean_mesh=True),coll)
     return {"room":room["name"],"model":name,"dff":rw_header(dff,0x10),
-            "txd":rw_header(txd,0x16),"col":collision_header(coll),
+            "txd":rw_header(txd,0x16),"col":collision_header(coll,name),
             "status":"draft headers only; no native placement or collision acceptance"}
 
 def main():
