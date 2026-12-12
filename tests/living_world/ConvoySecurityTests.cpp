@@ -14,5 +14,5 @@ int main() {
     CHECK(ClassifyEscort({true,true,std::numeric_limits<float>::quiet_NaN()}) == EscortCondition::Missing);
     CHECK(ClassifyEscort({true,true,std::numeric_limits<float>::infinity()}) == EscortCondition::Missing);
     CHECK(!ConvoySecurityReport{}.HasCoverage());
-    CHECK(ConvoySecurityReport{1,1,1,3}.HasCoverage());
+    CHECK((ConvoySecurityReport{1,1,1,3}.HasCoverage()));
 }

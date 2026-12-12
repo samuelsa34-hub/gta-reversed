@@ -18,6 +18,10 @@ enum class HouseStation : std::uint8_t {
     Sauna, Spa, GuestSuite, Terrace, PrivateSuite
 };
 
+constexpr bool IsValidHouseStationValue(std::int64_t value) noexcept {
+    return value >= 0 && value <= static_cast<std::int64_t>(HouseStation::PrivateSuite);
+}
+
 constexpr const char* HouseStationName(HouseStation kind) noexcept {
     switch (kind) {
     case HouseStation::Lounge: return "Lounge / relax";
@@ -121,7 +125,7 @@ public:
     }
 
 private:
-    static bool Valid(HouseStation t) noexcept { return t <= HouseStation::PrivateSuite; }
+    static bool Valid(HouseStation t) noexcept { return IsValidHouseStationValue(static_cast<std::int64_t>(t)); }
     static bool Finite(const std::array<float, 3>& p) {
         for (const auto value : p) if (!std::isfinite(value)) return false;
         return true;
