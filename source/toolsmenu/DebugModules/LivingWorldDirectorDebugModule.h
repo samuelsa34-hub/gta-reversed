@@ -2,6 +2,7 @@
 #include "DebugModule.h"
 #include "extensions/LivingWorld/WorldDirector.h"
 #include "extensions/LivingWorld/FreeRoamContractPolicy.h"
+#include "extensions/LivingWorld/LieutenantRoster.h"
 #include <cstdint>
 #include <string>
 #include <string_view>
@@ -25,7 +26,9 @@ private:
     void RenderPolice();
     void RenderSocial();
     void RenderEconomy();
-    void ClearBoundLieutenant();
+    void ClearBoundLieutenants();
+    void UpdateLieutenantContracts(CPlayerPed* player, std::uint32_t now, bool playerAlive, bool scriptedMission);
+    bool TargetAvailable(livingworld::FreeRoamPoint target) const;
     bool BindNearestFollower(CPlayerPed* player);
     bool IsBoundLieutenantReady(CPlayerPed* player, std::uint32_t contactId) const;
     livingworld::WorldDirector m_World{};
@@ -33,10 +36,9 @@ private:
     bool m_HasWaypoint{};
     float m_Target[3]{};
     bool m_DeliveryCredited{};
-    std::uint32_t m_ActiveLieutenantId{};
-    // Session-only native GTA reference, cleared automatically when deleted.
-    CPed* m_BoundLieutenant{};
-    std::uint32_t m_BoundLieutenantContactId{};
+    livingworld::FreeRoamPoint m_DeliveryTarget{};
+    // Fixed-address slots; never move registered GTA reference addresses.
+    livingworld::LieutenantRoster<CPed> m_Lieutenants{};
     bool m_ObserveWanted{};
     bool m_WantedBaselineReady{};
     unsigned m_LastWantedLevel{};
