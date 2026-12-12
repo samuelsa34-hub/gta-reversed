@@ -104,7 +104,27 @@ def build(site,kind):
                 # Door leaf is parked open along the corridor-facing wall; static preview only.
                 m.box(tag+"_door",x+half,inner+(.13 if side==0 else -.95),z+.2,.06,.82,2.1)
             m.box(f"end_{floor}_{side}",length-.12,y,z+.2,.12,depth,3.2)
-    return m,rooms
+    # External circulation annex: avoids cutting through furnished rooms.
+    links=[]
+    if FLOORS[kind]>1:
+        for floor in range(FLOORS[kind]):
+            z=floor*3.6+.2
+            m.box(f"landing_{floor}",length,depth,z-.2,2,3,.2)
+            m.box(f"lift_landing_{floor}",length+2,depth+1.6,z-.2,2,1.4,.2)
+            links.append(dict(floor=floor,landing=[length+1,depth+1.5,z],
+                              elevator=[length+3,depth+2.3,z]))
+            if floor+1<FLOORS[kind]:
+                # Alternating switchback flights with 20 risers per storey.
+                for step in range(20):
+                    lane=step//10
+                    j=step%10
+                    sx=length+2+(j if lane==0 else 9-j)*.30
+                    sy=depth-1.6+lane*1.6
+                    m.box(f"stair_{floor}_{step}",sx,sy,z+step*.18,.30,1.5,.18)
+                m.box(f"turn_{floor}",length+5,depth-1.6,z+1.62,1.2,3.1,.18)
+        # Shaft marker, not a moving cabin.
+        m.box("lift_shaft_back",length+4,depth+1.6,0,.12,1.4,FLOORS[kind]*3.6)
+    return m,rooms,links
 
 def main():
     parser=argparse.ArgumentParser()
@@ -114,10 +134,10 @@ def main():
     (args.output/"station.mtl").write_text("newmtl floor\nKd 0.38 0.40 0.43\nnewmtl wall\nKd 0.78 0.80 0.82\nnewmtl furniture\nKd 0.25 0.30 0.35\nnewmtl wood\nKd 0.48 0.32 0.19\nnewmtl light\nKd 0.95 0.95 0.90\nKe 0.8 0.8 0.7\n",encoding="utf-8")
     manifest=[]
     for i,(name,kind) in enumerate(SITES,1):
-        mesh,rooms=build(i,kind)
+        mesh,rooms,links=build(i,kind)
         file=f"station_{i:02}.obj"
         (args.output/file).write_text("\n".join(mesh.lines)+"\n",encoding="utf-8")
-        manifest.append(dict(id=i,name=name,kind=kind,mesh=file,rooms=rooms,axis="Z up",units="metres",status="blockout"))
+        manifest.append(dict(id=i,name=name,kind=kind,mesh=file,rooms=rooms,circulation=links,axis="Z up",units="metres",status="blockout"))
     (args.output/"manifest.json").write_text(json.dumps(manifest,indent=2),encoding="utf-8")
 if __name__=="__main__":
     main()
