@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -10,13 +11,35 @@
 namespace livingworld {
 
 enum class EstateAssetKind : std::uint8_t { Home, Garage, Business, Vehicle };
-enum class EstateCycleResult : std::uint8_t { NotStarted, NotDue, Settled, Insolvent, BalanceFull };
+enum class EstateCycleResult : std::uint8_t { NotStarted, NotDue, Settled, Insolvent, BalanceFull, InvalidCosts };
 struct EstateAsset {
     std::uint32_t id{};
     EstateAssetKind kind{EstateAssetKind::Home};
     std::string label;
     std::uint64_t purchasePrice{};
     std::uint64_t dailyUpkeep{};
+};
+
+struct EstateOperatingCosts {
+    std::uint64_t payroll{};
+    std::uint64_t household{};
+    static constexpr std::uint64_t MaxPayroll = 320'000;
+    static constexpr std::uint64_t MaxHousehold = 100'000;
+    bool Valid() const noexcept { return payroll <= MaxPayroll && household <= MaxHousehold; }
+};
+
+struct EstateStatement {
+    std::uint64_t gross{}, upkeep{}, payroll{}, household{};
+    std::uint64_t Expenses() const noexcept { return upkeep + payroll + household; }
+    std::int64_t Net() const noexcept {
+        return static_cast<std::int64_t>(gross) - static_cast<std::int64_t>(Expenses());
+    }
+};
+
+struct EstateJournalEntry {
+    std::uint32_t cycle{};
+    EstateStatement statement{};
+    std::uint64_t closingBalance{};
 };
 
 // Fictional in-game budget only; not connected to real payments or CJ money.
@@ -32,6 +55,12 @@ public:
     const std::vector<EstateAsset>& Assets() const noexcept { return m_Assets; }
     bool AccountingStarted() const noexcept { return m_AccountingStarted; }
     std::uint32_t SettledCycles() const noexcept { return m_SettledCycles; }
+    const std::optional<EstateStatement>& PendingStatement() const noexcept { return m_Pending; }
+    const auto& Journal() const noexcept { return m_Journal; }
+    EstateStatement Forecast(EstateOperatingCosts costs) const noexcept {
+        if (!costs.Valid()) return {};
+        return {BusinessGrossRevenue(), DailyUpkeep(), costs.payroll, costs.household};
+    }
 
     bool Credit(std::uint64_t amount) noexcept {
         if (!amount || amount > MaxBalance - m_Balance) return false;
@@ -72,8 +101,9 @@ public:
         return revenue;
     }
 
-    bool StartAccounting(std::uint32_t nowMs) noexcept {
-        if (m_AccountingStarted || !BusinessGrossRevenue()) return false;
+    bool StartAccounting(std::uint32_t nowMs, EstateOperatingCosts costs = {}) noexcept {
+        if (m_AccountingStarted || !costs.Valid() ||
+            (!BusinessGrossRevenue() && !DailyUpkeep() && !costs.payroll && !costs.household)) return false;
         m_AccountingStarted = true;
         m_LastCycleMs = nowMs;
         return true;
@@ -82,13 +112,19 @@ public:
     // One virtual business day per >=20 minutes of elapsed game timer, even
     // after a long pause/absence; never accumulate unbounded catch-up days.
     // Income and upkeep are settled atomically against the fictional balance.
-    EstateCycleResult SettleCycle(std::uint32_t nowMs) noexcept {
+    EstateCycleResult SettleCycle(std::uint32_t nowMs, EstateOperatingCosts costs = {}) noexcept {
         if (!m_AccountingStarted) return EstateCycleResult::NotStarted;
         if (static_cast<std::uint32_t>(nowMs - m_LastCycleMs) < BusinessCycleIntervalMs) {
             return EstateCycleResult::NotDue;
         }
-        const auto gross = BusinessGrossRevenue();
-        const auto expenses = DailyUpkeep();
+        if (!m_Pending) {
+            if (!costs.Valid()) return EstateCycleResult::InvalidCosts;
+            m_Pending = Forecast(costs);
+        }
+        // Freeze the first due statement until settled. Editing future expenses
+        // or buying a new business cannot erase a previously due amount.
+        const auto gross = m_Pending->gross;
+        const auto expenses = m_Pending->Expenses();
         if (gross >= expenses) {
             const auto net = gross - expenses;
             if (net > MaxBalance - m_Balance) return EstateCycleResult::BalanceFull;
@@ -100,12 +136,15 @@ public:
         }
         m_LastCycleMs = nowMs;
         ++m_SettledCycles;
+        m_Journal[(m_SettledCycles - 1u) % m_Journal.size()] =
+            {m_SettledCycles, *m_Pending, m_Balance};
+        m_Pending.reset();
         return EstateCycleResult::Settled;
     }
 
     bool ChargeDailyUpkeep() noexcept {
         const auto due = DailyUpkeep();
-        if (due > m_Balance) return false;
+        if (m_AccountingStarted || due > m_Balance) return false;
         m_Balance -= due;
         return true;
     }
@@ -122,5 +161,7 @@ private:
     bool m_AccountingStarted{};
     std::uint32_t m_LastCycleMs{};
     std::uint32_t m_SettledCycles{};
+    std::optional<EstateStatement> m_Pending{};
+    std::array<EstateJournalEntry, 12> m_Journal{};
 };
 } // namespace livingworld
