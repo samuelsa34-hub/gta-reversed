@@ -130,6 +130,8 @@ void LivingWorldHouseDebugModule::RenderWindow() {
                 const auto p = player->GetPosition();
                 ClearBoundObject();
                 m_House.SetHome({p.x, p.y, p.z});
+                m_Household.Clear();
+                m_SelectedItem = 0;
                 m_SelectedSpot = 0;
                 m_PartyEnabled = false;
                 m_Status = "House centre set. Walk to each reachable activity spot and mark it.";
@@ -273,6 +275,7 @@ void LivingWorldHouseDebugModule::RenderWindow() {
                 ? "Native CJ ambient action requested (not a functional 3D object)."
                 : "Select a station, stand within 3m, and exit any mission.";
         }
+        RenderHousehold();
         ImGui::EndDisabled();
         ImGui::Separator();
         ImGui::Text("NPC activity commands sent: %zu", m_CommandsSent);
@@ -282,15 +285,96 @@ void LivingWorldHouseDebugModule::RenderWindow() {
     ImGui::End();
 }
 
+void LivingWorldHouseDebugModule::RenderHousehold() {
+    namespace hh = livingworld::household;
+    ImGui::Separator();
+    if (!ImGui::CollapsingHeader("Household objects and pets (simulation)")) return;
+    ImGui::TextWrapped("Persistent virtual objects at marked stations. These controls do not spawn models, move doors, play videos or break real glass.");
+    ImGui::Text("Objects: %zu / %u", m_Household.Items().size(), hh::State::Limit);
+    auto* player = FindPlayerPed();
+    const auto* station = m_House.Find(m_SelectedSpot);
+    const auto local = [player, this](const hh::Item& x) {
+        const auto* spot = m_House.Find(x.station);
+        if (!player || !spot || !NearHouse(player, m_House)) return false;
+        const auto p = player->GetPosition();
+        const float dx = p.x - spot->point[0], dy = p.y - spot->point[1];
+        return hh::Local(player->IsAlive(), !player->bInVehicle,
+            CTheScripts::IsPlayerOnAMission(), static_cast<int>(player->GetAreaCode()),
+            x, dx*dx+dy*dy, p.z-spot->point[2]);
+    };
+    if (ImGui::BeginCombo("Object type", hh::Catalog[m_ItemKind].name)) {
+        for (unsigned i=0;i<hh::CatalogSize;++i) {
+            ImGui::PushID(static_cast<int>(i));
+            const auto label = std::string(hh::Catalog[i].room) + " / " + hh::Catalog[i].name;
+            if (ImGui::Selectable(label.c_str(), static_cast<unsigned>(m_ItemKind)==i))
+                m_ItemKind=static_cast<int>(i);
+            ImGui::PopID();
+        }
+        ImGui::EndCombo();
+    }
+    hh::Item probe{};
+    probe.station = m_SelectedSpot;
+    if (player) probe.area=static_cast<unsigned>(player->GetAreaCode());
+    ImGui::BeginDisabled(!station || !local(probe));
+    if (ImGui::Button("Register virtual object at selected station")) {
+        const auto id=m_Household.Add(static_cast<unsigned>(m_ItemKind), probe.station, probe.area);
+        if (id) { m_SelectedItem=id; m_Status="Household object registered."; }
+        else m_Status="Object limit or invalid location.";
+    }
+    if (ImGui::Button("Advance household simulation one hour")) {
+        m_Household.AdvanceHour();
+        m_Status="Virtual pet needs advanced by one hour.";
+    }
+    ImGui::EndDisabled();
+    for (const auto& x:m_Household.Items()) {
+        ImGui::PushID(static_cast<int>(x.id));
+        const auto label = std::string(hh::Catalog[x.kind].name) + " #" + std::to_string(x.id);
+        if (ImGui::Selectable(label.c_str(), m_SelectedItem==x.id)) m_SelectedItem=x.id;
+        ImGui::SameLine();
+        ImGui::TextDisabled("Station %u / area %u", x.station, x.area);
+        ImGui::PopID();
+    }
+    const auto* item=m_Household.Find(m_SelectedItem);
+    if (!item) return;
+    const auto id=item->id;
+    const bool authorized=local(*item);
+    ImGui::Text("Condition %d | Cleanliness %d | Stock %d",item->condition,item->cleanliness,item->stock);
+    ImGui::Text("Open %s | Power %s | Locked %s",item->opened?"yes":"no",item->powered?"yes":"no",item->locked?"yes":"no");
+    if (hh::Has(*item,hh::Pet)) ImGui::Text("Hunger %d | Mood %d | Energy %d",item->hunger,item->mood,item->energy);
+    ImGui::BeginDisabled(!authorized);
+    for (unsigned a=0;a<hh::ActionCount;++a) {
+        // Preview against a copy, so unsupported/no-op actions are disabled.
+        auto preview=m_Household;
+        const auto action=static_cast<hh::Action>(a);
+        ImGui::BeginDisabled(!preview.Apply(id,action));
+        if (ImGui::Button(hh::ActionNames[a])) {
+            m_Status=m_Household.Apply(id,action)?"Virtual household state updated.":"Action not available.";
+        }
+        ImGui::EndDisabled();
+    }
+    if (ImGui::Button("Remove virtual object")) {
+        m_Household.Remove(id);
+        m_SelectedItem=0;
+        m_Status="Virtual object removed; no game entity deleted.";
+    }
+    ImGui::EndDisabled();
+}
+
 json LivingWorldHouseDebugModule::Serialize() const {
     if (m_ReadOnly) return m_RawState;
     json spots = json::array();
     for (const auto& spot : m_House.Spots()) {
         spots.push_back({{"id", spot.id}, {"type", static_cast<int>(spot.type)}, {"position", spot.point}});
     }
+    json items=json::array();
+    for (const auto& x:m_Household.Items()) {
+        items.push_back(json::array({x.id,x.kind,x.station,x.area,x.condition,x.cleanliness,x.stock,
+            x.hunger,x.mood,x.energy,x.opened?1:0,x.powered?1:0,x.locked?1:0}));
+    }
     return json{{"open", m_IsOpen}, {"hasHome", m_House.HasHome()},
                 {"centre", m_House.Home()}, {"spots", std::move(spots)},
-                {"nextId", m_House.NextId()}};
+                {"nextId", m_House.NextId()},
+                {"household", {{"version",1},{"next",m_Household.NextId()},{"items",std::move(items)}}}};
 }
 
 void LivingWorldHouseDebugModule::Deserialize(const json& state) {
@@ -364,7 +448,38 @@ void LivingWorldHouseDebugModule::Deserialize(const json& state) {
         reject();
         return;
     }
+    namespace hh = livingworld::household;
+    hh::State restoredHousehold;
+    try {
+        if (const auto it=state.find("household"); it!=state.end()) {
+            if (!it->is_object() || !it->at("version").is_number_integer() || it->at("version")!=1
+                || !it->at("next").is_number_integer()) { reject(); return; }
+            const auto next=it->at("next").get<std::int64_t>();
+            const auto& rows=it->at("items");
+            if(next<1||next>100001||!rows.is_array()||rows.size()>hh::State::Limit) { reject(); return; }
+            std::vector<hh::Item> xs;
+            for (const auto& row:rows) {
+                if(!row.is_array()||row.size()!=13) { reject(); return; }
+                std::array<int,13> v{};
+                for(std::size_t i=0;i<v.size();++i) {
+                    if(!row[i].is_number_integer()) { reject(); return; }
+                    const auto n=row[i].get<std::int64_t>();
+                    if(n<0||n>100000) { reject(); return; }
+                    v[i]=static_cast<int>(n);
+                }
+                if(v[10]>1||v[11]>1||v[12]>1) { reject(); return; }
+                hh::Item x{static_cast<unsigned>(v[0]),static_cast<unsigned>(v[1]),
+                    static_cast<unsigned>(v[2]),static_cast<unsigned>(v[3]),v[4],v[5],v[6],
+                    v[7],v[8],v[9],v[10]!=0,v[11]!=0,v[12]!=0};
+                if(!restored.Find(x.station)) { reject(); return; }
+                xs.push_back(x);
+            }
+            if(!restoredHousehold.Restore(xs,static_cast<unsigned>(next))) { reject(); return; }
+        }
+    } catch (const json::exception&) { reject(); return; }
     m_House = std::move(restored);
+    m_Household=std::move(restoredHousehold);
+    m_SelectedItem=0;
     m_ReadOnly = false;
     m_RawState = json{};
     m_PartyEnabled = false; // Never auto-restart NPC actions on load.
