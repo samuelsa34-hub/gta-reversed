@@ -16,7 +16,7 @@
 using namespace livingworld;
 
 namespace {
-bool ReadPlayerWaypoint(float (&target)[3]) {
+bool ReadDirectorWaypoint(float (&target)[3]) {
     for (const auto& trace : CRadar::ms_RadarTrace) {
         if (trace.m_bTrackingBlip && trace.m_nBlipSprite == RADAR_SPRITE_WAYPOINT) {
             const FreeRoamPoint p{trace.m_vPosition.x, trace.m_vPosition.y, trace.m_vPosition.z};
@@ -272,7 +272,7 @@ void LivingWorldDirectorDebugModule::RenderContracts() {
     ImGui::Text("Delivery status: %s", MissionStateName(m_World.Missions().State()));
     ImGui::TextDisabled("Capture a new map waypoint at least 60m away, off GTA missions.");
     if (ImGui::Button("Use the GTA map waypoint")) {
-        m_HasWaypoint = ReadPlayerWaypoint(m_Target);
+        m_HasWaypoint = ReadDirectorWaypoint(m_Target);
         m_Status = m_HasWaypoint ? "Draft waypoint captured." : "Place a waypoint on the game map first.";
     }
     if (m_HasWaypoint) ImGui::Text("Draft waypoint: %.1f, %.1f", m_Target[0], m_Target[1]);
