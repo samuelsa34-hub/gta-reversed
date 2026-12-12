@@ -93,18 +93,16 @@ public:
     // Record a parking event for an existing registered GTA vehicle; this
     // changes metadata only and never freezes/respawns the live car.
     bool MarkParked(std::uint32_t id, int modelId, std::array<float, 3> position,
-                    bool stopped, bool missionActive) {
+                    bool stopped, bool missionActive, bool sameRegisteredVehicle) {
         for (auto& vehicle : m_Records) {
             if (vehicle.id != id) continue;
             for (float v : position) if (!std::isfinite(v)) return false;
-            const float dx = position[0] - vehicle.lastPosition[0];
-            const float dy = position[1] - vehicle.lastPosition[1];
             if (!CanRecordParking({
                 .missionActive = missionActive,
                 .carAvailable = true,
                 .carStopped = stopped,
                 .matchingModel = vehicle.modelId == modelId,
-                .distanceSquared = dx * dx + dy * dy
+                .sameRegisteredVehicle = sameRegisteredVehicle
             })) return false;
             vehicle.lastPosition = position;
             vehicle.parkedAtSavedSpot = true;
