@@ -29,6 +29,19 @@ class VehiclePackTests(unittest.TestCase):
         with self.assertRaises(FileExistsError):
             stage(entries, output)
 
+    def test_experimental_slot_and_native_type(self):
+        self.folder.rename(self.assets / "520")
+        folder = self.assets / "520"
+        (folder / "infernus.dff").rename(folder / "hydra.dff")
+        (folder / "infernus.txd").rename(folder / "hydra.txd")
+        self.ide.write_text("cars\n520, hydra, hydra, plane\nend\n")
+        with self.assertRaises(ValueError):
+            plan(self.ide, self.assets, self.catalog)
+        self.assertEqual(len(plan(self.ide, self.assets, self.catalog, True)), 1)
+        self.ide.write_text("cars\n520, hydra, hydra, car\nend\n")
+        with self.assertRaises(ValueError):
+            plan(self.ide, self.assets, self.catalog, True)
+
     def test_missing_pair(self):
         (self.folder / "infernus.txd").unlink()
         with self.assertRaises(ValueError):
