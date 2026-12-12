@@ -1,0 +1,2881 @@
+{
+  "schema": 2,
+  "units": "metres",
+  "up": "Z",
+  "runtimeModelIds": null,
+  "sourceOnly": true,
+  "materialFile": "world.mtl",
+  "categories": {
+    "police_sites": {
+      "count": 30,
+      "triangles": 16392,
+      "meshFile": "police_sites.obj",
+      "previewFile": "police_sites.svg",
+      "models": [
+        {
+          "id": "site_01_los_santos_pershing_square",
+          "action": "facility blockout",
+          "bounds": [
+            [
+              -12.672,
+              17.522000000000002
+            ],
+            [
+              -10.372,
+              9.152000000000001
+            ],
+            [
+              0,
+              22.884
+            ]
+          ],
+          "siteId": 1,
+          "region": "Los Santos",
+          "district": "Pershing Square",
+          "profile": "hq",
+          "floors": 7,
+          "placement": "unassigned",
+          "derivedFrom": "station_shell_hq",
+          "partNames": [
+            "foundation",
+            "floor",
+            "side",
+            "rear",
+            "front_wall",
+            "entry_lintel",
+            "pier",
+            "window",
+            "roof",
+            "sign_panel",
+            "entry_canopy",
+            "porch_column",
+            "annex_foundation",
+            "annex_rear",
+            "annex_side",
+            "annex_roof",
+            "facade_fin",
+            "roof_pad",
+            "pad_h_left",
+            "pad_h_right",
+            "pad_h_cross"
+          ],
+          "partCount": 131,
+          "vertexCount": 1048,
+          "triangles": 1572,
+          "galleryOffset": [
+            0,
+            0,
+            0
+          ],
+          "collision": "bounds only; per-part native collision pending",
+          "runtimeModelId": null
+        },
+        {
+          "id": "site_02_los_santos_ganton",
+          "action": "facility blockout",
+          "bounds": [
+            [
+              -8.877584,
+              5.9392000000000005
+            ],
+            [
+              -5.8456,
+              4.6256
+            ],
+            [
+              0,
+              3.6100000000000003
+            ]
+          ],
+          "siteId": 2,
+          "region": "Los Santos",
+          "district": "Ganton",
+          "profile": "local",
+          "floors": 1,
+          "placement": "unassigned",
+          "derivedFrom": "station_shell_local",
+          "partNames": [
+            "foundation",
+            "floor",
+            "side",
+            "rear",
+            "front_wall",
+            "entry_lintel",
+            "roof",
+            "sign_panel",
+            "entry_canopy",
+            "porch_column",
+            "annex_foundation",
+            "annex_rear",
+            "annex_side",
+            "annex_roof",
+            "facade_fin"
+          ],
+          "partCount": 20,
+          "vertexCount": 160,
+          "triangles": 240,
+          "galleryOffset": [
+            36.723600000000005,
+            0,
+            0
+          ],
+          "collision": "bounds only; per-part native collision pending",
+          "runtimeModelId": null
+        },
+        {
+          "id": "site_03_los_santos_idlewood",
+          "action": "facility blockout",
+          "bounds": [
+            [
+              -6.2464,
+              9.344528
+            ],
+            [
+              -6.159200000000001,
+              4.9392000000000005
+            ],
+            [
+              0,
+              3.6100000000000003
+            ]
+          ],
+          "siteId": 3,
+          "region": "Los Santos",
+          "district": "Idlewood",
+          "profile": "local",
+          "floors": 1,
+          "placement": "unassigned",
+          "derivedFrom": "station_shell_local",
+          "partNames": [
+            "foundation",
+            "floor",
+            "side",
+            "rear",
+            "front_wall",
+            "entry_lintel",
+            "roof",
+            "sign_panel",
+            "entry_canopy",
+            "porch_column",
+            "annex_foundation",
+            "annex_rear",
+            "annex_side",
+            "annex_roof",
+            "facade_fin"
+          ],
+          "partCount": 21,
+          "vertexCount": 168,
+          "triangles": 252,
+          "galleryOffset": [
+            73.44720000000001,
+            0,
+            0
+          ],
+          "collision": "bounds only; per-part native collision pending",
+          "runtimeModelId": null
+        },
+        {
+          "id": "site_04_los_santos_vinewood",
+          "action": "facility blockout",
+          "bounds": [
+            [
+              -14.9876,
+              10.1376
+            ],
+            [
+              -9.152800000000001,
+              7.932800000000001
+            ],
+            [
+              0,
+              10.010000000000002
+            ]
+          ],
+          "siteId": 4,
+          "region": "Los Santos",
+          "district": "Vinewood",
+          "profile": "municipal",
+          "floors": 3,
+          "placement": "unassigned",
+          "derivedFrom": "station_shell_municipal",
+          "partNames": [
+            "foundation",
+            "floor",
+            "side",
+            "rear",
+            "front_wall",
+            "entry_lintel",
+            "pier",
+            "window",
+            "roof",
+            "sign_panel",
+            "entry_canopy",
+            "porch_column",
+            "annex_foundation",
+            "annex_rear",
+            "annex_side",
+            "annex_roof",
+            "facade_fin"
+          ],
+          "partCount": 58,
+          "vertexCount": 464,
+          "triangles": 696,
+          "galleryOffset": [
+            110.17080000000001,
+            0,
+            0
+          ],
+          "collision": "bounds only; per-part native collision pending",
+          "runtimeModelId": null
+        },
+        {
+          "id": "site_05_los_santos_market",
+          "action": "facility blockout",
+          "bounds": [
+            [
+              -10.612800000000002,
+              15.462800000000001
+            ],
+            [
+              -9.6264,
+              8.406400000000001
+            ],
+            [
+              0,
+              10.010000000000002
+            ]
+          ],
+          "siteId": 5,
+          "region": "Los Santos",
+          "district": "Market",
+          "profile": "municipal",
+          "floors": 3,
+          "placement": "unassigned",
+          "derivedFrom": "station_shell_municipal",
+          "partNames": [
+            "foundation",
+            "floor",
+            "side",
+            "rear",
+            "front_wall",
+            "entry_lintel",
+            "pier",
+            "window",
+            "roof",
+            "sign_panel",
+            "entry_canopy",
+            "porch_column",
+            "annex_foundation",
+            "annex_rear",
+            "annex_side",
+            "annex_roof",
+            "facade_fin"
+          ],
+          "partCount": 55,
+          "vertexCount": 440,
+          "triangles": 660,
+          "galleryOffset": [
+            146.89440000000002,
+            0,
+            0
+          ],
+          "collision": "bounds only; per-part native collision pending",
+          "runtimeModelId": null
+        },
+        {
+          "id": "site_06_los_santos_santa_maria",
+          "action": "facility blockout",
+          "bounds": [
+            [
+              -14.818000000000001,
+              9.968000000000002
+            ],
+            [
+              -6.852000000000001,
+              9.632000000000001
+            ],
+            [
+              0,
+              6.8100000000000005
+            ]
+          ],
+          "siteId": 6,
+          "region": "Los Santos",
+          "district": "Santa Maria",
+          "profile": "marine",
+          "floors": 2,
+          "placement": "unassigned",
+          "derivedFrom": "station_shell_marine",
+          "partNames": [
+            "foundation",
+            "floor",
+            "side",
+            "rear",
+            "front_wall",
+            "entry_lintel",
+            "pier",
+            "window",
+            "roof",
+            "sign_panel",
+            "entry_canopy",
+            "porch_column",
+            "annex_foundation",
+            "annex_rear",
+            "annex_side",
+            "annex_roof",
+            "facade_fin",
+            "dock",
+            "dock_post"
+          ],
+          "partCount": 41,
+          "vertexCount": 328,
+          "triangles": 492,
+          "galleryOffset": [
+            183.61800000000002,
+            0,
+            0
+          ],
+          "collision": "bounds only; per-part native collision pending",
+          "runtimeModelId": null
+        },
+        {
+          "id": "site_07_los_santos_airport",
+          "action": "facility blockout",
+          "bounds": [
+            [
+              -10.979200000000002,
+              15.829200000000002
+            ],
+            [
+              -9.1496,
+              7.9296
+            ],
+            [
+              0,
+              6.884
+            ]
+          ],
+          "siteId": 7,
+          "region": "Los Santos",
+          "district": "Airport",
+          "profile": "air",
+          "floors": 2,
+          "placement": "unassigned",
+          "derivedFrom": "station_shell_air",
+          "partNames": [
+            "foundation",
+            "floor",
+            "side",
+            "rear",
+            "front_wall",
+            "entry_lintel",
+            "pier",
+            "window",
+            "roof",
+            "sign_panel",
+            "entry_canopy",
+            "porch_column",
+            "annex_foundation",
+            "annex_rear",
+            "annex_side",
+            "annex_roof",
+            "facade_fin",
+            "roof_pad",
+            "pad_h_left",
+            "pad_h_right",
+            "pad_h_cross"
+          ],
+          "partCount": 43,
+          "vertexCount": 344,
+          "triangles": 516,
+          "galleryOffset": [
+            0,
+            24.5176,
+            0
+          ],
+          "collision": "bounds only; per-part native collision pending",
+          "runtimeModelId": null
+        },
+        {
+          "id": "site_08_los_santos_east_beach",
+          "action": "facility blockout",
+          "bounds": [
+            [
+              -8.41064,
+              5.632000000000001
+            ],
+            [
+              -6.159200000000001,
+              4.9392000000000005
+            ],
+            [
+              0,
+              3.6100000000000003
+            ]
+          ],
+          "siteId": 8,
+          "region": "Los Santos",
+          "district": "East Beach",
+          "profile": "local",
+          "floors": 1,
+          "placement": "unassigned",
+          "derivedFrom": "station_shell_local",
+          "partNames": [
+            "foundation",
+            "floor",
+            "side",
+            "rear",
+            "front_wall",
+            "entry_lintel",
+            "roof",
+            "sign_panel",
+            "entry_canopy",
+            "porch_column",
+            "annex_foundation",
+            "annex_rear",
+            "annex_side",
+            "annex_roof",
+            "facade_fin"
+          ],
+          "partCount": 22,
+          "vertexCount": 176,
+          "triangles": 264,
+          "galleryOffset": [
+            36.723600000000005,
+            24.5176,
+            0
+          ],
+          "collision": "bounds only; per-part native collision pending",
+          "runtimeModelId": null
+        },
+        {
+          "id": "site_09_los_santos_commerce",
+          "action": "facility blockout",
+          "bounds": [
+            [
+              -10.115200000000002,
+              14.965200000000001
+            ],
+            [
+              -9.6888,
+              8.468800000000002
+            ],
+            [
+              0,
+              10.010000000000002
+            ]
+          ],
+          "siteId": 9,
+          "region": "Los Santos",
+          "district": "Commerce",
+          "profile": "special",
+          "floors": 3,
+          "placement": "unassigned",
+          "derivedFrom": "station_shell_special",
+          "partNames": [
+            "foundation",
+            "floor",
+            "side",
+            "rear",
+            "front_wall",
+            "entry_lintel",
+            "pier",
+            "window",
+            "roof",
+            "sign_panel",
+            "entry_canopy",
+            "porch_column",
+            "annex_foundation",
+            "annex_rear",
+            "annex_side",
+            "annex_roof",
+            "facade_fin"
+          ],
+          "partCount": 55,
+          "vertexCount": 440,
+          "triangles": 660,
+          "galleryOffset": [
+            73.44720000000001,
+            24.5176,
+            0
+          ],
+          "collision": "bounds only; per-part native collision pending",
+          "runtimeModelId": null
+        },
+        {
+          "id": "site_10_los_santos_verdant_bluffs",
+          "action": "facility blockout",
+          "bounds": [
+            [
+              -9.344528,
+              6.2464
+            ],
+            [
+              -6.786400000000001,
+              5.566400000000001
+            ],
+            [
+              0,
+              3.6100000000000003
+            ]
+          ],
+          "siteId": 10,
+          "region": "Los Santos",
+          "district": "Verdant Bluffs",
+          "profile": "local",
+          "floors": 1,
+          "placement": "unassigned",
+          "derivedFrom": "station_shell_local",
+          "partNames": [
+            "foundation",
+            "floor",
+            "side",
+            "rear",
+            "front_wall",
+            "entry_lintel",
+            "roof",
+            "sign_panel",
+            "entry_canopy",
+            "porch_column",
+            "annex_foundation",
+            "annex_rear",
+            "annex_side",
+            "annex_roof",
+            "facade_fin"
+          ],
+          "partCount": 20,
+          "vertexCount": 160,
+          "triangles": 240,
+          "galleryOffset": [
+            110.17080000000001,
+            24.5176,
+            0
+          ],
+          "collision": "bounds only; per-part native collision pending",
+          "runtimeModelId": null
+        },
+        {
+          "id": "site_11_san_fierro_doherty",
+          "action": "facility blockout",
+          "bounds": [
+            [
+              -14.745600000000001,
+              19.595600000000005
+            ],
+            [
+              -10.372,
+              9.152000000000001
+            ],
+            [
+              0,
+              22.884
+            ]
+          ],
+          "siteId": 11,
+          "region": "San Fierro",
+          "district": "Doherty",
+          "profile": "hq",
+          "floors": 7,
+          "placement": "unassigned",
+          "derivedFrom": "station_shell_hq",
+          "partNames": [
+            "foundation",
+            "floor",
+            "side",
+            "rear",
+            "front_wall",
+            "entry_lintel",
+            "pier",
+            "window",
+            "roof",
+            "sign_panel",
+            "entry_canopy",
+            "porch_column",
+            "annex_foundation",
+            "annex_rear",
+            "annex_side",
+            "annex_roof",
+            "facade_fin",
+            "roof_pad",
+            "pad_h_left",
+            "pad_h_right",
+            "pad_h_cross"
+          ],
+          "partCount": 133,
+          "vertexCount": 1064,
+          "triangles": 1596,
+          "galleryOffset": [
+            146.89440000000002,
+            24.5176,
+            0
+          ],
+          "collision": "bounds only; per-part native collision pending",
+          "runtimeModelId": null
+        },
+        {
+          "id": "site_12_san_fierro_garcia",
+          "action": "facility blockout",
+          "bounds": [
+            [
+              -10.278416000000002,
+              6.860800000000001
+            ],
+            [
+              -5.8456,
+              4.6256
+            ],
+            [
+              0,
+              3.6100000000000003
+            ]
+          ],
+          "siteId": 12,
+          "region": "San Fierro",
+          "district": "Garcia",
+          "profile": "local",
+          "floors": 1,
+          "placement": "unassigned",
+          "derivedFrom": "station_shell_local",
+          "partNames": [
+            "foundation",
+            "floor",
+            "side",
+            "rear",
+            "front_wall",
+            "entry_lintel",
+            "roof",
+            "sign_panel",
+            "entry_canopy",
+            "porch_column",
+            "annex_foundation",
+            "annex_rear",
+            "annex_side",
+            "annex_roof",
+            "facade_fin"
+          ],
+          "partCount": 22,
+          "vertexCount": 176,
+          "triangles": 264,
+          "galleryOffset": [
+            183.61800000000002,
+            24.5176,
+            0
+          ],
+          "collision": "bounds only; per-part native collision pending",
+          "runtimeModelId": null
+        },
+        {
+          "id": "site_13_san_fierro_chinatown",
+          "action": "facility blockout",
+          "bounds": [
+            [
+              -7.168000000000001,
+              10.745360000000002
+            ],
+            [
+              -6.159200000000001,
+              4.9392000000000005
+            ],
+            [
+              0,
+              3.6100000000000003
+            ]
+          ],
+          "siteId": 13,
+          "region": "San Fierro",
+          "district": "Chinatown",
+          "profile": "local",
+          "floors": 1,
+          "placement": "unassigned",
+          "derivedFrom": "station_shell_local",
+          "partNames": [
+            "foundation",
+            "floor",
+            "side",
+            "rear",
+            "front_wall",
+            "entry_lintel",
+            "roof",
+            "sign_panel",
+            "entry_canopy",
+            "porch_column",
+            "annex_foundation",
+            "annex_rear",
+            "annex_side",
+            "annex_roof",
+            "facade_fin"
+          ],
+          "partCount": 19,
+          "vertexCount": 152,
+          "triangles": 228,
+          "galleryOffset": [
+            0,
+            49.0352,
+            0
+          ],
+          "collision": "bounds only; per-part native collision pending",
+          "runtimeModelId": null
+        },
+        {
+          "id": "site_14_san_fierro_queens",
+          "action": "facility blockout",
+          "bounds": [
+            [
+              -16.413200000000003,
+              11.563200000000002
+            ],
+            [
+              -9.152800000000001,
+              7.932800000000001
+            ],
+            [
+              0,
+              10.010000000000002
+            ]
+          ],
+          "siteId": 14,
+          "region": "San Fierro",
+          "district": "Queens",
+          "profile": "municipal",
+          "floors": 3,
+          "placement": "unassigned",
+          "derivedFrom": "station_shell_municipal",
+          "partNames": [
+            "foundation",
+            "floor",
+            "side",
+            "rear",
+            "front_wall",
+            "entry_lintel",
+            "pier",
+            "window",
+            "roof",
+            "sign_panel",
+            "entry_canopy",
+            "porch_column",
+            "annex_foundation",
+            "annex_rear",
+            "annex_side",
+            "annex_roof",
+            "facade_fin"
+          ],
+          "partCount": 56,
+          "vertexCount": 448,
+          "triangles": 672,
+          "galleryOffset": [
+            36.723600000000005,
+            49.0352,
+            0
+          ],
+          "collision": "bounds only; per-part native collision pending",
+          "runtimeModelId": null
+        },
+        {
+          "id": "site_15_san_fierro_esplanade",
+          "action": "facility blockout",
+          "bounds": [
+            [
+              -7.832000000000001,
+              11.754640000000002
+            ],
+            [
+              -8.490400000000001,
+              11.270400000000002
+            ],
+            [
+              0,
+              6.8100000000000005
+            ]
+          ],
+          "siteId": 15,
+          "region": "San Fierro",
+          "district": "Esplanade",
+          "profile": "marine",
+          "floors": 2,
+          "placement": "unassigned",
+          "derivedFrom": "station_shell_marine",
+          "partNames": [
+            "foundation",
+            "floor",
+            "side",
+            "rear",
+            "front_wall",
+            "entry_lintel",
+            "pier",
+            "window",
+            "roof",
+            "sign_panel",
+            "entry_canopy",
+            "porch_column",
+            "annex_foundation",
+            "annex_rear",
+            "annex_side",
+            "annex_roof",
+            "facade_fin",
+            "dock",
+            "dock_post"
+          ],
+          "partCount": 42,
+          "vertexCount": 336,
+          "triangles": 504,
+          "galleryOffset": [
+            73.44720000000001,
+            49.0352,
+            0
+          ],
+          "collision": "bounds only; per-part native collision pending",
+          "runtimeModelId": null
+        },
+        {
+          "id": "site_16_san_fierro_easter_bay",
+          "action": "facility blockout",
+          "bounds": [
+            [
+              -13.109264,
+              8.7232
+            ],
+            [
+              -8.612,
+              7.392
+            ],
+            [
+              0,
+              6.884
+            ]
+          ],
+          "siteId": 16,
+          "region": "San Fierro",
+          "district": "Easter Bay",
+          "profile": "air",
+          "floors": 2,
+          "placement": "unassigned",
+          "derivedFrom": "station_shell_air",
+          "partNames": [
+            "foundation",
+            "floor",
+            "side",
+            "rear",
+            "front_wall",
+            "entry_lintel",
+            "pier",
+            "window",
+            "roof",
+            "sign_panel",
+            "entry_canopy",
+            "porch_column",
+            "annex_foundation",
+            "annex_rear",
+            "annex_side",
+            "annex_roof",
+            "facade_fin",
+            "roof_pad",
+            "pad_h_left",
+            "pad_h_right",
+            "pad_h_cross"
+          ],
+          "partCount": 44,
+          "vertexCount": 352,
+          "triangles": 528,
+          "galleryOffset": [
+            110.17080000000001,
+            49.0352,
+            0
+          ],
+          "collision": "bounds only; per-part native collision pending",
+          "runtimeModelId": null
+        },
+        {
+          "id": "site_17_san_fierro_ocean_flats",
+          "action": "facility blockout",
+          "bounds": [
+            [
+              -6.2464,
+              9.344528
+            ],
+            [
+              -5.8456,
+              4.6256
+            ],
+            [
+              0,
+              3.6100000000000003
+            ]
+          ],
+          "siteId": 17,
+          "region": "San Fierro",
+          "district": "Ocean Flats",
+          "profile": "local",
+          "floors": 1,
+          "placement": "unassigned",
+          "derivedFrom": "station_shell_local",
+          "partNames": [
+            "foundation",
+            "floor",
+            "side",
+            "rear",
+            "front_wall",
+            "entry_lintel",
+            "roof",
+            "sign_panel",
+            "entry_canopy",
+            "porch_column",
+            "annex_foundation",
+            "annex_rear",
+            "annex_side",
+            "annex_roof",
+            "facade_fin"
+          ],
+          "partCount": 19,
+          "vertexCount": 152,
+          "triangles": 228,
+          "galleryOffset": [
+            146.89440000000002,
+            49.0352,
+            0
+          ],
+          "collision": "bounds only; per-part native collision pending",
+          "runtimeModelId": null
+        },
+        {
+          "id": "site_18_san_fierro_financial",
+          "action": "facility blockout",
+          "bounds": [
+            [
+              -14.9876,
+              10.1376
+            ],
+            [
+              -8.6792,
+              7.4592
+            ],
+            [
+              0,
+              10.010000000000002
+            ]
+          ],
+          "siteId": 18,
+          "region": "San Fierro",
+          "district": "Financial",
+          "profile": "municipal",
+          "floors": 3,
+          "placement": "unassigned",
+          "derivedFrom": "station_shell_municipal",
+          "partNames": [
+            "foundation",
+            "floor",
+            "side",
+            "rear",
+            "front_wall",
+            "entry_lintel",
+            "pier",
+            "window",
+            "roof",
+            "sign_panel",
+            "entry_canopy",
+            "porch_column",
+            "annex_foundation",
+            "annex_rear",
+            "annex_side",
+            "annex_roof",
+            "facade_fin"
+          ],
+          "partCount": 56,
+          "vertexCount": 448,
+          "triangles": 672,
+          "galleryOffset": [
+            183.61800000000002,
+            49.0352,
+            0
+          ],
+          "collision": "bounds only; per-part native collision pending",
+          "runtimeModelId": null
+        },
+        {
+          "id": "site_19_las_venturas_the_strip",
+          "action": "facility blockout",
+          "bounds": [
+            [
+              -15.436800000000002,
+              20.286800000000003
+            ],
+            [
+              -12.3688,
+              11.148800000000001
+            ],
+            [
+              0,
+              22.884
+            ]
+          ],
+          "siteId": 19,
+          "region": "Las Venturas",
+          "district": "The Strip",
+          "profile": "hq",
+          "floors": 7,
+          "placement": "unassigned",
+          "derivedFrom": "station_shell_hq",
+          "partNames": [
+            "foundation",
+            "floor",
+            "side",
+            "rear",
+            "front_wall",
+            "entry_lintel",
+            "pier",
+            "window",
+            "roof",
+            "sign_panel",
+            "entry_canopy",
+            "porch_column",
+            "annex_foundation",
+            "annex_rear",
+            "annex_side",
+            "annex_roof",
+            "facade_fin",
+            "roof_pad",
+            "pad_h_left",
+            "pad_h_right",
+            "pad_h_cross"
+          ],
+          "partCount": 133,
+          "vertexCount": 1064,
+          "triangles": 1596,
+          "galleryOffset": [
+            0,
+            73.5528,
+            0
+          ],
+          "collision": "bounds only; per-part native collision pending",
+          "runtimeModelId": null
+        },
+        {
+          "id": "site_20_las_venturas_old_venturas",
+          "action": "facility blockout",
+          "bounds": [
+            [
+              -15.938,
+              11.088000000000001
+            ],
+            [
+              -9.6264,
+              8.406400000000001
+            ],
+            [
+              0,
+              10.010000000000002
+            ]
+          ],
+          "siteId": 20,
+          "region": "Las Venturas",
+          "district": "Old Venturas",
+          "profile": "municipal",
+          "floors": 3,
+          "placement": "unassigned",
+          "derivedFrom": "station_shell_municipal",
+          "partNames": [
+            "foundation",
+            "floor",
+            "side",
+            "rear",
+            "front_wall",
+            "entry_lintel",
+            "pier",
+            "window",
+            "roof",
+            "sign_panel",
+            "entry_canopy",
+            "porch_column",
+            "annex_foundation",
+            "annex_rear",
+            "annex_side",
+            "annex_roof",
+            "facade_fin"
+          ],
+          "partCount": 58,
+          "vertexCount": 464,
+          "triangles": 696,
+          "galleryOffset": [
+            36.723600000000005,
+            73.5528,
+            0
+          ],
+          "collision": "bounds only; per-part native collision pending",
+          "runtimeModelId": null
+        },
+        {
+          "id": "site_21_las_venturas_redsands",
+          "action": "facility blockout",
+          "bounds": [
+            [
+              -7.475200000000001,
+              11.212304000000001
+            ],
+            [
+              -5.532000000000001,
+              4.312
+            ],
+            [
+              0,
+              3.6100000000000003
+            ]
+          ],
+          "siteId": 21,
+          "region": "Las Venturas",
+          "district": "Redsands",
+          "profile": "local",
+          "floors": 1,
+          "placement": "unassigned",
+          "derivedFrom": "station_shell_local",
+          "partNames": [
+            "foundation",
+            "floor",
+            "side",
+            "rear",
+            "front_wall",
+            "entry_lintel",
+            "roof",
+            "sign_panel",
+            "entry_canopy",
+            "porch_column",
+            "annex_foundation",
+            "annex_rear",
+            "annex_side",
+            "annex_roof",
+            "facade_fin"
+          ],
+          "partCount": 19,
+          "vertexCount": 152,
+          "triangles": 228,
+          "galleryOffset": [
+            73.44720000000001,
+            73.5528,
+            0
+          ],
+          "collision": "bounds only; per-part native collision pending",
+          "runtimeModelId": null
+        },
+        {
+          "id": "site_22_las_venturas_prickle_pine",
+          "action": "facility blockout",
+          "bounds": [
+            [
+              -8.41064,
+              5.632000000000001
+            ],
+            [
+              -5.8456,
+              4.6256
+            ],
+            [
+              0,
+              3.6100000000000003
+            ]
+          ],
+          "siteId": 22,
+          "region": "Las Venturas",
+          "district": "Prickle Pine",
+          "profile": "local",
+          "floors": 1,
+          "placement": "unassigned",
+          "derivedFrom": "station_shell_local",
+          "partNames": [
+            "foundation",
+            "floor",
+            "side",
+            "rear",
+            "front_wall",
+            "entry_lintel",
+            "roof",
+            "sign_panel",
+            "entry_canopy",
+            "porch_column",
+            "annex_foundation",
+            "annex_rear",
+            "annex_side",
+            "annex_roof",
+            "facade_fin"
+          ],
+          "partCount": 20,
+          "vertexCount": 160,
+          "triangles": 240,
+          "galleryOffset": [
+            110.17080000000001,
+            73.5528,
+            0
+          ],
+          "collision": "bounds only; per-part native collision pending",
+          "runtimeModelId": null
+        },
+        {
+          "id": "site_23_las_venturas_airport",
+          "action": "facility blockout",
+          "bounds": [
+            [
+              -8.7232,
+              13.109264
+            ],
+            [
+              -9.687199999999999,
+              8.4672
+            ],
+            [
+              0,
+              6.884
+            ]
+          ],
+          "siteId": 23,
+          "region": "Las Venturas",
+          "district": "Airport",
+          "profile": "air",
+          "floors": 2,
+          "placement": "unassigned",
+          "derivedFrom": "station_shell_air",
+          "partNames": [
+            "foundation",
+            "floor",
+            "side",
+            "rear",
+            "front_wall",
+            "entry_lintel",
+            "pier",
+            "window",
+            "roof",
+            "sign_panel",
+            "entry_canopy",
+            "porch_column",
+            "annex_foundation",
+            "annex_rear",
+            "annex_side",
+            "annex_roof",
+            "facade_fin",
+            "roof_pad",
+            "pad_h_left",
+            "pad_h_right",
+            "pad_h_cross"
+          ],
+          "partCount": 43,
+          "vertexCount": 344,
+          "triangles": 516,
+          "galleryOffset": [
+            146.89440000000002,
+            73.5528,
+            0
+          ],
+          "collision": "bounds only; per-part native collision pending",
+          "runtimeModelId": null
+        },
+        {
+          "id": "site_24_las_venturas_industrial",
+          "action": "facility blockout",
+          "bounds": [
+            [
+              -15.4884,
+              10.6384
+            ],
+            [
+              -9.6888,
+              8.468800000000002
+            ],
+            [
+              0,
+              10.010000000000002
+            ]
+          ],
+          "siteId": 24,
+          "region": "Las Venturas",
+          "district": "Industrial",
+          "profile": "special",
+          "floors": 3,
+          "placement": "unassigned",
+          "derivedFrom": "station_shell_special",
+          "partNames": [
+            "foundation",
+            "floor",
+            "side",
+            "rear",
+            "front_wall",
+            "entry_lintel",
+            "pier",
+            "window",
+            "roof",
+            "sign_panel",
+            "entry_canopy",
+            "porch_column",
+            "annex_foundation",
+            "annex_rear",
+            "annex_side",
+            "annex_roof",
+            "facade_fin"
+          ],
+          "partCount": 58,
+          "vertexCount": 464,
+          "triangles": 696,
+          "galleryOffset": [
+            183.61800000000002,
+            73.5528,
+            0
+          ],
+          "collision": "bounds only; per-part native collision pending",
+          "runtimeModelId": null
+        },
+        {
+          "id": "site_25_county_dillimore",
+          "action": "facility blockout",
+          "bounds": [
+            [
+              -6.5536,
+              9.811472
+            ],
+            [
+              -6.786400000000001,
+              5.566400000000001
+            ],
+            [
+              0,
+              3.6100000000000003
+            ]
+          ],
+          "siteId": 25,
+          "region": "County",
+          "district": "Dillimore",
+          "profile": "local",
+          "floors": 1,
+          "placement": "unassigned",
+          "derivedFrom": "station_shell_local",
+          "partNames": [
+            "foundation",
+            "floor",
+            "side",
+            "rear",
+            "front_wall",
+            "entry_lintel",
+            "roof",
+            "sign_panel",
+            "entry_canopy",
+            "porch_column",
+            "annex_foundation",
+            "annex_rear",
+            "annex_side",
+            "annex_roof",
+            "facade_fin"
+          ],
+          "partCount": 19,
+          "vertexCount": 152,
+          "triangles": 228,
+          "galleryOffset": [
+            0,
+            98.0704,
+            0
+          ],
+          "collision": "bounds only; per-part native collision pending",
+          "runtimeModelId": null
+        },
+        {
+          "id": "site_26_county_palomino_creek",
+          "action": "facility blockout",
+          "bounds": [
+            [
+              -10.278416000000002,
+              6.860800000000001
+            ],
+            [
+              -5.532000000000001,
+              4.312
+            ],
+            [
+              0,
+              3.6100000000000003
+            ]
+          ],
+          "siteId": 26,
+          "region": "County",
+          "district": "Palomino Creek",
+          "profile": "local",
+          "floors": 1,
+          "placement": "unassigned",
+          "derivedFrom": "station_shell_local",
+          "partNames": [
+            "foundation",
+            "floor",
+            "side",
+            "rear",
+            "front_wall",
+            "entry_lintel",
+            "roof",
+            "sign_panel",
+            "entry_canopy",
+            "porch_column",
+            "annex_foundation",
+            "annex_rear",
+            "annex_side",
+            "annex_roof",
+            "facade_fin"
+          ],
+          "partCount": 20,
+          "vertexCount": 160,
+          "triangles": 240,
+          "galleryOffset": [
+            36.723600000000005,
+            98.0704,
+            0
+          ],
+          "collision": "bounds only; per-part native collision pending",
+          "runtimeModelId": null
+        },
+        {
+          "id": "site_27_county_angel_pine",
+          "action": "facility blockout",
+          "bounds": [
+            [
+              -7.168000000000001,
+              10.745360000000002
+            ],
+            [
+              -5.8456,
+              4.6256
+            ],
+            [
+              0,
+              3.6100000000000003
+            ]
+          ],
+          "siteId": 27,
+          "region": "County",
+          "district": "Angel Pine",
+          "profile": "local",
+          "floors": 1,
+          "placement": "unassigned",
+          "derivedFrom": "station_shell_local",
+          "partNames": [
+            "foundation",
+            "floor",
+            "side",
+            "rear",
+            "front_wall",
+            "entry_lintel",
+            "roof",
+            "sign_panel",
+            "entry_canopy",
+            "porch_column",
+            "annex_foundation",
+            "annex_rear",
+            "annex_side",
+            "annex_roof",
+            "facade_fin"
+          ],
+          "partCount": 21,
+          "vertexCount": 168,
+          "triangles": 252,
+          "galleryOffset": [
+            73.44720000000001,
+            98.0704,
+            0
+          ],
+          "collision": "bounds only; per-part native collision pending",
+          "runtimeModelId": null
+        },
+        {
+          "id": "site_28_county_fort_carson",
+          "action": "facility blockout",
+          "bounds": [
+            [
+              -16.413200000000003,
+              11.563200000000002
+            ],
+            [
+              -8.6792,
+              7.4592
+            ],
+            [
+              0,
+              10.010000000000002
+            ]
+          ],
+          "siteId": 28,
+          "region": "County",
+          "district": "Fort Carson",
+          "profile": "municipal",
+          "floors": 3,
+          "placement": "unassigned",
+          "derivedFrom": "station_shell_municipal",
+          "partNames": [
+            "foundation",
+            "floor",
+            "side",
+            "rear",
+            "front_wall",
+            "entry_lintel",
+            "pier",
+            "window",
+            "roof",
+            "sign_panel",
+            "entry_canopy",
+            "porch_column",
+            "annex_foundation",
+            "annex_rear",
+            "annex_side",
+            "annex_roof",
+            "facade_fin"
+          ],
+          "partCount": 58,
+          "vertexCount": 464,
+          "triangles": 696,
+          "galleryOffset": [
+            110.17080000000001,
+            98.0704,
+            0
+          ],
+          "collision": "bounds only; per-part native collision pending",
+          "runtimeModelId": null
+        },
+        {
+          "id": "site_29_county_bayside",
+          "action": "facility blockout",
+          "bounds": [
+            [
+              -7.832000000000001,
+              11.754640000000002
+            ],
+            [
+              -8.0808,
+              10.860800000000001
+            ],
+            [
+              0,
+              6.8100000000000005
+            ]
+          ],
+          "siteId": 29,
+          "region": "County",
+          "district": "Bayside",
+          "profile": "marine",
+          "floors": 2,
+          "placement": "unassigned",
+          "derivedFrom": "station_shell_marine",
+          "partNames": [
+            "foundation",
+            "floor",
+            "side",
+            "rear",
+            "front_wall",
+            "entry_lintel",
+            "pier",
+            "window",
+            "roof",
+            "sign_panel",
+            "entry_canopy",
+            "porch_column",
+            "annex_foundation",
+            "annex_rear",
+            "annex_side",
+            "annex_roof",
+            "facade_fin",
+            "dock",
+            "dock_post"
+          ],
+          "partCount": 40,
+          "vertexCount": 320,
+          "triangles": 480,
+          "galleryOffset": [
+            146.89440000000002,
+            98.0704,
+            0
+          ],
+          "collision": "bounds only; per-part native collision pending",
+          "runtimeModelId": null
+        },
+        {
+          "id": "site_30_county_el_quebrados",
+          "action": "facility blockout",
+          "bounds": [
+            [
+              -8.877584,
+              5.9392000000000005
+            ],
+            [
+              -6.786400000000001,
+              5.566400000000001
+            ],
+            [
+              0,
+              3.6100000000000003
+            ]
+          ],
+          "siteId": 30,
+          "region": "County",
+          "district": "El Quebrados",
+          "profile": "local",
+          "floors": 1,
+          "placement": "unassigned",
+          "derivedFrom": "station_shell_local",
+          "partNames": [
+            "foundation",
+            "floor",
+            "side",
+            "rear",
+            "front_wall",
+            "entry_lintel",
+            "roof",
+            "sign_panel",
+            "entry_canopy",
+            "porch_column",
+            "annex_foundation",
+            "annex_rear",
+            "annex_side",
+            "annex_roof",
+            "facade_fin"
+          ],
+          "partCount": 20,
+          "vertexCount": 160,
+          "triangles": 240,
+          "galleryOffset": [
+            183.61800000000002,
+            98.0704,
+            0
+          ],
+          "collision": "bounds only; per-part native collision pending",
+          "runtimeModelId": null
+        }
+      ]
+    },
+    "villa_activities": {
+      "count": 20,
+      "triangles": 1420,
+      "meshFile": "villa_activities.obj",
+      "previewFile": "villa_activities.svg",
+      "models": [
+        {
+          "id": "villa_sauna_bench",
+          "action": "sauna",
+          "bounds": [
+            [
+              -0.85,
+              0.85
+            ],
+            [
+              -0.305,
+              0.62
+            ],
+            [
+              0,
+              0.7899999999999999
+            ]
+          ],
+          "partNames": [
+            "base",
+            "slat",
+            "upper_bench"
+          ],
+          "partCount": 10,
+          "vertexCount": 80,
+          "triangles": 120,
+          "galleryOffset": [
+            0,
+            0,
+            0
+          ],
+          "collision": "bounds only; per-part native collision pending",
+          "runtimeModelId": null
+        },
+        {
+          "id": "villa_sauna_heater",
+          "action": "sauna",
+          "bounds": [
+            [
+              -0.215,
+              0.215
+            ],
+            [
+              -0.2525,
+              0.21
+            ],
+            [
+              0,
+              0.73
+            ]
+          ],
+          "partNames": [
+            "housing",
+            "control",
+            "stone"
+          ],
+          "partCount": 11,
+          "vertexCount": 88,
+          "triangles": 132,
+          "galleryOffset": [
+            5.3,
+            0,
+            0
+          ],
+          "collision": "bounds only; per-part native collision pending",
+          "runtimeModelId": null
+        },
+        {
+          "id": "villa_spa_jacuzzi",
+          "action": "spa",
+          "bounds": [
+            [
+              -1.05,
+              1.05
+            ],
+            [
+              -1.43,
+              1.05
+            ],
+            [
+              0,
+              0.84
+            ]
+          ],
+          "partNames": [
+            "base",
+            "side",
+            "water",
+            "step"
+          ],
+          "partCount": 7,
+          "vertexCount": 56,
+          "triangles": 84,
+          "galleryOffset": [
+            10.6,
+            0,
+            0
+          ],
+          "collision": "bounds only; per-part native collision pending",
+          "runtimeModelId": null
+        },
+        {
+          "id": "villa_massage_table",
+          "action": "spa",
+          "bounds": [
+            [
+              -0.36,
+              0.36
+            ],
+            [
+              -0.96,
+              1.115
+            ],
+            [
+              0,
+              0.72
+            ]
+          ],
+          "partNames": [
+            "base",
+            "cushion",
+            "headrest"
+          ],
+          "partCount": 3,
+          "vertexCount": 24,
+          "triangles": 36,
+          "galleryOffset": [
+            15.899999999999999,
+            0,
+            0
+          ],
+          "collision": "bounds only; per-part native collision pending",
+          "runtimeModelId": null
+        },
+        {
+          "id": "villa_game_controller",
+          "action": "gaming",
+          "bounds": [
+            [
+              -0.089,
+              0.089
+            ],
+            [
+              -0.045,
+              0.09
+            ],
+            [
+              0,
+              0.053000000000000005
+            ]
+          ],
+          "partNames": [
+            "body",
+            "grip",
+            "stick",
+            "dpad",
+            "buttons"
+          ],
+          "partCount": 7,
+          "vertexCount": 56,
+          "triangles": 84,
+          "galleryOffset": [
+            21.2,
+            0,
+            0
+          ],
+          "collision": "bounds only; per-part native collision pending",
+          "runtimeModelId": null
+        },
+        {
+          "id": "villa_dj_console",
+          "action": "music",
+          "bounds": [
+            [
+              -0.36,
+              0.36
+            ],
+            [
+              -0.185,
+              0.185
+            ],
+            [
+              0,
+              0.13
+            ]
+          ],
+          "partNames": [
+            "housing",
+            "deck",
+            "slider"
+          ],
+          "partCount": 9,
+          "vertexCount": 72,
+          "triangles": 108,
+          "galleryOffset": [
+            26.5,
+            0,
+            0
+          ],
+          "collision": "bounds only; per-part native collision pending",
+          "runtimeModelId": null
+        },
+        {
+          "id": "villa_pool_pump",
+          "action": "pool utility",
+          "bounds": [
+            [
+              -0.35,
+              0.48
+            ],
+            [
+              -0.17,
+              0.17
+            ],
+            [
+              0,
+              0.56
+            ]
+          ],
+          "partNames": [
+            "base",
+            "motor",
+            "housing",
+            "inlet",
+            "outlet"
+          ],
+          "partCount": 5,
+          "vertexCount": 40,
+          "triangles": 60,
+          "galleryOffset": [
+            0,
+            5.3,
+            0
+          ],
+          "collision": "bounds only; per-part native collision pending",
+          "runtimeModelId": null
+        },
+        {
+          "id": "villa_pool_ladder",
+          "action": "swim",
+          "bounds": [
+            [
+              -0.2625,
+              0.2625
+            ],
+            [
+              -0.0375,
+              0.0375
+            ],
+            [
+              0,
+              1.42
+            ]
+          ],
+          "partNames": [
+            "rail",
+            "rung"
+          ],
+          "partCount": 8,
+          "vertexCount": 64,
+          "triangles": 96,
+          "galleryOffset": [
+            5.3,
+            5.3,
+            0
+          ],
+          "collision": "bounds only; per-part native collision pending",
+          "runtimeModelId": null
+        },
+        {
+          "id": "villa_garden_hose_reel",
+          "action": "garden",
+          "bounds": [
+            [
+              -0.26,
+              0.33
+            ],
+            [
+              -0.24,
+              0.165
+            ],
+            [
+              0,
+              0.51
+            ]
+          ],
+          "partNames": [
+            "base",
+            "reel",
+            "handle",
+            "hose_end"
+          ],
+          "partCount": 4,
+          "vertexCount": 32,
+          "triangles": 48,
+          "galleryOffset": [
+            10.6,
+            5.3,
+            0
+          ],
+          "collision": "bounds only; per-part native collision pending",
+          "runtimeModelId": null
+        },
+        {
+          "id": "villa_security_console",
+          "action": "security",
+          "bounds": [
+            [
+              -0.43,
+              0.43
+            ],
+            [
+              -0.29,
+              0.29
+            ],
+            [
+              0,
+              0.43
+            ]
+          ],
+          "partNames": [
+            "console",
+            "screen",
+            "keypad"
+          ],
+          "partCount": 4,
+          "vertexCount": 32,
+          "triangles": 48,
+          "galleryOffset": [
+            15.899999999999999,
+            5.3,
+            0
+          ],
+          "collision": "bounds only; per-part native collision pending",
+          "runtimeModelId": null
+        },
+        {
+          "id": "villa_tablet",
+          "action": "computer",
+          "bounds": [
+            [
+              -0.125,
+              0.125
+            ],
+            [
+              -0.085,
+              0.085
+            ],
+            [
+              0,
+              0.014
+            ]
+          ],
+          "partNames": [
+            "housing",
+            "display"
+          ],
+          "partCount": 2,
+          "vertexCount": 16,
+          "triangles": 24,
+          "galleryOffset": [
+            21.2,
+            5.3,
+            0
+          ],
+          "collision": "bounds only; per-part native collision pending",
+          "runtimeModelId": null
+        },
+        {
+          "id": "villa_showroom_turntable",
+          "action": "garage showroom",
+          "bounds": [
+            [
+              -2.15,
+              2.15
+            ],
+            [
+              -2.15,
+              2.15
+            ],
+            [
+              0,
+              0.17300000000000001
+            ]
+          ],
+          "partNames": [
+            "platform",
+            "top",
+            "mark"
+          ],
+          "partCount": 4,
+          "vertexCount": 32,
+          "triangles": 48,
+          "galleryOffset": [
+            26.5,
+            5.3,
+            0
+          ],
+          "collision": "bounds only; per-part native collision pending",
+          "runtimeModelId": null
+        },
+        {
+          "id": "villa_terrace_table",
+          "action": "terrace",
+          "bounds": [
+            [
+              -0.6930000000000001,
+              0.6930000000000001
+            ],
+            [
+              -0.3675,
+              0.3675
+            ],
+            [
+              0,
+              0.75
+            ]
+          ],
+          "partNames": [
+            "leg",
+            "top"
+          ],
+          "partCount": 5,
+          "vertexCount": 40,
+          "triangles": 60,
+          "galleryOffset": [
+            0,
+            10.6,
+            0
+          ],
+          "collision": "bounds only; per-part native collision pending",
+          "runtimeModelId": null
+        },
+        {
+          "id": "villa_guest_luggage",
+          "action": "guest suite",
+          "bounds": [
+            [
+              -0.24,
+              0.24
+            ],
+            [
+              -0.115,
+              0.115
+            ],
+            [
+              0,
+              0.8750000000000001
+            ]
+          ],
+          "partNames": [
+            "shell",
+            "wheel",
+            "handle_rail",
+            "handle"
+          ],
+          "partCount": 6,
+          "vertexCount": 80,
+          "triangles": 136,
+          "galleryOffset": [
+            5.3,
+            10.6,
+            0
+          ],
+          "collision": "bounds only; per-part native collision pending",
+          "runtimeModelId": null
+        },
+        {
+          "id": "villa_meeting_table",
+          "action": "executive meeting",
+          "bounds": [
+            [
+              -1.815,
+              1.815
+            ],
+            [
+              -0.60375,
+              0.60375
+            ],
+            [
+              0,
+              0.75
+            ]
+          ],
+          "partNames": [
+            "leg",
+            "top"
+          ],
+          "partCount": 5,
+          "vertexCount": 40,
+          "triangles": 60,
+          "galleryOffset": [
+            10.6,
+            10.6,
+            0
+          ],
+          "collision": "bounds only; per-part native collision pending",
+          "runtimeModelId": null
+        },
+        {
+          "id": "villa_office_chair",
+          "action": "lieutenant office",
+          "bounds": [
+            [
+              -0.2919,
+              0.2919
+            ],
+            [
+              -0.275,
+              0.29100000000000004
+            ],
+            [
+              0,
+              1.12
+            ]
+          ],
+          "partNames": [
+            "leg",
+            "cushion",
+            "back_support",
+            "back",
+            "armrest"
+          ],
+          "partCount": 10,
+          "vertexCount": 80,
+          "triangles": 120,
+          "galleryOffset": [
+            15.899999999999999,
+            10.6,
+            0
+          ],
+          "collision": "bounds only; per-part native collision pending",
+          "runtimeModelId": null
+        },
+        {
+          "id": "villa_pet_scratching_post",
+          "action": "pet play",
+          "bounds": [
+            [
+              -0.275,
+              0.275
+            ],
+            [
+              -0.275,
+              0.275
+            ],
+            [
+              0,
+              0.97
+            ]
+          ],
+          "partNames": [
+            "base",
+            "post",
+            "platform"
+          ],
+          "partCount": 3,
+          "vertexCount": 24,
+          "triangles": 36,
+          "galleryOffset": [
+            21.2,
+            10.6,
+            0
+          ],
+          "collision": "bounds only; per-part native collision pending",
+          "runtimeModelId": null
+        },
+        {
+          "id": "villa_food_tray",
+          "action": "dining",
+          "bounds": [
+            [
+              -0.225,
+              0.225
+            ],
+            [
+              -0.16,
+              0.16
+            ],
+            [
+              0,
+              0.155
+            ]
+          ],
+          "partNames": [
+            "tray",
+            "plate",
+            "food",
+            "cup"
+          ],
+          "partCount": 4,
+          "vertexCount": 32,
+          "triangles": 48,
+          "galleryOffset": [
+            26.5,
+            10.6,
+            0
+          ],
+          "collision": "bounds only; per-part native collision pending",
+          "runtimeModelId": null
+        },
+        {
+          "id": "villa_cinema_screen",
+          "action": "cinema",
+          "bounds": [
+            [
+              -1.8,
+              1.8
+            ],
+            [
+              -0.06999999999999999,
+              0.05
+            ],
+            [
+              0,
+              2
+            ]
+          ],
+          "partNames": [
+            "frame",
+            "screen"
+          ],
+          "partCount": 2,
+          "vertexCount": 16,
+          "triangles": 24,
+          "galleryOffset": [
+            0,
+            15.899999999999999,
+            0
+          ],
+          "collision": "bounds only; per-part native collision pending",
+          "runtimeModelId": null
+        },
+        {
+          "id": "villa_gym_bench",
+          "action": "fitness",
+          "bounds": [
+            [
+              -0.325,
+              0.325
+            ],
+            [
+              -0.675,
+              0.675
+            ],
+            [
+              0,
+              0.54
+            ]
+          ],
+          "partNames": [
+            "foot",
+            "beam",
+            "pad"
+          ],
+          "partCount": 4,
+          "vertexCount": 32,
+          "triangles": 48,
+          "galleryOffset": [
+            5.3,
+            15.899999999999999,
+            0
+          ],
+          "collision": "bounds only; per-part native collision pending",
+          "runtimeModelId": null
+        }
+      ]
+    },
+    "vehicle_states": {
+      "count": 10,
+      "triangles": 668,
+      "meshFile": "vehicle_states.obj",
+      "previewFile": "vehicle_states.svg",
+      "models": [
+        {
+          "id": "car_door_left_open",
+          "action": "door",
+          "bounds": [
+            [
+              -0.5095701589535484,
+              0.11216909394423777
+            ],
+            [
+              -0.024721531302215053,
+              0.7974662608521201
+            ],
+            [
+              0,
+              0.55
+            ]
+          ],
+          "pivot": [
+            -0.475,
+            0,
+            0
+          ],
+          "axis": "Z",
+          "angleRadians": 0.95,
+          "partNames": [
+            "outer_panel",
+            "interior_trim",
+            "handle"
+          ],
+          "partCount": 3,
+          "vertexCount": 24,
+          "triangles": 36,
+          "galleryOffset": [
+            0,
+            0,
+            0
+          ],
+          "collision": "bounds only; per-part native collision pending",
+          "runtimeModelId": null
+        },
+        {
+          "id": "car_door_right_open",
+          "action": "door",
+          "bounds": [
+            [
+              -0.11216909394423777,
+              0.5095701589535484
+            ],
+            [
+              -0.024721531302215053,
+              0.7974662608521201
+            ],
+            [
+              0,
+              0.55
+            ]
+          ],
+          "pivot": [
+            0.475,
+            0,
+            0
+          ],
+          "axis": "Z",
+          "angleRadians": -0.95,
+          "partNames": [
+            "outer_panel",
+            "interior_trim",
+            "handle"
+          ],
+          "partCount": 3,
+          "vertexCount": 24,
+          "triangles": 36,
+          "galleryOffset": [
+            2.45,
+            0,
+            0
+          ],
+          "collision": "bounds only; per-part native collision pending",
+          "runtimeModelId": null
+        },
+        {
+          "id": "trunk_lid_open",
+          "action": "hinge",
+          "bounds": [
+            [
+              -0.7,
+              0.7
+            ],
+            [
+              0.02660685075220065,
+              0.4381005306262985
+            ],
+            [
+              -0.013368110400921543,
+              0.7183810178168387
+            ]
+          ],
+          "pivot": [
+            0,
+            0.36,
+            0
+          ],
+          "axis": "X",
+          "angleRadians": -1.1,
+          "partNames": [
+            "outer",
+            "handle"
+          ],
+          "partCount": 2,
+          "vertexCount": 16,
+          "triangles": 24,
+          "galleryOffset": [
+            4.9,
+            0,
+            0
+          ],
+          "collision": "bounds only; per-part native collision pending",
+          "runtimeModelId": null
+        },
+        {
+          "id": "bonnet_open",
+          "action": "hinge",
+          "bounds": [
+            [
+              -0.725,
+              0.725
+            ],
+            [
+              -0.01723099459656874,
+              0.6349595838352203
+            ],
+            [
+              -0.03469692902376061,
+              1.026180305769059
+            ]
+          ],
+          "pivot": [
+            0,
+            0.55,
+            0
+          ],
+          "axis": "X",
+          "angleRadians": -1.05,
+          "partNames": [
+            "panel",
+            "rib"
+          ],
+          "partCount": 3,
+          "vertexCount": 24,
+          "triangles": 36,
+          "galleryOffset": [
+            7.3500000000000005,
+            0,
+            0
+          ],
+          "collision": "bounds only; per-part native collision pending",
+          "runtimeModelId": null
+        },
+        {
+          "id": "car_window_lowered",
+          "action": "window",
+          "bounds": [
+            [
+              -0.47,
+              0.47
+            ],
+            [
+              -0.03,
+              0.03
+            ],
+            [
+              -0.06,
+              0.045
+            ]
+          ],
+          "partNames": [
+            "seal",
+            "glass_edge"
+          ],
+          "partCount": 2,
+          "vertexCount": 16,
+          "triangles": 24,
+          "galleryOffset": [
+            9.8,
+            0,
+            0
+          ],
+          "collision": "bounds only; per-part native collision pending",
+          "runtimeModelId": null
+        },
+        {
+          "id": "windshield_broken",
+          "action": "damage",
+          "bounds": [
+            [
+              -0.725,
+              0.725
+            ],
+            [
+              -0.04,
+              0.04
+            ],
+            [
+              0,
+              0.67
+            ]
+          ],
+          "partNames": [
+            "seal",
+            "fragment_left",
+            "fragment_right"
+          ],
+          "partCount": 5,
+          "vertexCount": 40,
+          "triangles": 60,
+          "galleryOffset": [
+            12.25,
+            0,
+            0
+          ],
+          "collision": "bounds only; per-part native collision pending",
+          "runtimeModelId": null
+        },
+        {
+          "id": "fuel_door_closed",
+          "action": "refuel",
+          "bounds": [
+            [
+              -0.095,
+              0.095
+            ],
+            [
+              -0.0175,
+              0.0175
+            ],
+            [
+              0,
+              0.19
+            ]
+          ],
+          "partNames": [
+            "panel"
+          ],
+          "partCount": 1,
+          "vertexCount": 8,
+          "triangles": 12,
+          "galleryOffset": [
+            0,
+            1.8221877921543352,
+            0
+          ],
+          "collision": "bounds only; per-part native collision pending",
+          "runtimeModelId": null
+        },
+        {
+          "id": "fuel_door_open",
+          "action": "refuel",
+          "bounds": [
+            [
+              -0.11750000000000001,
+              0.095
+            ],
+            [
+              -0.185,
+              0.02
+            ],
+            [
+              0,
+              0.19
+            ]
+          ],
+          "partNames": [
+            "frame",
+            "door"
+          ],
+          "partCount": 2,
+          "vertexCount": 16,
+          "triangles": 24,
+          "galleryOffset": [
+            2.45,
+            1.8221877921543352,
+            0
+          ],
+          "collision": "bounds only; per-part native collision pending",
+          "runtimeModelId": null
+        },
+        {
+          "id": "wheel_worn",
+          "action": "tyre wear",
+          "bounds": [
+            [
+              -0.11,
+              0.135
+            ],
+            [
+              -0.307098,
+              0.307098
+            ],
+            [
+              0.022902000000000033,
+              0.637098
+            ]
+          ],
+          "partNames": [
+            "tyre",
+            "rim",
+            "hub"
+          ],
+          "partCount": 3,
+          "vertexCount": 176,
+          "triangles": 344,
+          "galleryOffset": [
+            4.9,
+            1.8221877921543352,
+            0
+          ],
+          "collision": "bounds only; per-part native collision pending",
+          "runtimeModelId": null
+        },
+        {
+          "id": "cargo_case_open",
+          "action": "cargo",
+          "bounds": [
+            [
+              -0.30000000000000004,
+              0.30000000000000004
+            ],
+            [
+              -0.21750000000000003,
+              0.245
+            ],
+            [
+              0,
+              0.78
+            ]
+          ],
+          "partNames": [
+            "base",
+            "side",
+            "wall",
+            "lid"
+          ],
+          "partCount": 6,
+          "vertexCount": 48,
+          "triangles": 72,
+          "galleryOffset": [
+            7.3500000000000005,
+            1.8221877921543352,
+            0
+          ],
+          "collision": "bounds only; per-part native collision pending",
+          "runtimeModelId": null
+        }
+      ]
+    },
+    "aircraft_states": {
+      "count": 5,
+      "triangles": 892,
+      "meshFile": "aircraft_states.obj",
+      "previewFile": "aircraft_states.svg",
+      "models": [
+        {
+          "id": "aircraft_flap_deployed",
+          "action": "flight control",
+          "bounds": [
+            [
+              -1.125,
+              1.125
+            ],
+            [
+              -0.17416095684696367,
+              0.27453679262286396
+            ],
+            [
+              -0.03914689807001072,
+              0.22412112495649364
+            ]
+          ],
+          "axis": "X",
+          "pivot": [
+            0,
+            0.15,
+            0
+          ],
+          "angleRadians": -0.45,
+          "partNames": [
+            "surface",
+            "hinge"
+          ],
+          "partCount": 3,
+          "vertexCount": 24,
+          "triangles": 36,
+          "galleryOffset": [
+            0,
+            0,
+            0
+          ],
+          "collision": "bounds only; per-part native collision pending",
+          "runtimeModelId": null
+        },
+        {
+          "id": "aircraft_aileron_up",
+          "action": "flight control",
+          "bounds": [
+            [
+              -0.725,
+              0.725
+            ],
+            [
+              -0.1429573138670915,
+              0.1356699526631159
+            ],
+            [
+              -0.08422325889848178,
+              0.06244075113887233
+            ]
+          ],
+          "axis": "X",
+          "pivot": [
+            0,
+            0.15,
+            0
+          ],
+          "angleRadians": 0.3,
+          "partNames": [
+            "surface"
+          ],
+          "partCount": 1,
+          "vertexCount": 8,
+          "triangles": 12,
+          "galleryOffset": [
+            3.25,
+            0,
+            0
+          ],
+          "collision": "bounds only; per-part native collision pending",
+          "runtimeModelId": null
+        },
+        {
+          "id": "aircraft_aileron_down",
+          "action": "flight control",
+          "bounds": [
+            [
+              -0.725,
+              0.725
+            ],
+            [
+              -0.12227089940079774,
+              0.15635636712940967
+            ],
+            [
+              0.004432803099920089,
+              0.1510968131372742
+            ]
+          ],
+          "axis": "X",
+          "pivot": [
+            0,
+            0.15,
+            0
+          ],
+          "angleRadians": -0.3,
+          "partNames": [
+            "surface"
+          ],
+          "partCount": 1,
+          "vertexCount": 8,
+          "triangles": 12,
+          "galleryOffset": [
+            6.5,
+            0,
+            0
+          ],
+          "collision": "bounds only; per-part native collision pending",
+          "runtimeModelId": null
+        },
+        {
+          "id": "aircraft_gear_retracted",
+          "action": "gear",
+          "bounds": [
+            [
+              -0.275,
+              0.275
+            ],
+            [
+              -0.00003981633553666317,
+              1.3849995608605907
+            ],
+            [
+              1.0741480302959874,
+              1.7041478305430433
+            ]
+          ],
+          "axis": "X",
+          "pivot": [
+            0,
+            0,
+            1.39
+          ],
+          "angleRadians": 1.57,
+          "partNames": [
+            "strut",
+            "piston",
+            "tyre",
+            "rim",
+            "axle"
+          ],
+          "partCount": 7,
+          "vertexCount": 360,
+          "triangles": 700,
+          "galleryOffset": [
+            9.75,
+            0,
+            0
+          ],
+          "collision": "bounds only; per-part native collision pending",
+          "runtimeModelId": null
+        },
+        {
+          "id": "aircraft_seat_reclined",
+          "action": "seat",
+          "bounds": [
+            [
+              -0.27309999999999995,
+              0.27309999999999995
+            ],
+            [
+              -0.31,
+              0.44939992877470225
+            ],
+            [
+              0,
+              1.1376681449564396
+            ]
+          ],
+          "axis": "X",
+          "angleRadians": -0.22,
+          "partNames": [
+            "leg",
+            "cushion",
+            "back_support",
+            "back",
+            "armrest",
+            "headrest"
+          ],
+          "partCount": 11,
+          "vertexCount": 88,
+          "triangles": 132,
+          "galleryOffset": [
+            13,
+            0,
+            0
+          ],
+          "collision": "bounds only; per-part native collision pending",
+          "runtimeModelId": null
+        }
+      ]
+    }
+  },
+  "totalModels": 65,
+  "totalTriangles": 19372
+}
