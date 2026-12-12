@@ -8,6 +8,7 @@
 #include "extensions/LivingWorld/LieutenantPresencePolicy.h"
 #include "extensions/LivingWorld/HqConvoyOrder.h"
 #include "extensions/LivingWorld/ChauffeurService.h"
+#include "extensions/LivingWorld/DirectorSaveCodec.h"
 #include "TaskSimpleChat.h"
 #include "TaskManager.h"
 #include "TaskComplexGoToPointAndStandStill.h"
@@ -380,7 +381,15 @@ void LivingWorldDirectorDebugModule::SyncChauffeurGate() const {
 }
 
 void LivingWorldDirectorDebugModule::Update() {
+    if (m_DirectorReadOnly) {
+        SharedChauffeurService().directorBusy = true;
+        return;
+    }
     const auto now = static_cast<std::uint32_t>(CTimer::GetTimeInMS());
+    if (m_RebaseAccountingClock) {
+        m_World.Economy().RebaseClock(now);
+        m_RebaseAccountingClock = false;
+    }
     m_World.Tick(now);
     auto* player = FindPlayerPed();
     const bool playerAlive = player && player->IsAlive();
@@ -460,6 +469,11 @@ void LivingWorldDirectorDebugModule::RenderWindow() {
     if (!m_IsOpen) return;
     ImGui::SetNextWindowSize({580.0f, 520.0f}, ImGuiCond_FirstUseEver);
     if (ImGui::Begin("Living World - Director (experimental)", &m_IsOpen)) {
+        if (m_DirectorReadOnly) {
+            ImGui::TextWrapped("DIRECTOR RECOVERY: unsupported or invalid save. Original JSON retained. Editing and simulation disabled. Back up DebugModules.json before repair.");
+            ImGui::End();
+            return;
+        }
         ImGui::TextWrapped("Independent GPS contracts for recruited lieutenants; police, social and budget are simulated.");
         if (ImGui::BeginTabBar("WorldDirectorTabs")) {
             if (ImGui::BeginTabItem("GPS contract")) {
@@ -498,7 +512,7 @@ void LivingWorldDirectorDebugModule::RenderWindow() {
         }
         ImGui::Separator();
         ImGui::TextWrapped("%s", m_Status.c_str());
-        ImGui::TextDisabled("All simulated records reset on restart. CJ's actual GTA money and game saves stay unchanged.");
+        ImGui::TextDisabled("Director metadata saved in DebugModules.json; live links, tasks and contracts reset. CJ money and game saves stay unchanged.");
         SyncChauffeurGate();
     }
     ImGui::End();
@@ -652,7 +666,7 @@ void LivingWorldDirectorDebugModule::RenderSocial() {
             ? "Selected reference and contract cleared; other lieutenants unchanged."
             : "Selected contact is not linked.";
     }
-    ImGui::TextDisabled("Real NPC linkage and contracts are session-only.");
+    ImGui::TextDisabled("Contact metadata persists; real NPC linkage and contracts are session-only.");
     ImGui::Combo("Invitation", &m_InvitationType, types, 5);
     if (ImGui::Button("Invite selected contact")) {
         m_Status = m_SelectedContactId > 0 && m_World.Social().Invite(
@@ -1150,25 +1164,74 @@ void LivingWorldDirectorDebugModule::RenderEconomy() {
     }
 }
 
-// Save window state only. No fictional balances or characters are serialized.
+// Only logical state is serialized; never write native entity references or active contracts.
 json LivingWorldDirectorDebugModule::Serialize() const {
-    return json{{"open", m_IsOpen}};
+    if (m_DirectorReadOnly) return m_UnreadableDirectorState;
+    DirectorSaveData data;
+    data.economy = m_World.Economy().Save();
+    data.nextContactId = m_World.Social().NextId();
+    data.contacts = m_World.Social().Contacts();
+    if (m_Headquarters.HasCenter()) data.center = m_Headquarters.Center();
+    for (const auto& office : m_Headquarters.Offices())
+        if (office.contactId) data.offices.push_back(office);
+    for (const auto& e : m_Staff.Entries()) {
+        if (!e.contactId) continue;
+        data.staff.push_back({e.contactId, e.role, e.start, e.end, e.post,
+            e.patrol.area >= 0 ? std::optional<StaffPoint>{e.patrol} : std::nullopt, e.salary});
+    }
+    data.household = static_cast<std::uint64_t>(m_HouseholdCost);
+    auto state = DirectorSaveCodec<json>::Encode(data);
+    state["open"] = m_IsOpen;
+    return state;
 }
 void LivingWorldDirectorDebugModule::Deserialize(const json& state) {
-    // A serialized contact ID can never identify the same native GTA ped.
+    auto reject = [this, &state]() {
+        m_DirectorReadOnly = true;
+        m_UnreadableDirectorState = state;
+        m_StaffRoutine.Disable();
+        m_HqRoutine.Disable();
+        SharedChauffeurService().directorBusy = true;
+        m_Status = "Invalid director save; original preserved. Back up DebugModules.json.";
+    };
+    if (!state.is_object() || (state.contains("open") && !state.at("open").is_boolean())) {
+        reject();
+        return;
+    }
+    if (state.contains("open")) m_IsOpen = state.at("open").get<bool>();
+    DirectorSaveData data;
+    EstateEconomy economy;
+    SocialRelations social;
+    HeadquartersPolicy hq;
+    EstateStaffRoster<CPed> staff;
+    try {
+        if (state.contains("version")) data = DirectorSaveCodec<json>::Decode(state);
+        else if (!(state.empty() || (state.size() == 1 && state.contains("open")))) {
+            reject();
+            return;
+        }
+        if (!BuildDirectorState(data, 0, economy, social, hq, staff)) {
+            reject();
+            return;
+        }
+    } catch (const json::exception&) {
+        reject();
+        return;
+    } catch (const std::invalid_argument&) {
+        reject();
+        return;
+    }
+
+    // Validation succeeded; only now replace the previous logical state.
     ClearBoundLieutenants();
-    m_Staff.Clear(ReleaseStaffRef);
+    m_Staff.ReplaceUnlinked(staff, ReleaseStaffRef);
+    m_World = {};
+    m_World.Economy() = std::move(economy);
+    m_World.Social() = std::move(social);
+    m_Headquarters = hq;
+    m_HouseholdCost = static_cast<int>(data.household);
+    m_HouseholdDraft = m_HouseholdCost;
+    m_RebaseAccountingClock = true;
     m_StaffRoutine.Disable();
-    m_StaffRole = 0;
-    m_StaffStart = 8;
-    m_StaffEnd = 16;
-    m_StaffSalary = 200;
-    m_HouseholdCost = 0;
-    m_HouseholdDraft = 0;
-    m_World.Economy() = {};
-    m_LastCycleResult = EstateCycleResult::NotStarted;
-    m_Headquarters = {};
-    m_HeadquartersDuty = 0;
     m_HqRoutine.Disable();
     SharedHqConvoyOrder().Cancel();
     m_Meeting = {};
@@ -1176,8 +1239,15 @@ void LivingWorldDirectorDebugModule::Deserialize(const json& state) {
     m_HasMeetingRoom = false;
     m_MeetingRoom = {};
     m_MeetingLastDispatch = 0;
-    if (!state.is_object()) return;
-    if (const auto it = state.find("open"); it != state.end() && it->is_boolean()) {
-        m_IsOpen = it->get<bool>();
-    }
+    m_HasWaypoint = false;
+    m_DeliveryCredited = false;
+    m_DeliveryTarget = {};
+    m_SelectedContactId = 0;
+    m_ObserveWanted = false;
+    m_WantedBaselineReady = false;
+    m_HasPoliceReport = false;
+    m_LastCycleResult = EstateCycleResult::NotStarted;
+    m_DirectorReadOnly = false;
+    m_UnreadableDirectorState = json{};
+    m_Status = "Director metadata loaded. Rebind live staff and lieutenants before enabling routines.";
 }
