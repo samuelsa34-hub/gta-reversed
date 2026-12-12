@@ -12,6 +12,7 @@
 #include <utility>
 #include <vector>
 #include "GarageParkingPolicy.h"
+#include "VehicleLifePolicy.h"
 
 namespace livingworld {
 
@@ -31,6 +32,7 @@ struct GarageVehicle {
     bool parkedAtSavedSpot{};
     std::uint8_t estateBay{}; // 0 = unassigned; local mansion bay ID, not a world position.
     std::uint64_t acquisitionCost{};
+    VehicleCondition condition{};
 };
 
 // Owns garage metadata, never live GTA vehicle pointers or game assets.
@@ -49,6 +51,10 @@ public:
     static constexpr std::uint64_t MaxAcquisitionCost = 10'000'000;
     const GarageVehicle* Find(std::uint32_t id) const noexcept {
         for (const auto& v : m_Records) if (v.id == id) return &v;
+        return nullptr;
+    }
+    VehicleCondition* Condition(std::uint32_t id) noexcept {
+        for(auto& v:m_Records) if(v.id==id) return &v.condition;
         return nullptr;
     }
     // Explicit sandbox provisioning, not a transfer from GTA's native inventory.
@@ -300,7 +306,7 @@ private:
     static bool ValidRecord(const GarageVehicle& v) {
         if (v.id == 0 || v.id > 1'000'000 || v.modelId <= 0 ||
             !ValidLabel(v.nickname, 48) || !ValidLabel(v.garage, 32) || !ValidPlate(v.plate) ||
-            v.estateBay > EstateBayCount || v.acquisitionCost > MaxAcquisitionCost) return false;
+            v.estateBay > EstateBayCount || v.acquisitionCost > MaxAcquisitionCost || !v.condition.Valid()) return false;
         for (const float coord : v.lastPosition) if (!std::isfinite(coord)) return false;
         if (v.trunk.size() > MaxTrunkItemTypes) return false;
         for (std::size_t i = 0; i < v.trunk.size(); ++i) {

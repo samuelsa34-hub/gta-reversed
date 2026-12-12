@@ -59,6 +59,7 @@ bool LivingWorldGarageDebugModule::BindSessionCar(CVehicle* car, std::uint32_t i
 void LivingWorldGarageDebugModule::Update() {
     m_Fleet.Prune(ReleaseFleetRef);
     m_Cars.Prune();
+    UpdateVehicleLife();
 }
 
 void LivingWorldGarageDebugModule::RenderMenuEntry() {
@@ -274,6 +275,7 @@ void LivingWorldGarageDebugModule::RenderWindow() {
         ImGui::EndDisabled();
         ImGui::TextDisabled("Transactions are sandbox bookkeeping, not a dealership, theft detector or native money transfer.");
         RenderVehicleInteractions();
+        RenderVehicleLife();
         ImGui::EndDisabled();
         ImGui::Separator();
         ImGui::TextWrapped("%s", m_Status.c_str());
@@ -444,6 +446,151 @@ void LivingWorldGarageDebugModule::RenderVehicleInteractions() {
         ImGui::BulletText("%s : %u", item.name.c_str(), static_cast<unsigned>(item.quantity));
 }
 
+namespace {
+std::array<float,3> LifePosition(const CEntity* e) {
+    const auto p=e->GetPosition(); return {p.x,p.y,p.z};
+}
+bool LifeCarSafe(CVehicle* car) {
+    return car && car->IsAutomobile() && car->IsSubAutomobile() &&
+        !car->IsMissionVehicle() && car->GetStatus()!=STATUS_WRECKED &&
+        !car->m_pFire && !car->vehicleFlags.bIsDrowning &&
+        !car->vehicleFlags.bIsRCVehicle && !car->vehicleFlags.bIsLawEnforcer &&
+        !car->vehicleFlags.bIsAmbulanceOnDuty && !car->vehicleFlags.bIsFireTruckOnDuty &&
+        car->GetHealth()>250.f;
+}
+bool LifeContextSafe(CPlayerPed* p) {
+    const auto& bridge=livingworld::SharedChauffeurService();
+    const auto& order=livingworld::SharedHqConvoyOrder();
+    return p && p->IsAlive() && p->GetWantedLevel()==0 && !CTheScripts::IsPlayerOnAMission() &&
+        !bridge.convoyRegistered && !bridge.service.Active() && !bridge.directorBusy &&
+        !order.Pending() && !order.Dispatched();
+}
+}
+
+void LivingWorldGarageDebugModule::UpdateVehicleLife() {
+    auto* player=FindPlayerPed();
+    auto* car=FindPlayerVehicle(0,true);
+    const auto id=m_Cars.IdOf(car);
+    auto* condition=m_Garage.Condition(id);
+    const auto* record=m_Garage.Find(id);
+    if(m_GarageReadOnly||!m_TrackDriving||!LifeContextSafe(player)||!LifeCarSafe(car)||
+        !player->bInVehicle||player->m_pVehicle!=car||car->m_pDriver!=player||
+        !condition||!record||record->modelId!=static_cast<int>(car->GetModelIndex())||
+        player->GetAreaCode()!=car->GetAreaCode()) {
+        m_HaveSample=false;m_LastSpeed=0;return;
+    }
+    const auto now=static_cast<std::uint32_t>(CTimer::GetTimeInMS());
+    const auto pos=LifePosition(car);
+    const auto area=static_cast<int>(car->GetAreaCode());
+    if(!m_HaveSample||m_SampleId!=id||m_SampleArea!=area) {
+        m_HaveSample=true;m_SampleId=id;m_SampleArea=area;m_SampleTime=now;m_SamplePosition=pos;
+        m_LastSpeed=0;return;
+    }
+    const auto elapsed=now-m_SampleTime;
+    if(elapsed<250u)return;
+    const auto dx=static_cast<double>(pos[0])-m_SamplePosition[0];
+    const auto dy=static_cast<double>(pos[1])-m_SamplePosition[1];
+    const auto dz=static_cast<double>(pos[2])-m_SamplePosition[2];
+    const auto distance=std::sqrt(dx*dx+dy*dy+dz*dz);
+    m_SampleTime=now;m_SamplePosition=pos;
+    auto* automobile=static_cast<CAutomobile*>(car);
+    livingworld::DrivingSample sample{elapsed/1000.,distance,
+        std::clamp(std::fabs(static_cast<double>(car->m_GasPedal)),0.,1.),
+        std::clamp(std::fabs(static_cast<double>(car->m_BrakePedal)),0.,1.),
+        std::clamp(std::fabs(static_cast<double>(car->m_fSteerAngle)),0.,1.),
+        static_cast<bool>(car->vehicleFlags.bEngineOn),{}};
+    for(std::size_t i=0;i<4;i++) sample.slipping[i]=
+        automobile->m_WheelStates[i]==WHEEL_STATE_SPINNING||
+        automobile->m_WheelStates[i]==WHEEL_STATE_SKIDDING;
+    if(livingworld::SimulateDrive(*condition,sample)){
+        m_LastSpeed=distance/sample.seconds*3.6;
+        // Opt-in native effect only for the exact CJ-driven car in safe free roam.
+        // Never set engine-broken, force a restart, or change global handling.
+        if(m_FuelCutoff&&condition->fuel<=0) automobile->SetEngineState(false);
+    }else m_LastSpeed=0;
+}
+
+void LivingWorldGarageDebugModule::RenderVehicleLife() {
+    using namespace livingworld;
+    if(!ImGui::CollapsingHeader("Fuel, driving telemetry and workshop"))return;
+    if(ImGui::Checkbox("Track registered CJ-driven cars (opt-in)",&m_TrackDriving)){
+        m_HaveSample=false;m_LastSpeed=0;
+    }
+    ImGui::Checkbox("Experimental native engine cutoff at empty tank",&m_FuelCutoff);
+    ImGui::TextWrapped("Tracking pauses during missions, transport, wanted level, invalid samples and non-CJ driving. Wear and temperatures are virtual, not global handling changes.");
+    auto* player=FindPlayerPed();
+    auto* car=SelectedCar();
+    auto* condition=m_Garage.Condition(m_SelectedId);
+    if(condition){
+        ImGui::Text("Fuel %.2f / %.0f L | Odometer %.3f km",condition->fuel,VehicleCondition::Tank,condition->kilometres);
+        ImGui::ProgressBar(static_cast<float>(condition->fuel/VehicleCondition::Tank));
+        ImGui::Text("Oil %.1f%% | Brakes %.1f%% | Engine %.1f C | Brakes %.1f C",
+            condition->oil,condition->brakes,condition->engineTemperature,condition->brakeTemperature);
+        for(std::size_t i=0;i<4;i++) ImGui::Text("Native wheel index %zu: tread %.1f%%",i,condition->tyres[i]);
+        if(condition->fuel<5) ImGui::TextDisabled("LOW FUEL");
+        if(condition->oil<20||condition->brakes<20||*std::min_element(condition->tyres.begin(),condition->tyres.end())<20)
+            ImGui::TextDisabled("SERVICE DUE");
+        if(condition->engineTemperature>105||condition->brakeTemperature>350)ImGui::TextDisabled("HIGH SIMULATED TEMPERATURE");
+    }
+    if(car&&LifeCarSafe(car)){
+        const auto* a=static_cast<CAutomobile*>(car);
+        ImGui::Text("Observed gear %u | native dirt %.1f | throttle %.2f | brake %.2f",
+            static_cast<unsigned>(car->m_nCurrentGear),car->m_fDirtLevel,car->m_GasPedal,car->m_BrakePedal);
+        if(m_HaveSample&&m_SampleId==m_SelectedId)ImGui::Text("Sampled speed %.1f km/h",m_LastSpeed);
+        for(std::size_t i=0;i<4;i++)ImGui::TextDisabled("Wheel %zu: suspension %.2f | state %d",
+            i,a->m_fWheelsSuspensionCompression[i],static_cast<int>(a->m_WheelStates[i]));
+    }
+    const char* names[]={"Fuel pump","Workshop","Car wash"};
+    ImGui::Combo("Service point type",&m_ServiceLocationType,names,3);
+    auto& point=m_ServiceLocations[static_cast<std::size_t>(m_ServiceLocationType)];
+    if(ImGui::Button("Mark service point at CJ")){
+        if(LifeContextSafe(player)&&!player->bInVehicle){
+            ServiceLocation candidate{true,LifePosition(player),static_cast<int>(player->GetAreaCode())};
+            if(candidate.Valid()){point=candidate;m_Status="Service point recorded (logical, no new building).";}
+        }
+    }
+    ImGui::SameLine();
+    if(ImGui::Button("Clear selected service point"))point={};
+    for(std::size_t i=0;i<m_ServiceLocations.size();i++){
+        const auto& p=m_ServiceLocations[i];
+        ImGui::TextDisabled("%s: %s (%.1f, %.1f, %.1f / area %d)",names[i],
+            p.marked?"marked":"unset",p.point[0],p.point[1],p.point[2],p.area);
+    }
+    const auto* record=m_Garage.Find(m_SelectedId);
+    const bool ready=condition&&record&&LifeContextSafe(player)&&LifeCarSafe(car)&&
+        record->modelId==static_cast<int>(car->GetModelIndex())&&!player->bInVehicle&&
+        player->GetAreaCode()==car->GetAreaCode()&&
+        !car->m_pDriver&&!car->m_nNumPassengers&&!car->m_nNumGettingIn&&!car->vehicleFlags.bEngineOn&&
+        car->GetMoveSpeed().SquaredMagnitude2D()<=sq(0.02f)&&std::fabs(car->GetMoveSpeed().z)<=.02f&&
+        (player->GetPosition()-car->GetPosition()).SquaredMagnitude2D()<=sq(5.f)&&
+        std::fabs(player->GetPosition().z-car->GetPosition().z)<=2.f;
+    const char* services[]={"Fill tank","Replace all tyres","Change oil","Replace brakes","Wash body"};
+    const unsigned locations[]={0,1,1,1,2};
+    for(unsigned i=0;i<5;i++){
+        const auto kind=static_cast<VehicleService>(i);
+        const auto q=condition?QuoteService(*condition,kind):ServiceQuote{};
+        const auto& location=m_ServiceLocations[locations[i]];
+        const bool atPoint=ready&&location.Near(LifePosition(car),static_cast<int>(car->GetAreaCode()))&&
+            location.Near(LifePosition(player),static_cast<int>(player->GetAreaCode()));
+        ImGui::PushID(static_cast<int>(i));
+        ImGui::BeginDisabled(!atPoint||!q.price);
+        if(ImGui::Button(services[i])){
+            if(PayVehicleService(*condition,kind,LivingWorldDirectorDebugModule::SpendVehicleBudget)){
+                if(kind==VehicleService::Tyres){
+                    auto* a=static_cast<CAutomobile*>(car);
+                    for(unsigned wheel=0;wheel<4;wheel++)a->FixTyre(static_cast<eWheels>(wheel));
+                }
+                if(kind==VehicleService::Wash)car->m_fDirtLevel=0.f;
+                m_Status="Workshop service paid from virtual treasury.";
+            }else m_Status="Service refused: funds or Director unavailable.";
+        }
+        ImGui::EndDisabled();
+        ImGui::SameLine();ImGui::Text("$%llu virtual",static_cast<unsigned long long>(q.price));
+        ImGui::PopID();
+    }
+    ImGui::TextWrapped("Services require CJ and the exact empty car near a marked service point, engine off. Native tyre repair and dirt cleaning are requested; oil/brake/fuel records are simulated.");
+}
+
 json LivingWorldGarageDebugModule::Serialize() const {
     if (m_GarageReadOnly) {
         // Never overwrite unreadable garage data with an empty registry.
@@ -464,14 +611,20 @@ json LivingWorldGarageDebugModule::Serialize() const {
             {"position", record.lastPosition},
             {"cargo", std::move(cargo)},
             {"parked", record.parkedAtSavedSpot},
-            {"estateBay", record.estateBay}, {"acquisitionCost", record.acquisitionCost}
+            {"estateBay", record.estateBay}, {"acquisitionCost", record.acquisitionCost},
+            {"condition", {{"fuel",record.condition.fuel},{"km",record.condition.kilometres},
+                {"oil",record.condition.oil},{"brakes",record.condition.brakes},
+                {"engineTemp",record.condition.engineTemperature},{"brakeTemp",record.condition.brakeTemperature},
+                {"tyres",record.condition.tyres}}}
         });
     }
     json carried = json::array();
     for (const auto& item : m_Garage.CarriedItems())
         carried.push_back({{"name", item.name}, {"quantity", item.quantity}});
+    json locations=json::array();
+    for(const auto& p:m_ServiceLocations)locations.push_back({{"marked",p.marked},{"point",p.point},{"area",p.area}});
     return json{{"open", m_IsOpen}, {"nextId", m_Garage.NextId()},
-                {"vehicles", std::move(records)}, {"carried", std::move(carried)}};
+                {"vehicles", std::move(records)}, {"carried", std::move(carried)}, {"serviceLocations",locations}};
 }
 
 void LivingWorldGarageDebugModule::Deserialize(const json& state) {
@@ -499,8 +652,21 @@ void LivingWorldGarageDebugModule::Deserialize(const json& state) {
 
     std::vector<livingworld::GarageVehicle> records;
     std::vector<livingworld::TrunkItem> carried;
+    std::array<livingworld::ServiceLocation,3> locations{};
+    m_TrackDriving=false;m_FuelCutoff=false;m_HaveSample=false;m_LastSpeed=0;
     std::uint32_t nextId = 0; // 0 is only used for legacy saves without nextId.
     try {
+        if(const auto it=state.find("serviceLocations");it!=state.end()){
+            if(!it->is_array()||it->size()!=locations.size()){reject();return;}
+            for(std::size_t i=0;i<locations.size();i++){
+                const auto& v=it->at(i);const auto& a=v.at("area");
+                if(!v.at("marked").is_boolean()||!a.is_number_integer()||
+                    (a.is_number_unsigned()&&a.get<std::uint64_t>()>255)){reject();return;}
+                auto area=a.get<std::int64_t>();if(area<0||area>255){reject();return;}
+                locations[i]={v.at("marked").get<bool>(),v.at("point").get<std::array<float,3>>(),static_cast<int>(area)};
+                if(!locations[i].Valid()){reject();return;}
+            }
+        }
         if (const auto it = state.find("carried"); it != state.end()) {
             if (!it->is_array() || it->size() > livingworld::GarageRegistry::MaxCarriedTypes) {
                 reject(); return;
@@ -549,6 +715,14 @@ void LivingWorldGarageDebugModule::Deserialize(const json& state) {
                     data.at("garage").get<std::string>(),
                     data.at("position").get<std::array<float, 3>>()
                 });
+                if(const auto value=data.find("condition");value!=data.end()){
+                    const auto& v=*value;
+                    auto& q=records.back().condition;
+                    q={v.at("fuel").get<double>(),v.at("km").get<double>(),v.at("oil").get<double>(),
+                        v.at("brakes").get<double>(),v.at("engineTemp").get<double>(),v.at("brakeTemp").get<double>(),
+                        v.at("tyres").get<std::array<double,4>>()};
+                    if(!q.Valid()){reject();return;}
+                }
                 if (const auto bay = data.find("estateBay"); bay != data.end()) {
                     if (!bay->is_number_integer() ||
                         (bay->is_number_unsigned() && bay->get<std::uint64_t>() > livingworld::GarageRegistry::EstateBayCount)) {
@@ -621,6 +795,7 @@ void LivingWorldGarageDebugModule::Deserialize(const json& state) {
         reject();
         return;
     }
+    m_ServiceLocations=locations;
     m_GarageReadOnly = false;
     m_UnreadableGarageState = json{};
     m_Status = "Garage data validated and loaded.";
