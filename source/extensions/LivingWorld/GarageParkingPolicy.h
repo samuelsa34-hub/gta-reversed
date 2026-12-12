@@ -1,14 +1,16 @@
 #pragma once
 namespace livingworld {
+// Identity must be checked against a safely registered live vehicle pointer
+// owned by the current debug session. Model match alone is insufficient.
 struct ParkingReading {
     bool missionActive{};
     bool carAvailable{};
     bool carStopped{};
     bool matchingModel{};
-    float distanceSquared{};
+    bool sameRegisteredVehicle{};
 };
 constexpr bool CanRecordParking(ParkingReading read) noexcept {
-    return !read.missionActive && read.carAvailable && read.carStopped && read.matchingModel
-        && read.distanceSquared >= 0.0f && read.distanceSquared <= 35.0f * 35.0f;
+    return !read.missionActive && read.carAvailable && read.carStopped
+        && read.matchingModel && read.sameRegisteredVehicle;
 }
 } // namespace livingworld
