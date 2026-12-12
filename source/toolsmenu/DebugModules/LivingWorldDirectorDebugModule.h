@@ -31,6 +31,7 @@ private:
     void RenderPolice();
     void RenderSocial();
     void RenderEconomy();
+    livingworld::EstateOperatingCosts OperatingCosts() const noexcept;
     void RenderHeadquarters();
     void RenderMeeting();
     void RenderTransportOrders();
@@ -62,6 +63,9 @@ private:
     int m_StaffRole{};
     int m_StaffStart{8};
     int m_StaffEnd{16};
+    int m_StaffSalary{200};
+    int m_HouseholdCost{};
+    int m_HouseholdDraft{};
     int m_HeadquartersDuty{};
     int m_HqTransportSpeed{35};
     livingworld::HqRoutineClock m_HqRoutine{};
