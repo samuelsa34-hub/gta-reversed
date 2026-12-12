@@ -72,6 +72,7 @@ private:
 struct ChauffeurServiceBridge {
     ChauffeurService service{};
     bool directorBusy{true};
+    bool convoyRegistered{true}; // Conservative gate for staff pedestrian routines.
 };
 inline ChauffeurServiceBridge& SharedChauffeurService() noexcept {
     static ChauffeurServiceBridge bridge;
