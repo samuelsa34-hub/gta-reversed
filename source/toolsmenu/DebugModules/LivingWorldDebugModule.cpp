@@ -85,6 +85,8 @@ bool ReadPlayerWaypoint(float (&target)[3]) {
 
 void LivingWorldDebugModule::Update() {
     // Pre-render debug updates run even when F7 menu is hidden.
+    // Drop destroyed vehicles first; promotes a new leader if needed.
+    m_Convoy.Update();
     if (m_Convoy.GetTripState() != livingworld::TripState::EnRoute) {
         return;
     }
@@ -199,7 +201,7 @@ void LivingWorldDebugModule::RenderWindow() {
         }
         if (ImGui::Button("Clear convoy")) {
             m_Convoy.Clear();
-            m_Status = "Registration cleared.";
+            m_Status = "Convoy cleared: vehicles released to traffic.";
         }
         ImGui::Separator();
         ImGui::TextWrapped("%s", m_Status.c_str());

@@ -1,5 +1,6 @@
 #include "stubs/StdInc.h"
 #include "stubs/CarAI.h"
+#include "stubs/Entity.h"
 #include "../../source/extensions/LivingWorld/ConvoyManager.h"
 #include <iostream>
 #include <limits>
@@ -8,19 +9,19 @@
 
 int main() {
     using livingworld::ConvoyManager;
+    CPed npc{};
     CVehicle lead{}, first{}, second{}, third{}, fourth{}, extra{};
-    lead.m_pDriver = &lead;
-    first.m_pDriver = &first;
-    second.m_pDriver = &second;
-    third.m_pDriver = &third;
-    fourth.m_pDriver = &fourth;
-    extra.m_pDriver = &extra;
+    for (auto* v : {&lead, &first, &second, &third, &fourth, &extra}) {
+        v->m_pDriver = &npc;
+        v->m_autoPilot.m_nCruiseSpeed = 12;
+    }
 
     {
         ConvoyManager convoy;
         CHECK(!convoy.DriveToWaypoint(CVector{10, 20, 0}));
         CHECK(!convoy.AddVehicle(nullptr));
         CHECK(convoy.AddVehicle(&lead));
+        CHECK(lead.IsMissionVehicle()); // protected from being streamed out
         CHECK(convoy.Contains(&lead));
         CHECK(!convoy.Contains(&extra));
         CHECK(!convoy.Contains(nullptr));
@@ -30,6 +31,7 @@ int main() {
         CHECK(convoy.AddVehicle(&third));
         CHECK(convoy.AddVehicle(&fourth));
         CHECK(!convoy.AddVehicle(&extra));
+        CHECK(!extra.IsMissionVehicle());
         CHECK(convoy.GetVehicleCount() == 5);
         CHECK(convoy.GetLeader() == &lead);
         CHECK(lead.registeredRefs == 1 && fourth.registeredRefs == 1);
@@ -37,7 +39,7 @@ int main() {
 
         first.m_pDriver = nullptr;
         CHECK(!convoy.DriveToWaypoint(CVector{20, 0, 0}));
-        first.m_pDriver = &first;
+        first.m_pDriver = &npc;
         CHECK(!convoy.DriveToWaypoint(CVector{std::numeric_limits<float>::quiet_NaN(), 0, 0}));
         CHECK(CCarAI::driveCalls == 0);
         CHECK(convoy.DriveToWaypoint(CVector{100, 200, 0}, 45));
@@ -49,36 +51,104 @@ int main() {
         CHECK(CCarAI::lastFollower == &fourth);
         CHECK(CCarAI::lastLeader == &lead);
         CHECK(CCarAI::lastGap == 46.0f);
+        CHECK(lead.m_autoPilot.m_nCruiseSpeed == 45);
+        CHECK(fourth.m_autoPilot.m_nCruiseSpeed == 54); // escorts faster than leader
         CHECK(!convoy.AddVehicle(&extra));
+
         CHECK(convoy.Regroup());
         CHECK(CCarAI::followCalls == 8);
+        CHECK(CCarAI::driveCalls == 2); // regroup re-sends the destination to the leader
+        CHECK(CCarAI::lastDestination.y == 200.0f);
+
         CHECK(convoy.RecoverEscorts(1000) == 0);
         first.position.x = 150.0f;
         CHECK(convoy.RecoverEscorts(3000) == 0); // Five-second cooldown.
         CHECK(convoy.RecoverEscorts(6000) == 1);
         CHECK(CCarAI::followCalls == 9);
+        CHECK(first.m_autoPilot.m_nCruiseSpeed == 54); // recovery keeps the escort speed boost
         CHECK(convoy.GetAutoRecoveryCount() == 1);
         CHECK(convoy.RecoverEscorts(6001) == 0);
         first.position.x = 0.0f;
         CHECK(convoy.RecoverEscorts(12000) == 0);
+
+        // A follower is destroyed by the game: no hole, convoy keeps working.
+        CEntity::DestroyForTests(&second);
+        convoy.Update();
+        CHECK(convoy.GetVehicleCount() == 4);
+        CHECK(convoy.IsMoving());
+        CHECK(convoy.GetLeader() == &lead);
+        CHECK(convoy.Regroup());
+
+        // The leader is destroyed: next car takes the lead and gets the destination.
+        const int drivesBefore = CCarAI::driveCalls;
+        CEntity::DestroyForTests(&lead);
+        convoy.Update();
+        CHECK(convoy.GetVehicleCount() == 3);
+        CHECK(convoy.GetLeader() == &first);
+        CHECK(convoy.IsMoving());
+        CHECK(CCarAI::driveCalls == drivesBefore + 1);
+        CHECK(CCarAI::lastLeader == &first);
+        // References were moved to the new slots, so destroying a moved car still nulls it.
+        CHECK(first.registeredRefs == 1 && fourth.registeredRefs == 1);
+        CEntity::DestroyForTests(&fourth);
+        convoy.Update();
+        CHECK(convoy.GetVehicleCount() == 2);
+        CHECK(!convoy.Contains(&fourth));
+
         CHECK(convoy.Hold());
         CHECK(convoy.RecoverEscorts(20000) == 0); // Not moving: no AI spam.
         CHECK(!convoy.IsMoving());
-        CHECK(lead.m_autoPilot.mission == MISSION_NONE);
+        CHECK(first.m_autoPilot.m_nCarMission == MISSION_NONE);
         CHECK(!convoy.Regroup());
         CHECK(convoy.GetTripState() == livingworld::TripState::Interrupted);
+
         convoy.Clear();
         CHECK(convoy.GetTripState() == livingworld::TripState::Idle);
         CHECK(convoy.GetAutoRecoveryCount() == 0);
         CHECK(convoy.GetVehicleCount() == 0);
-        CHECK(lead.registeredRefs == 0 && fourth.registeredRefs == 0);
+        CHECK(first.registeredRefs == 0 && third.registeredRefs == 0);
+        // Released back to traffic with their original state.
+        CHECK(first.GetCreatedBy() == RANDOM_VEHICLE && third.GetCreatedBy() == RANDOM_VEHICLE);
+        CHECK(first.m_autoPilot.m_nCarMission == MISSION_CRUISE);
+        CHECK(third.m_autoPilot.m_nCruiseSpeed == 12);
+        CHECK(CEntity::s_Refs.empty());
+    }
+
+    {
+        // Arrival is measured on the current leader, even after a promotion.
+        ConvoyManager convoy;
+        CVehicle a{}, b{};
+        a.m_pDriver = &npc;
+        b.m_pDriver = &npc;
+        CHECK(convoy.AddVehicle(&a) && convoy.AddVehicle(&b));
+        CHECK(convoy.DriveToWaypoint(CVector{500, 0, 0}, 40));
+        CEntity::DestroyForTests(&a);
+        convoy.Update();
+        CHECK(convoy.GetLeader() == &b);
+        b.position = CVector{495, 5, 0};
+        CHECK(convoy.UpdateTrip(true, true) == livingworld::TripState::Arrived);
+        CHECK(!convoy.IsMoving());
+        convoy.Clear();
     }
 
     {
         ConvoyManager convoy;
-        CHECK(convoy.AddVehicle(&lead));
-        CHECK(lead.registeredRefs == 1);
+        CHECK(convoy.AddVehicle(&extra));
+        CHECK(extra.registeredRefs == 1);
+        CEntity::DestroyForTests(&extra);
+        convoy.Update();
+        CHECK(convoy.GetVehicleCount() == 0);
+        CHECK(!convoy.IsMoving());
     }
-    CHECK(lead.registeredRefs == 0);
+
+    {
+        ConvoyManager convoy;
+        third.m_nCreatedBy = RANDOM_VEHICLE;
+        CHECK(convoy.AddVehicle(&third));
+        CHECK(third.registeredRefs == 1);
+    }
+    CHECK(third.registeredRefs == 0); // destructor releases
+    CHECK(third.GetCreatedBy() == RANDOM_VEHICLE);
+    CHECK(CEntity::s_Refs.empty());
     return 0;
 }

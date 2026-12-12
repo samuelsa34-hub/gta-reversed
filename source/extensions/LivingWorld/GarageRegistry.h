@@ -143,18 +143,27 @@ public:
     }
 
     // Transactional restore: invalid JSON records cannot erase a valid garage.
-    bool Restore(std::vector<GarageVehicle> records) {
+    bool Restore(std::vector<GarageVehicle> records, std::uint32_t persistedNextId = 0) {
         if (records.size() > MaxRecords) return false;
         GarageRegistry replacement;
+        std::uint32_t highestId = 0;
         for (auto& record : records) {
             record.plate = NormalizePlate(record.plate);
             if (!ValidRecord(record)) return false;
             for (const auto& existing : replacement.m_Records) {
                 if (existing.id == record.id || existing.plate == record.plate) return false;
             }
-            replacement.m_NextId = std::max(replacement.m_NextId, record.id + 1);
+            highestId = std::max(highestId, record.id);
             replacement.m_Records.push_back(std::move(record));
         }
+        // Keep the monotonic counter even when the most recent vehicle
+        // was deleted. Zero means legacy data written without a counter.
+        const std::uint32_t inferredNextId = highestId + 1;
+        if (persistedNextId != 0 &&
+            (persistedNextId < inferredNextId || persistedNextId > 1'000'001)) {
+            return false;
+        }
+        replacement.m_NextId = persistedNextId ? persistedNextId : inferredNextId;
         *this = std::move(replacement);
         return true;
     }

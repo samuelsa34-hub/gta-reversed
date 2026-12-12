@@ -1,39 +1,37 @@
-# San Andreas: Living World — development scope
+# San Andreas: Living World — prioritized roadmap
 
-This file is a design backlog. **Only the route safety fixes and a small convoy runtime adapter are coded in v0.2.0. No gameplay UI or playable convoy is available yet.**
+The published experimental engine and F7 modules are summarized in [release status](LIVING_WORLD_RELEASE_STATUS.md). **This is a work plan; an unchecked item is not already implemented or playable.**
 
-## Prerequisites
-- Build this fork with the supported GTA Reversed Windows toolchain and a legally owned copy of GTA San Andreas.
-- Execute portable safety tests, then a full engine build and in-game regression checks.
-- Track code provenance and asset licenses; do not redistribute Rockstar game assets.
-- Make experimental features opt-in until their in-game behavior is validated.
+## Priority 0 — stabilize before broadening
+- [ ] Get successful portable C++ tests on the exact current integration commit.
+- [ ] Resolve the Windows/MSVC compile backlog and any remaining build errors; run the mod in GTA San Andreas on Windows.
+- [ ] Check and fix runtime crashes, stolen/scripted vehicle ownership, mission interference, native tasks, and vehicle reference lifetimes.
+- [ ] Harden the whole-file `DebugModules.json` writer using backups/atomic replace; migrate metadata to actual game save data if appropriate.
 
-## 1. Convoy AI
-- CJ as a rear passenger, gang NPC as driver, GPS waypoint control, 2–4 following vehicles.
-- Board/hold/follow/destination/regroup/park/return-to-base states, robust recovery and persistence.
-- Modern SUVs and sedans, optional fictional armor and air escort in later versions.
+## Priority 1 — playable chauffeur, convoy, and vehicles
+- [x] Experimental convoy, gang chauffeur boarding, waypoint dispatch, arrival, escort recovery and safe reference management **source code**.
+- [ ] Prove the full chauffeur journey (CJ seated, escort follows, stops at arrival).
+- [x] Vehicle registry, garage coordinates, fictional cargo manifests **metadata only**.
+- [ ] Make a physical garage with streamed vehicle respawn, persistent entity state, real car ownership, customization, cargo transfer and saving.
+- [ ] Modern original/licensed car and aircraft assets, escort configuration, towing and repair.
 
-## 2. Vehicle ownership
-- Persistent vehicle IDs, registration, garages, condition, resale mechanics, trunk storage, money and items.
+## Priority 2 — walkable properties
+- [x] Design records for villas, penthouses, manors and castles, with room and device-state metadata.
+- [ ] Implement physical world entrances, model streaming, interiors, doors, collision, navmesh and room traversal.
+- [ ] Beds, sofas, bathrooms, kitchens, smart electronics, home theaters, pools, game tables and functional object interactions.
 
-## 3. Property and interior
-- Villas, penthouses, manors and castles; rooms, doors, beds, pools, TVs, computers, tablets and smart devices.
-- Interactive furniture with collision, animations, navmesh/waypoints and persistent object states.
+## Priority 3 — living gang and social simulation
+- [x] Desired member day/night activity plans and native group-gather action.
+- [ ] Execute valid tasks and monitor state changes for group members, including home/party/gym/guard/sleep activities.
+- [ ] NPC relationships, visits, celebrations, invited household guests and age-appropriate family behaviors.
 
-## 4. Autonomous gangs and family
-- Invited gang members using kitchens, poker tables, pool, gaming areas and meeting rooms.
-- Recruitment, schedules, relationships, family and age-appropriate children NPC behaviors.
+## Priority 4 — gym, devices, graphics and missions
+- [x] Fitness/device **tracking metadata only**.
+- [ ] Physical gym actions, body morphs, clothing variants and fitness stat effects.
+- [ ] In-game original phone/tablet/computer interface with apps, headsets and televisions.
+- [ ] Fictional scripted missions, advanced suspect/vehicle police investigation and disguise logic.
+- [ ] Asset licensing and original visual/audio improvements.
 
-## 5. Missions and police
-- Fictional scripted business missions, bank/jewelry robberies and prison breakout scenarios.
-- Police who distinguish a suspect's identity from a vehicle description; masks/disguises and longer-term investigations.
+## Release policy
 
-## 6. Fitness and graphics
-- Gym exercises, body morphs and clothing variants; new original/licensed 3D assets, vehicles and aircraft.
-
-## Release gates
-1. Unit tests.
-2. GTA Reversed Windows build.
-3. Manual in-game functional and save/reload testing.
-4. Crash/performance profiling.
-5. Licensing and distribution review.
+Keep `master` unchanged until Windows compilation, gameplay testing, save/reload and licensing checks succeed. Continue development on `living-world/engine-v0.2`; track each change in a PR and automated tests. Never call a metadata feature a functioning physical game system.

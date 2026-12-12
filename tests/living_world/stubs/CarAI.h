@@ -8,7 +8,7 @@ public:
     static inline CVehicle* lastLeader{};
     static inline float lastGap{};
     static inline CVector lastDestination{};
-    static inline int lastDrivingStyle{};
+    static inline int lastDrivingStyle{DRIVING_STYLE_UNSET_FOR_TESTS};
     static inline bool lastSetCruise{};
     static void TellCarToFollowOtherCar(CVehicle* follower, CVehicle* leader, float gap) {
         ++followCalls;

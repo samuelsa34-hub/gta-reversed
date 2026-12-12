@@ -17,6 +17,10 @@ public:
 private:
     bool m_IsOpen{};
     livingworld::GarageRegistry m_Garage{};
+    // On corrupt/unsupported input, round-trip the original JSON instead
+    // of silently saving an empty registry over the user's vehicles.
+    bool m_GarageReadOnly{};
+    json m_UnreadableGarageState{};
     std::uint32_t m_SelectedId{};
     char m_Nickname[49]{"My car"};
     char m_Plate[13]{"LW-001"};
