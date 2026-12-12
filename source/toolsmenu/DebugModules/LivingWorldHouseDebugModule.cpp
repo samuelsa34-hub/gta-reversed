@@ -377,10 +377,11 @@ void LivingWorldHouseDebugModule::RenderHomeLife() {
         m_HomeLife.fitness,m_HomeLife.cleanliness,m_HomeLife.petCare);
     const auto* spot=m_House.Find(m_SelectedSpot);
     const auto action=spot?ActivityForStation(spot->type):HomeActivity::None;
-    const bool ready=HomeLifeSafe(m_SelectedSpot,m_HomeLifeArea)&&!m_HomeSession.Active();
+    const bool ready=HomeLifeSafe(m_SelectedSpot,m_HomeLifeArea)&&!m_HomeSession.Active()&&!m_Lift.Active();
     ImGui::Text("Selected activity: %s",ActivityName(action));
     ImGui::BeginDisabled(!ready||!CanBeginHomeActivity(m_HomeLife,action));
     if(ImGui::Button("Begin timed household activity")){
+        m_ActivityProp=-1;
         if(RequestPlayerHouseActivity(player,*spot)&&
             m_HomeSession.Start(spot->id,action,m_HomeLifeArea,
                 static_cast<std::uint32_t>(CTimer::GetTimeInMS()),m_HomeLife))
@@ -390,7 +391,7 @@ void LivingWorldHouseDebugModule::RenderHomeLife() {
     ImGui::EndDisabled();
     if(m_HomeSession.Active()){
         ImGui::Text("In progress: %s",ActivityName(m_HomeSession.Activity()));
-        if(ImGui::Button("Cancel household activity"))m_HomeSession.Cancel();
+        if(ImGui::Button("Cancel household activity")){m_HomeSession.Cancel();m_ActivityProp=-1;}
     }
     ImGui::BeginDisabled(!ready);
     const char* supplies[]={"Order groceries (+20)","Top up water (+20)","Top up electricity (+20)","Order cleaning supplies (+20)"};
@@ -713,7 +714,7 @@ void LivingWorldHouseDebugModule::RenderEstateProps(){
 void LivingWorldHouseDebugModule::RenderEstateLayout(){
     if(!ImGui::CollapsingHeader("Saved furnishing layout"))return;
     const bool ready=PropContext()&&!m_Lift.Active();
-    ImGui::TextWrapped("Snapshot replaces the saved layout with the current live objects. Powered doors restore closed. No auto-spawn; restore individual items only in the same home area.");
+    ImGui::TextWrapped("Snapshot replaces the entire saved layout with the current live objects, including dropping any items not restored. Powered doors restore closed. No auto-spawn; restore individual items only in the same home area.");
     ImGui::BeginDisabled(!ready);
     if(ImGui::Button("Save current live furnishing layout")){
         std::vector<SavedEstateProp> candidate;
