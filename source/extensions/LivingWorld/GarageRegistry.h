@@ -11,6 +11,7 @@
 #include <string_view>
 #include <utility>
 #include <vector>
+#include "GarageParkingPolicy.h"
 
 namespace livingworld {
 
@@ -27,6 +28,7 @@ struct GarageVehicle {
     std::string garage;
     std::array<float, 3> lastPosition{};
     std::vector<TrunkItem> trunk{};
+    bool parkedAtSavedSpot{};
 };
 
 // Owns garage metadata, never live GTA vehicle pointers or game assets.
@@ -82,6 +84,39 @@ public:
                 if (quantity > it->quantity) return false;
                 it->quantity = static_cast<std::uint16_t>(it->quantity - quantity);
                 if (it->quantity == 0) vehicle.trunk.erase(it);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // Record a parking event for an existing registered GTA vehicle; this
+    // changes metadata only and never freezes/respawns the live car.
+    bool MarkParked(std::uint32_t id, int modelId, std::array<float, 3> position,
+                    bool stopped, bool missionActive) {
+        for (auto& vehicle : m_Records) {
+            if (vehicle.id != id) continue;
+            for (float v : position) if (!std::isfinite(v)) return false;
+            const float dx = position[0] - vehicle.lastPosition[0];
+            const float dy = position[1] - vehicle.lastPosition[1];
+            if (!CanRecordParking({
+                .missionActive = missionActive,
+                .carAvailable = true,
+                .carStopped = stopped,
+                .matchingModel = vehicle.modelId == modelId,
+                .distanceSquared = dx * dx + dy * dy
+            })) return false;
+            vehicle.lastPosition = position;
+            vehicle.parkedAtSavedSpot = true;
+            return true;
+        }
+        return false;
+    }
+
+    bool MarkUnparked(std::uint32_t id) {
+        for (auto& vehicle : m_Records) {
+            if (vehicle.id == id) {
+                vehicle.parkedAtSavedSpot = false;
                 return true;
             }
         }

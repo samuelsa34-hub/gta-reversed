@@ -63,6 +63,10 @@ void LivingWorldGarageDebugModule::RenderWindow() {
             ImGui::TextDisabled("#%u / model %d / %s / %s",
                                 static_cast<unsigned>(record.id), record.modelId,
                                 record.plate.c_str(), record.garage.c_str());
+            if (record.parkedAtSavedSpot) {
+                ImGui::SameLine();
+                ImGui::TextDisabled("[PARKED RECORD]");
+            }
             ImGui::SameLine();
             if (ImGui::SmallButton("Forget")) {
                 toRemove = record.id;
@@ -73,6 +77,23 @@ void LivingWorldGarageDebugModule::RenderWindow() {
             m_Garage.Remove(toRemove);
             if (m_SelectedId == toRemove) m_SelectedId = 0;
             m_Status = "Registration removed; no live GTA vehicle was deleted.";
+        }
+        if (ImGui::Button("Mark current car parked near saved spot")) {
+            if (auto* car = FindPlayerVehicle(0, true)) {
+                const auto p = car->GetPosition();
+                const bool stationary = car->GetMoveSpeed().SquaredMagnitude2D() <= sq(0.02f);
+                m_Status = m_Garage.MarkParked(m_SelectedId, static_cast<int>(car->GetModelIndex()),
+                    {p.x, p.y, p.z}, stationary, CTheScripts::IsPlayerOnAMission())
+                    ? "Parking position recorded. Vehicle is not physically saved or frozen."
+                    : "Select matching registered car within 35m of saved location; stop, exit mission.";
+            } else {
+                m_Status = "CJ must be in the registered car for parking metadata.";
+            }
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Mark selected car unparked")) {
+            m_Status = m_Garage.MarkUnparked(m_SelectedId)
+                ? "Parking status cleared (no car was moved)." : "Select a registered vehicle first.";
         }
         if (ImGui::Button("Assign garage to selected record")) {
             m_Status = m_Garage.AssignGarage(m_SelectedId, m_GarageName)
@@ -127,7 +148,8 @@ json LivingWorldGarageDebugModule::Serialize() const {
             {"plate", record.plate},
             {"garage", record.garage},
             {"position", record.lastPosition},
-            {"cargo", std::move(cargo)}
+            {"cargo", std::move(cargo)},
+            {"parked", record.parkedAtSavedSpot}
         });
     }
     return json{{"open", m_IsOpen}, {"vehicles", std::move(records)}};
@@ -149,6 +171,10 @@ void LivingWorldGarageDebugModule::Deserialize(const json& state) {
                     data.at("garage").get<std::string>(),
                     data.at("position").get<std::array<float, 3>>()
                 });
+                if (const auto parkedIt = data.find("parked"); parkedIt != data.end()) {
+                    if (!parkedIt->is_boolean()) return;
+                    records.back().parkedAtSavedSpot = parkedIt->get<bool>();
+                }
                 // Missing cargo is accepted for backwards compatibility with step 8.
                 if (const auto cargoIt = data.find("cargo"); cargoIt != data.end()) {
                     if (!cargoIt->is_array() ||
