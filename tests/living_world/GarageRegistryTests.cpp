@@ -16,11 +16,15 @@ int main() {
     CHECK(!garage.Register(411, "Broken", "LW-999", "Vinewood",
                            {std::numeric_limits<float>::quiet_NaN(), 0, 0}));
     CHECK(garage.NextId() == 2);
-    CHECK(!garage.MarkParked(1, 411, {10.f,20.f,2.f}, false, false));
-    CHECK(!garage.MarkParked(1, 400, {10.f,20.f,2.f}, true, false));
-    CHECK(!garage.MarkParked(1, 411, {10.f,20.f,2.f}, true, true));
-    CHECK(!garage.MarkParked(1, 411, {1000.f,20.f,2.f}, true, false));
-    CHECK(garage.MarkParked(1, 411, {11.f,20.f,2.f}, true, false));
+    CHECK(!garage.MarkParked(1, 411, {10.f,20.f,2.f}, false, false, true));
+    CHECK(!garage.MarkParked(1, 400, {10.f,20.f,2.f}, true, false, true));
+    CHECK(!garage.MarkParked(1, 411, {10.f,20.f,2.f}, true, true, true));
+    CHECK(!garage.MarkParked(1, 411, {11.f,20.f,2.f}, true, false, false)); // Same model, wrong live car.
+    CHECK(garage.MarkParked(1, 411, {1000.f,20.f,2.f}, true, false, true)); // Moved far away.
+    CHECK(garage.Records().front().lastPosition[0] == 1000.f);
+    CHECK(garage.MarkParked(1, 411, {2000.f,1000.f,2.f}, true, false, true));
+    CHECK(garage.Records().front().lastPosition[1] == 1000.f);
+    CHECK(!garage.MarkParked(1, 411, {std::numeric_limits<float>::quiet_NaN(),0.f,0.f}, true, false, true));
     CHECK(garage.Records().front().parkedAtSavedSpot);
     CHECK(garage.MarkUnparked(1));
     CHECK(!garage.Records().front().parkedAtSavedSpot);
