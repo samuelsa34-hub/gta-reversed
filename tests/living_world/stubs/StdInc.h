@@ -34,6 +34,8 @@ struct CVehicle {
     MockVehicleFlags vehicleFlags{};
     MockAutoPilot m_autoPilot{};
     eVehicleCreatedBy m_nCreatedBy{RANDOM_VEHICLE};
+    int m_nVehicleType{0};    // eVehicleType: 0 = automobile
+    int m_nVehicleSubType{0};
     eVehicleCreatedBy GetCreatedBy() const { return m_nCreatedBy; }
     bool IsMissionVehicle() const { return m_nCreatedBy == MISSION_VEHICLE; }
     void SetVehicleCreatedBy(eVehicleCreatedBy v) { m_nCreatedBy = v; }

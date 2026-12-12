@@ -2,6 +2,8 @@
 
 #include <cstdint>
 
+#include "VehicleRolePolicy.h"
+
 class CVehicle;
 class CVector;
 
@@ -19,6 +21,9 @@ public:
         const auto speed = static_cast<unsigned>(leaderCruiseSpeed) * 6u / 5u;
         return static_cast<std::uint8_t>(speed > 100u ? 100u : speed);
     }
+
+    // Classifies a live vehicle from its type and sub-type (see VehicleRolePolicy.h).
+    static VehicleClass Classify(const CVehicle* vehicle) noexcept;
 
     static bool FollowVehicle(CVehicle* follower, CVehicle* leader, float gapMeters, std::uint8_t leaderCruiseSpeed);
     static bool DriveToWaypoint(CVehicle* vehicle, const CVector& point, std::uint8_t cruiseSpeed);

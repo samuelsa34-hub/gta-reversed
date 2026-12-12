@@ -19,6 +19,12 @@ bool ConvoyManager::AddVehicle(CVehicle* vehicle) {
     if (!vehicle || m_Moving || m_Count == MaxVehicles || Contains(vehicle)) {
         return false;
     }
+    // Road AI only: the leader may be a car or motorbike, escorts likewise.
+    // Aircraft, boats, trains and trailers would crash, beach or derail.
+    const auto kind = ConvoyRuntime::Classify(vehicle);
+    if (m_Count == 0 ? !CanLeadConvoy(kind) : !CanEscort(kind)) {
+        return false;
+    }
 
     m_OriginalCruiseSpeed[m_Count] = vehicle->m_autoPilot.m_nCruiseSpeed;
     m_OriginalCreatedBy[m_Count]   = ConvoyRuntime::ProtectVehicle(vehicle);

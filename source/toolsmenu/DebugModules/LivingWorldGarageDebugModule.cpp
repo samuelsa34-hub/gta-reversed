@@ -1,6 +1,7 @@
 #include "StdInc.h"
 
 #include "LivingWorldGarageDebugModule.h"
+#include "extensions/LivingWorld/ConvoyRuntime.h"
 #include "Entity.h"
 #include "PlayerPed.h"
 
@@ -143,7 +144,8 @@ void LivingWorldGarageDebugModule::RenderWindow() {
                 if (candidate.id == m_SelectedId) { record = &candidate; break; }
             m_Fleet.Prune(ReleaseFleetRef);
             if (player && player->IsAlive() && car && player->bInVehicle &&
-                player->m_pVehicle == car && car->IsAutomobile() && car->m_pDriver &&
+                player->m_pVehicle == car &&
+                livingworld::CanBeChauffeured(livingworld::ConvoyRuntime::Classify(car)) && car->m_pDriver &&
                 car->m_pDriver != player && car->m_pDriver->IsAlive() &&
                 player->GetPlayerGroup().GetMembership().IsFollower(car->m_pDriver) &&
                 !CTheScripts::IsPlayerOnAMission() && player->GetWantedLevel() == 0 &&

@@ -1,6 +1,7 @@
 #include "StdInc.h"
 
 #include "ChauffeurBoarding.h"
+#include "ConvoyRuntime.h"
 #include "SeatSelection.h"
 #include "CarEnterExit.h"
 #include "TaskComplexEnterCarAsPassenger.h"
@@ -15,7 +16,7 @@ bool RequestPlayerBoardAsPassenger(CVehicle* car, CPed* player) {
         || CTheScripts::IsPlayerOnAMission()) {
         return false;
     }
-    if (!car->IsAutomobile() || !car->m_pDriver || car->m_pDriver == player
+    if (!CanBeChauffeured(ConvoyRuntime::Classify(car)) || !car->m_pDriver || car->m_pDriver == player
         || !car->m_pDriver->IsAlive() || car->vehicleFlags.bEngineBroken
         || car->m_nNumGettingIn != 0) {
         return false;

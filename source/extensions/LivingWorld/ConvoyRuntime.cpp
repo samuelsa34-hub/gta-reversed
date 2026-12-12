@@ -21,8 +21,15 @@ std::uint8_t ClampCruiseSpeed(std::uint8_t speed) {
 
 } // namespace
 
+VehicleClass ConvoyRuntime::Classify(const CVehicle* vehicle) noexcept {
+    if (!vehicle) return VehicleClass::Unknown;
+    return ClassifyVehicleType(static_cast<int>(vehicle->m_nVehicleType),
+                               static_cast<int>(vehicle->m_nVehicleSubType));
+}
+
 bool ConvoyRuntime::FollowVehicle(CVehicle* follower, CVehicle* leader, float gapMeters, std::uint8_t leaderCruiseSpeed) {
-    if (!follower || !leader || follower == leader || !HasNpcDriver(follower) || follower->vehicleFlags.bEngineBroken) {
+    if (!follower || !leader || follower == leader || !HasNpcDriver(follower) || follower->vehicleFlags.bEngineBroken
+        || !CanEscort(Classify(follower))) {
         return false;
     }
     CCarAI::TellCarToFollowOtherCar(follower, leader, gapMeters);
@@ -33,7 +40,7 @@ bool ConvoyRuntime::FollowVehicle(CVehicle* follower, CVehicle* leader, float ga
 }
 
 bool ConvoyRuntime::DriveToWaypoint(CVehicle* vehicle, const CVector& point, std::uint8_t cruiseSpeed) {
-    if (!HasNpcDriver(vehicle) || vehicle->vehicleFlags.bEngineBroken) {
+    if (!HasNpcDriver(vehicle) || vehicle->vehicleFlags.bEngineBroken || !CanLeadConvoy(Classify(vehicle))) {
         return false;
     }
     if (!std::isfinite(point.x) || !std::isfinite(point.y) || !std::isfinite(point.z)) {
