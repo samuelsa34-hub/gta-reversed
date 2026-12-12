@@ -170,7 +170,8 @@ bool ConvoyManager::Hold() {
 
 bool ConvoyManager::MarkStoppedServiceArrival() {
     RemoveLostVehicles();
-    if (m_Count != 1 || m_Moving || m_TripState != TripState::Interrupted || !CanDrive()) return false;
+    if (m_Count != 1 || m_Moving || m_TripState != TripState::Interrupted ||
+        !CanDrive() || m_Vehicles[0]->m_pDriver->IsPlayer()) return false;
     m_TripState = TripState::Arrived;
     return true;
 }
