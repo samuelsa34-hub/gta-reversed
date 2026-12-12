@@ -62,11 +62,10 @@ int main() {
     CHECK(!life.Restore(health));
     CHECK(life.FitnessLevel()==2);
     CHECK(life.Restore(life.State()));
-    static_assert(CanRecordParking({false,true,true,true,0}));
-    static_assert(CanRecordParking({false,true,true,true,1225.f}));
-    static_assert(!CanRecordParking({true,true,true,true,0}));
-    static_assert(!CanRecordParking({false,true,false,true,0}));
-    static_assert(!CanRecordParking({false,true,true,false,0}));
-    static_assert(!CanRecordParking({false,true,true,true,1225.1f}));
-    CHECK(!CanRecordParking({false,true,true,true,std::numeric_limits<float>::quiet_NaN()}));
+    static_assert(CanRecordParking({false,true,true,true,true}));
+    static_assert(!CanRecordParking({false,true,true,true,false}));
+    static_assert(!CanRecordParking({true,true,true,true,true}));
+    static_assert(!CanRecordParking({false,true,false,true,true}));
+    static_assert(!CanRecordParking({false,true,true,false,true}));
+    static_assert(!CanRecordParking({false,false,true,true,true}));
 }

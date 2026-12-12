@@ -6,8 +6,11 @@
 #include <cstdint>
 #include <string_view>
 
+class CVehicle;
+
 class LivingWorldGarageDebugModule final : public DebugModule {
 public:
+    ~LivingWorldGarageDebugModule() override;
     void RenderMenuEntry() override;
     void RenderWindow() override;
     json Serialize() const override;
@@ -22,6 +25,12 @@ private:
     bool m_GarageReadOnly{};
     json m_UnreadableGarageState{};
     std::uint32_t m_SelectedId{};
+    // Runtime-only, GTA-registered reference: automatically nulls if the
+    // vehicle is destroyed. Never persisted as a pointer across saves.
+    CVehicle* m_SessionCar{};
+    std::uint32_t m_SessionCarId{};
+    void BindSessionCar(CVehicle* car, std::uint32_t recordId);
+    void ClearSessionCar();
     char m_Nickname[49]{"My car"};
     char m_Plate[13]{"LW-001"};
     char m_GarageName[33]{"Grove Street"};
