@@ -436,9 +436,33 @@ bool EstatePropReady(CObject* o,EstatePropKind kind,int area){
         !o->objectFlags.bDoNotRender&&o->GetUsesCollision()&&o->m_fHealth>0.f;
 }
 bool PropSpaceClear(CVector point,float radius,const CEntity* ignore){
-    // Dynamic obstruction guard only. Building walls and floors require
-    // manually verified placement; a bounding sphere is not swept mesh CCD.
+    // Conservative dynamic obstruction guard, not swept mesh CCD.
     return !CWorld::TestSphereAgainstWorld(point,radius,ignore,false,true,true,true,true,false);
+}
+bool PropStaticPlacement(const CColModel& col,PropPose pose,const CEntity* ignore){
+    const auto& box=col.GetBoundingBox();
+    const auto lo=box.m_vecMin,hi=box.m_vecMax;
+    if(!pose.Valid()||!std::isfinite(lo.x)||!std::isfinite(lo.y)||!std::isfinite(lo.z)||
+        !std::isfinite(hi.x)||!std::isfinite(hi.y)||!std::isfinite(hi.z)||
+        hi.x<=lo.x||hi.y<=lo.y||hi.z<=lo.z)return false;
+    const auto floor=pose.point[2]+lo.z;
+    bool found=false;
+    const auto ground=CWorld::FindGroundZFor3DCoord(
+        {pose.point[0],pose.point[1],floor+.4f},&found);
+    if(!found||!std::isfinite(ground)||std::fabs(floor-ground)>.35f)return false;
+    // Sample the inside of the model's oriented bounds above the floor.
+    // These are intentionally sparse static wall checks, not a proof of
+    // clearance for all triangles or supported corners.
+    const auto c=std::cos(pose.heading),t=std::sin(pose.heading);
+    for(const float u:{.12f,.5f,.88f})for(const float v:{.12f,.5f,.88f}){
+        const auto x=lo.x+(hi.x-lo.x)*u,y=lo.y+(hi.y-lo.y)*v;
+        const auto z=lo.z+(hi.z-lo.z)*.65f;
+        const CVector point{pose.point[0]+c*x-t*y,pose.point[1]+t*x+c*y,pose.point[2]+z};
+        if(point.z<floor+.09f)continue;
+        if(CWorld::TestSphereAgainstWorld(point,.08f,ignore,true,false,false,false,false,false))
+            return false;
+    }
+    return true;
 }
 }
 
@@ -484,6 +508,7 @@ bool LivingWorldHouseDebugModule::SpawnEstateProp(EstatePropKind kind){
         return false;
     }
     const auto* col=mi->GetColModel();
+    if(!mi->GetRwObject()||!col->m_bHasCollisionVolumes||!col->GetData())return false;
     const auto radius=col->GetBoundRadius();
     const auto minZ=col->GetBoundingBox().m_vecMin.z;
     if(!std::isfinite(radius)||radius<=0||radius>spec.maxRadius||
@@ -495,7 +520,8 @@ bool LivingWorldHouseDebugModule::SpawnEstateProp(EstatePropKind kind){
     const auto& bc=col->GetBoundingSphere().m_vecCenter;
     const auto clearance=radius+bc.Magnitude()+.15f;
     if(!std::isfinite(clearance)||clearance>10.f||
-        !PropSpaceClear(PropVector(pose.point),clearance,nullptr)){
+        !PropSpaceClear(PropVector(pose.point),clearance,nullptr)||
+        !PropStaticPlacement(*col,pose,nullptr)){
         m_Status="Placement occupied; move CJ and all vehicles/people clear.";return false;
     }
     auto* o=new CObject(spec.model,true);
@@ -533,8 +559,10 @@ bool LivingWorldHouseDebugModule::MoveEstateProp(OwnedProp& p,PropPose target){
     const auto dest=PropVector(target.point);
     const auto delta=dest-origin;
     const auto sweep=radius+(centre-origin).Magnitude()+delta.Magnitude()+.15f;
-    if(!std::isfinite(sweep)||sweep<=0||sweep>11.f||
-        !PropSpaceClear(origin,sweep,o))return false;
+    const auto* col=o->GetColModel();
+    if(!col||!col->m_bHasCollisionVolumes||!col->GetData()||
+        !std::isfinite(sweep)||sweep<=0||sweep>11.f||
+        !PropSpaceClear(origin,sweep,o)||!PropStaticPlacement(*col,target,o))return false;
     CWorld::Remove(o);
     o->SetPosn(dest);o->SetHeading(target.heading);
     o->SetIsStatic(true);
@@ -560,7 +588,8 @@ void LivingWorldHouseDebugModule::UpdateEstateProps(std::uint32_t now){
             ReleaseProp(p);continue;
         }
         if(p.motor.Active()){
-            const auto next=p.motor.Plan(now,PropContext()&&EstatePropReady(p.object,p.kind,p.area));
+            const auto next=p.motor.Plan(now,PropContext()&&EstatePropReady(p.object,p.kind,p.area)&&
+                m_Utilities.Enabled(HomeDevice::Garage)&&m_HomeLife.power>0);
             if(next>=0){
                 const bool moved=MoveEstateProp(p,PropAt(p.base,p.kind,next));
                 p.motor.Acknowledge(next,moved);
@@ -582,7 +611,7 @@ void LivingWorldHouseDebugModule::RenderEstateProps(){
     if(!ImGui::CollapsingHeader("Native estate objects / powered doors"))return;
     const bool ready=PropContext();
     auto* player=FindPlayerPed();
-    ImGui::TextWrapped("Temporary original GTA models. Mark a clear floor position, step away, then spawn. Never edits existing map objects. Static walls/floors must be checked manually.");
+    ImGui::TextWrapped("Temporary original GTA models. Mark a clear floor position, step away, then spawn. Never targets existing map objects. Ground and sparse wall probes are checked; still verify static clearance manually.");
     const char* labels[]={"Interior door","Sliding gate","Cardboard box","Folding chair","Table","Television","Decorative lamp"};
     ImGui::Combo("Prop model",&m_PropKind,labels,7);
     ImGui::BeginDisabled(!ready);
@@ -614,10 +643,12 @@ void LivingWorldHouseDebugModule::RenderEstateProps(){
     auto& p=m_Props[static_cast<std::size_t>(m_PropSelected)];
     const bool selected=ready&&EstatePropReady(p.object,p.kind,p.area)&&
         PropNear(ReadPropPoint(player),p.observed.point,12.f,3.f);
+    const bool anotherMotor=std::any_of(m_Props.begin(),m_Props.end(),
+        [&p](const auto& other){return &other!=&p&&other.motor.Active();});
     ImGui::BeginDisabled(!selected);
     if(IsPoweredProp(p.kind)){
         ImGui::Text("Motor position: %.0f%%",p.motor.Amount()*100);
-        ImGui::BeginDisabled(p.motor.Active());
+        ImGui::BeginDisabled(p.motor.Active()||anotherMotor||!m_Utilities.Enabled(HomeDevice::Garage)||!m_HomeLife.power);
         if(ImGui::Button("Power open estate door / gate"))
             p.motor.Start(p.kind,true,static_cast<std::uint32_t>(CTimer::GetTimeInMS()));
         ImGui::SameLine();
@@ -642,7 +673,7 @@ void LivingWorldHouseDebugModule::RenderEstateProps(){
     if(ImGui::Button("Remove selected estate prop"))ReleaseProp(p);
     ImGui::EndDisabled();
     if(ImGui::Button("Remove all temporary estate props"))ClearEstateProps();
-    ImGui::TextWrapped("Door rotates by 90 degrees; gate slides 4m. Model pivot may differ. Lamp requests native point lighting when the house light controller is on. TV remains a physical prop, not video playback.");
+    ImGui::TextWrapped("Door rotates by 90 degrees; gate slides 4m. Enable garage equipment and keep electricity available for the motor. Model pivot may differ. Lamp requests native point lighting when the house light controller is on. TV remains a physical prop, not video playback.");
 }
 
 json LivingWorldHouseDebugModule::Serialize() const {
