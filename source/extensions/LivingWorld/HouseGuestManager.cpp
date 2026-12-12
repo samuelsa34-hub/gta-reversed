@@ -18,6 +18,17 @@
 namespace livingworld {
 namespace {
 
+bool RegisterGuestReference(CPed*& slot, CPed* guest) {
+    if (!guest || slot) return false;
+    slot = guest;
+    CEntity::SafeRegisterRef(slot);
+    const auto address = reinterpret_cast<CEntity**>(&slot);
+    for (auto* ref = guest->m_pReferences; ref; ref = ref->m_pNext)
+        if (ref->m_ppEntity == address) return true;
+    slot = nullptr;
+    return false;
+}
+
 float DistToHomeSq(const CPed* ped, const HouseActivityPolicy& home) {
     const auto p = ped->GetPosition();
     const auto c = home.Home();
@@ -57,7 +68,7 @@ std::size_t HouseGuestManager::VisitorCount() const noexcept {
 
 std::size_t HouseGuestManager::Start(CPlayerPed* player, const HouseActivityPolicy& home,
                                     std::uint32_t now) {
-    if (!player || !player->IsAlive() || !home.HasHome()
+    if (!player || !player->IsAlive() || player->GetWantedLevel() != 0 || !home.HasHome()
         || home.Spots().empty() || !PlayerNearHome(player, home)
         || CTheScripts::IsPlayerOnAMission() || m_Allocated >= MaxGuests
         || (m_Active && (GuestSessionExpired(now, m_StartedAt) ||
@@ -89,12 +100,16 @@ std::size_t HouseGuestManager::Start(CPlayerPed* player, const HouseActivityPoli
 
         // Keep the native group intact even after GTA accepts the task.
         const auto& spot = home.Spots()[ChooseEstateStationIndex(home.Spots(), true, m_Allocated)];
-        if (!RequestGangHouseActivity(guest, player, spot)) continue;
+        auto& slot = m_Guests[m_Allocated];
+        if (!RegisterGuestReference(slot, guest)) continue;
+        if (!RequestGangHouseActivity(guest, player, spot)) {
+            CEntity::SafeCleanUpRef(slot);
+            slot = nullptr;
+            continue;
+        }
 
         // Recruits remain owned by GTA's group AI, not this guest session.
         m_FormerFollower[m_Allocated] = true;
-        m_Guests[m_Allocated] = guest;
-        CEntity::SafeRegisterRef(m_Guests[m_Allocated]);
         ++m_Allocated;
     }
     m_Active = m_Allocated != 0;
@@ -106,7 +121,7 @@ std::size_t HouseGuestManager::PopulateTo(
     CPlayerPed* player, const HouseActivityPolicy& home,
     std::uint32_t now, std::size_t target
 ) {
-    if (!player || !player->IsAlive() || player->bInVehicle
+    if (!player || !player->IsAlive() || player->bInVehicle || player->GetWantedLevel() != 0
         || !home.HasHome() || home.Spots().empty()
         || !PlayerNearHome(player, home) || CTheScripts::IsPlayerOnAMission()
         || (m_Active && (GuestSessionExpired(now, m_StartedAt) ||
@@ -146,8 +161,14 @@ std::size_t HouseGuestManager::PopulateTo(
         );
         if (!guest) continue;
         guest->SetAreaCode(player->GetAreaCode());
-        if (!guest->PositionAnyPedOutOfCollision() ||
-            !RequestHomeGuestActivity(guest, station, m_HomeArea)) {
+        auto& tracked = m_Guests[slot];
+        if (!guest->PositionAnyPedOutOfCollision() || !RegisterGuestReference(tracked, guest)) {
+            guest->SetCreatedBy(PED_GAME);
+            continue;
+        }
+        if (!RequestHomeGuestActivity(guest, station, m_HomeArea)) {
+            CEntity::SafeCleanUpRef(tracked);
+            tracked = nullptr;
             guest->SetCreatedBy(PED_GAME);
             continue;
         }
@@ -155,8 +176,6 @@ std::size_t HouseGuestManager::PopulateTo(
         // bounded session; return to ordinary population ownership on exit.
         guest->SetCreatedBy(PED_GAME_MISSION);
         m_FormerFollower[slot] = false;
-        m_Guests[slot] = guest;
-        CEntity::SafeRegisterRef(m_Guests[slot]);
         ++m_Allocated;
         ++added;
         m_Active = true;
@@ -170,6 +189,9 @@ std::size_t HouseGuestManager::Dispatch(const HouseActivityPolicy& home) {
     if (!m_Active || home.Spots().empty() || CTheScripts::IsPlayerOnAMission()) return 0;
     std::size_t count = 0;
     auto* player = FindPlayerPed();
+    if (!PlayerNearHome(player, home) || !player->IsAlive() ||
+        static_cast<int>(player->GetAreaCode()) != m_HomeArea ||
+        player->GetWantedLevel() != 0) return 0;
     for (std::size_t i = 0; i < m_Allocated; ++i) {
         auto* guest = m_Guests[i];
         if (!guest) continue;
