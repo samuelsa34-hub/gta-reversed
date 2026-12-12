@@ -10,6 +10,7 @@
 #include "Radar.h"
 
 #include <imgui.h>
+#include <cmath>
 
 namespace {
 
@@ -82,13 +83,136 @@ bool ReadPlayerWaypoint(float (&target)[3]) {
     return false;
 }
 
+livingworld::ServicePoint ServicePosition(const CEntity* entity) {
+    if (!entity) return {};
+    const auto p = entity->GetPosition();
+    return {p.x, p.y, p.z};
+}
+
+bool ServicePlayerSafe(const CPlayerPed* player) {
+    return player && player->IsAlive() && !player->bInVehicle &&
+        static_cast<int>(player->GetAreaCode()) == 0 &&
+        player->GetWantedLevel() == 0 && !CTheScripts::IsPlayerOnAMission();
+}
+
+bool ServiceCarReady(CVehicle* car, CPlayerPed* player) {
+    return car && player && car->IsAutomobile() && static_cast<int>(car->GetAreaCode()) == 0 &&
+        car->m_pDriver && car->m_pDriver != player && car->m_pDriver->IsAlive() &&
+        player->GetPlayerGroup().GetMembership().IsFollower(car->m_pDriver) &&
+        !car->vehicleFlags.bEngineBroken && car->m_nNumPassengers == 0 &&
+        car->m_nNumGettingIn == 0;
+}
+
 } // namespace
+
+bool LivingWorldDebugModule::StartChauffeurService(
+    livingworld::ServiceKind kind, livingworld::ServicePoint target
+) {
+    using namespace livingworld;
+    auto& bridge = SharedChauffeurService();
+    auto& order = SharedHqConvoyOrder();
+    auto* player = FindPlayerPed();
+    auto* car = m_Convoy.GetLeader();
+    const bool safe = !bridge.directorBusy && !order.Dispatched() &&
+        !(kind == ServiceKind::GarageReturn && order.Pending()) &&
+        !m_Convoy.IsMoving() && m_Convoy.GetTripState() != TripState::EnRoute &&
+        m_Convoy.GetVehicleCount() == 1 && ServicePlayerSafe(player) &&
+        ServiceCarReady(car, player);
+    const auto now = static_cast<std::uint32_t>(CTimer::GetTimeInMS());
+    if (!bridge.service.Start(kind, target, ServicePosition(car), ServicePosition(player), now, safe))
+        return false;
+    if (!m_Convoy.DriveToWaypoint(CVector{target.x, target.y, target.z}, 20)) {
+        bridge.service.Cancel();
+        m_Convoy.Hold();
+        return false;
+    }
+    return true;
+}
+
+void LivingWorldDebugModule::UpdateChauffeurService(std::uint32_t now) {
+    using namespace livingworld;
+    auto& bridge = SharedChauffeurService();
+    auto& service = bridge.service;
+    auto* player = FindPlayerPed();
+    auto* car = m_Convoy.GetLeader();
+    const bool safe = !bridge.directorBusy && !SharedHqConvoyOrder().Dispatched() &&
+        m_Convoy.GetVehicleCount() == 1 && ServicePlayerSafe(player) &&
+        ServiceCarReady(car, player);
+    const bool parked = car && car->GetMoveSpeed().SquaredMagnitude2D() <= sq(0.02f) &&
+        std::fabs(car->GetMoveSpeed().z) <= 0.02f;
+    const auto action = service.Observe(now, safe, m_Convoy.IsMoving(), parked,
+        ServicePosition(car), ServicePosition(player));
+    switch (action) {
+    case ServiceAction::None: break;
+    case ServiceAction::Hold:
+        m_Status = service.AcknowledgeHold(m_Convoy.Hold())
+            ? "Chauffeur reached the marked point; waiting for actual stop."
+            : "Chauffeur hold failed; service interrupted.";
+        break;
+    case ServiceAction::ConfirmStopped:
+        if (service.AcknowledgeStopped(m_Convoy.MarkStoppedServiceArrival()))
+            m_Status = service.Kind() == ServiceKind::Pickup
+                ? "Chauffeur stopped at pickup. Ask CJ to board when ready."
+                : "Chauffeur stopped near marked garage point.";
+        else m_Status = "Service stop could not be confirmed.";
+        break;
+    case ServiceAction::Abort:
+        m_Convoy.Hold();
+        m_Status = "Chauffeur service interrupted or timed out; hold requested.";
+        break;
+    }
+}
+
+void LivingWorldDebugModule::RenderChauffeurService() {
+    using namespace livingworld;
+    auto& service = SharedChauffeurService().service;
+    auto* player = FindPlayerPed();
+    ImGui::Separator();
+    ImGui::Text("Personal chauffeur: %s", ServiceStateLabel(service.State()));
+    if (service.State() != ServiceState::Idle) {
+        const auto target = service.Target();
+        ImGui::Text("%s: %.1f, %.1f, %.1f",
+            service.Kind() == ServiceKind::Pickup ? "Pickup" : "Return",
+            target.x, target.y, target.z);
+    }
+    if (m_HasGaragePoint)
+        ImGui::Text("Garage marker: %.1f, %.1f, %.1f", m_GaragePoint.x, m_GaragePoint.y, m_GaragePoint.z);
+    if (!service.Active()) {
+        if (ImGui::Button("Call chauffeur to CJ's roadside position")) {
+            m_Status = StartChauffeurService(ServiceKind::Pickup, ServicePosition(player))
+                ? "Pickup requested. Wait within 6m of the marked point."
+                : "Need one registered car, recruited driver, safe exterior and distance <=300m.";
+        }
+        if (ImGui::Button("Mark garage return point at CJ")) {
+            if (ServicePlayerSafe(player)) {
+                m_GaragePoint = ServicePosition(player);
+                m_HasGaragePoint = true;
+                m_Status = "Garage return point marked for this session; choose a reachable road.";
+            } else m_Status = "Mark a reachable exterior point on foot.";
+        }
+        if (ImGui::Button("Send chauffeur back to garage marker")) {
+            m_Status = m_HasGaragePoint && StartChauffeurService(ServiceKind::GarageReturn, m_GaragePoint)
+                ? "Garage return requested; no passenger aboard."
+                : "Mark a garage point, exit near the car, clear pending HQ order; range <=300m.";
+        }
+    }
+    if (service.Active() && ImGui::Button("Cancel chauffeur service")) {
+        m_Convoy.Hold();
+        service.Cancel();
+        m_Status = "Chauffeur service cancelled; hold requested.";
+    }
+    ImGui::TextWrapped("One registered exterior car, recruited driver, no passengers, local 300m range. Pick a reachable roadside position; no automatic path validation.");
+}
 
 void LivingWorldDebugModule::Update() {
     // Pre-render debug updates run even when F7 menu is hidden.
     // Drop destroyed vehicles first; promotes a new leader if needed.
     auto& order = livingworld::SharedHqConvoyOrder();
     order.Tick(static_cast<std::uint32_t>(CTimer::GetTimeInMS()));
+    if (livingworld::SharedChauffeurService().service.Active()) {
+        UpdateChauffeurService(static_cast<std::uint32_t>(CTimer::GetTimeInMS()));
+        return;
+    }
     if (order.Dispatched()) {
         const auto* cj = FindPlayerPed();
         const auto* car = m_Convoy.GetLeader();
@@ -145,6 +269,8 @@ void LivingWorldDebugModule::RenderWindow() {
         ImGui::Text("Vehicles: %zu / %zu", m_Convoy.GetVehicleCount(), livingworld::ConvoyManager::MaxVehicles);
         ImGui::Text("Trip: %s", livingworld::TripStateLabel(m_Convoy.GetTripState()));
         ImGui::Text("Automatic escort recovery commands: %zu", m_Convoy.GetAutoRecoveryCount());
+        auto& service = livingworld::SharedChauffeurService().service;
+        if (!service.Active()) {
         if (ImGui::Button("Assign group follower as chauffeur (empty car)")) {
             if (m_Convoy.GetVehicleCount() != 0) {
                 m_Status = "Clear the existing convoy first.";
@@ -181,6 +307,8 @@ void LivingWorldDebugModule::RenderWindow() {
                 ? "Boarding task requested; allow CJ to enter before dispatch."
                 : "Cannot board: register a parked NPC-driven car with a free passenger seat nearby.";
         }
+        }
+        RenderChauffeurService();
         ImGui::Separator();
         ImGui::InputFloat3("Destination XYZ", m_Destination);
         if (ImGui::Button("Use map waypoint")) {
@@ -208,7 +336,7 @@ void LivingWorldDebugModule::RenderWindow() {
             ImGui::Text("HQ destination %.1f, %.1f, %.1f | speed %u",
                 dest.x, dest.y, dest.z, static_cast<unsigned>(order.Speed()));
             if (ImGui::Button("Confirm HQ order and dispatch")) {
-                const bool ready = driverReady && cjReady && player && player->IsAlive() &&
+                const bool ready = !service.Active() && driverReady && cjReady && player && player->IsAlive() &&
                     player->GetWantedLevel() == 0 && !CTheScripts::IsPlayerOnAMission() &&
                     !m_Convoy.IsMoving();
                 if (order.CanDispatch(now, ready) && m_Convoy.DriveToWaypoint(
@@ -220,7 +348,9 @@ void LivingWorldDebugModule::RenderWindow() {
             if (ImGui::Button("Cancel pending HQ order")) order.Cancel();
         }
         if (ImGui::Button("Dispatch")) {
-            if (order.Pending() || order.Dispatched()) {
+            if (service.Active()) {
+                m_Status = "Finish or cancel chauffeur service before dispatch.";
+            } else if (order.Pending() || order.Dispatched()) {
                 m_Status = "Confirm or cancel the pending HQ order; do not overwrite an active HQ trip.";
             } else if (!driverReady || !cjReady) {
                 m_Status = "Wait for NPC chauffeur to drive and CJ to sit as passenger.";
@@ -233,15 +363,17 @@ void LivingWorldDebugModule::RenderWindow() {
         }
         ImGui::SameLine();
         if (ImGui::Button("Regroup")) {
-            m_Status = m_Convoy.Regroup() ? "Regroup command sent." : "Regroup unavailable.";
+            m_Status = !service.Active() && m_Convoy.Regroup() ? "Regroup command sent." : "Regroup unavailable.";
         }
         ImGui::SameLine();
         if (ImGui::Button("Hold")) {
             m_Status = m_Convoy.Hold() ? "Hold command sent." : "Hold incomplete.";
             order.Finish(false);
+            service.Cancel();
         }
         if (ImGui::Button("Clear convoy")) {
             m_Convoy.Clear();
+            service.Cancel();
             order.Finish(false);
             order.Cancel();
             m_Status = "Convoy cleared: vehicles released to traffic.";
