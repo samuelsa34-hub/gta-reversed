@@ -2,12 +2,21 @@
 
 #include "DebugModule.h"
 #include "extensions/LivingWorld/GarageRegistry.h"
+#include "extensions/LivingWorld/FleetBindings.h"
 
 #include <cstdint>
 #include <string_view>
 
+class CVehicle;
+class CPed;
+
 class LivingWorldGarageDebugModule final : public DebugModule {
 public:
+    using Fleet = livingworld::FleetBindings<CVehicle, CPed, livingworld::GarageRegistry::MaxRecords>;
+    LivingWorldGarageDebugModule();
+    ~LivingWorldGarageDebugModule() override;
+    void Update() override;
+    static const Fleet* GetFleet() noexcept { return s_Fleet; }
     void RenderMenuEntry() override;
     void RenderWindow() override;
     json Serialize() const override;
@@ -17,6 +26,8 @@ public:
 private:
     bool m_IsOpen{};
     livingworld::GarageRegistry m_Garage{};
+    Fleet m_Fleet{};
+    inline static const Fleet* s_Fleet{};
     // On corrupt/unsupported input, round-trip the original JSON instead
     // of silently saving an empty registry over the user's vehicles.
     bool m_GarageReadOnly{};
