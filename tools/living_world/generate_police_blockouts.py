@@ -30,14 +30,50 @@ FURNITURE = {
     "workshop": [("workbench",.5,.5,2,.7,.9),("cabinet",.5,2,.8,.5,1.8)],
     "dispatch": [("desk",.5,.5,2,.7,.75),("screen",.7,.6,.7,.15,.45),("chair",.8,1.5,.5,.5,.48)],
 }
+def furniture_mesh(m, tag, name, x,y,z,w,d,h):
+    def part(label,a,b,c,u,v,t):
+        m.box(tag+"_"+label,x+a*w,y+b*d,z+c*h,u*w,v*d,t*h)
+    if name in ("desk","table","workbench","bench"):
+        part("top",0,0,.84,1,1,.16)
+        for i,a in enumerate((.05,.85)):
+            for j,b in enumerate((.05,.85)):
+                part(f"leg{i}{j}",a,b,0,.1,.1,.84)
+    elif name=="chair":
+        part("seat",0,0,.78,1,1,.22)
+        for i,a in enumerate((.06,.82)):
+            for j,b in enumerate((.06,.82)):
+                part(f"leg{i}{j}",a,b,0,.12,.12,.78)
+        m.box(tag+"_back",x,y+d*.86,z+h,w,d*.14,.42)
+    elif name in ("cabinet","fridge","counter"):
+        part("body",0,.06,0,1,.94,1)
+        for i in range(2):
+            part(f"panel{i}",.025+i*.49,0,.04,.46,.06,.92)
+            part(f"handle{i}",.39+i*.12,-.035,.48,.035,.035,.12)
+    elif name=="sofa":
+        part("base",0,0,0,1,1,.35)
+        part("seat",.12,.08,.35,.76,.72,.23)
+        part("back",0,.8,.35,1,.2,.65)
+        for i,a in enumerate((0,.88)):
+            part(f"arm{i}",a,0,.35,.12,.8,.42)
+    elif name=="bed":
+        part("frame",0,0,0,1,1,.65)
+        part("mattress",.04,.04,.65,.92,.92,.35)
+        part("pillow",.18,.72,1,.64,.2,.12)
+    elif name=="screen":
+        part("foot",.25,.1,0,.5,.8,.12)
+        part("stand",.45,.4,.12,.1,.2,.3)
+        part("display",0,.3,.42,1,.4,.58)
+    else:
+        m.box(tag+"_proxy",x,y,z,w,d,h)
+
 def furnish(m, room, role, x,y,z):
     room["role"]=role
     room["objects"]=[]
     for i,(name,dx,dy,w,d,h) in enumerate(FURNITURE[role]):
         oid=room["id"]+"_obj"+str(i)
         lift=.75 if name=="screen" else 0
-        m.box(oid+"_"+name,x+dx,y+dy,z+lift,w,d,h)
-        room["objects"].append(dict(id=oid,kind=name,position=[x+dx,y+dy,z+lift],size=[w,d,h],status="proxy"))
+        furniture_mesh(m,oid,name,x+dx,y+dy,z+lift,w,d,h)
+        room["objects"].append(dict(id=oid,kind=name,position=[x+dx,y+dy,z+lift],size=[w,d,h],status="low_poly" if name not in ("sink","toilet") else "proxy"))
     
 def build(site,kind):
     m=Mesh(); rooms=[]; width=4.5+(site%5)*.4; depth=5+(site%3)*.5
