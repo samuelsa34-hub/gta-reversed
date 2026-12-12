@@ -3,10 +3,14 @@ on:
   pull_request:
     paths:
       - 'tools/modern_vehicles/**'
+      - 'tools/facility_art/**'
+      - 'assets/facilities/visual_v2/**'
       - '.github/workflows/living-world-modern-vehicles.yml'
   push:
     paths:
       - 'tools/modern_vehicles/**'
+      - 'tools/facility_art/**'
+      - 'assets/facilities/visual_v2/**'
       - '.github/workflows/living-world-modern-vehicles.yml'
 permissions:
   contents: read

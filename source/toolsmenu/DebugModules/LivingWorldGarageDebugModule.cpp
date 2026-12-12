@@ -60,7 +60,7 @@ void LivingWorldGarageDebugModule::ClearCrewPreview() {
 
 void LivingWorldGarageDebugModule::UpdateCrewPreview() {
     if (!m_CrewPreview.Active()) return;
-    const auto* player = FindPlayerPed();
+    auto* player = FindPlayerPed();
     if (!player || !player->IsAlive() || player->bInVehicle ||
         player->GetWantedLevel() != 0 || CTheScripts::IsPlayerOnAMission() ||
         static_cast<int>(player->GetAreaCode()) != m_CrewPreviewArea) {
