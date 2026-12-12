@@ -34,6 +34,14 @@ int main() {
     CHECK(r.Bind(1,&a,reg));
     const auto* stable = r.Find(1);
     CHECK(r.Assign(2,StaffRole::Bodyguard,22,6,center,center));
+    CHECK(!r.SetPatrol(1,{20,0,0,0},center));
+    CHECK(!r.SetPatrol(2,{5,0,0,0},center));
+    CHECK(!r.SetPatrol(2,{16,0,0,0},center));
+    CHECK(!r.SetPatrol(2,{10,0,2,0},center));
+    CHECK(!r.SetPatrol(2,{10,0,0,1},center));
+    CHECK(r.SetPatrol(2,{10,0,0,0},center));
+    CHECK(r.Find(2)->patrol.x == 10);
+    CHECK(!r.SetPatrol(2,{20,0,0,0},center) && r.Find(2)->patrol.x == 10);
     CHECK(!r.Assign(3,StaffRole::Assistant,8,16,post,center));
     CHECK(!r.Bind(2,&a,reg) && r.Bind(2,&b,reg));
     CHECK(R::Status(*stable,8,false,post) == S::Unavailable);
@@ -45,6 +53,8 @@ int main() {
     CHECK(!r.Assign(1,StaffRole::Cook,9,9,post,center) && stable->role == StaffRole::Maintenance);
     CHECK(r.Unbind(1,rel) && a.refs == 0 && r.Find(1));
     CHECK(r.Remove(1,rel) && r.Assign(3,StaffRole::Assistant,8,16,post,center));
+    CHECK(r.Assign(2,StaffRole::SecurityChief,22,6,center,center));
+    CHECK(r.Find(2)->patrol.area == -1 && r.Find(2)->actor == &b);
     r.Clear(rel);
     CHECK(!r.Find(2) && !r.Find(3) && b.refs == 0);
     return 0;
