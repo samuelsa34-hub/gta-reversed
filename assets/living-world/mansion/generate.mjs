@@ -82,8 +82,13 @@ function buildEstate(){
   markers.push({id:markers.length+1,zone,name,type,local:p,room});
  }
  // Site grade at 0; leave pool basin open instead of burying it in a slab.
- slab("site","land_w",-55,-35,-25,65,0,"grass");slab("site","land_e",-5,-35,65,65,0,"grass");
- slab("site","land_s",-25,-35,-5,27,0,"grass");slab("site","land_n",-25,39,-5,65,0,"grass");
+ // Avoid coplanar terrain under the villa, garage or pool.
+ const xs=[-55,-30,-25,-5,30,32,62,65],ys0=[-35,-18,18,27,39,65];
+ for(let i=0;i<xs.length-1;i++)for(let j=0;j<ys0.length-1;j++){
+  const x=(xs[i]+xs[i+1])/2,y=(ys0[j]+ys0[j+1])/2;
+  if((x>-30&&x<30&&y>-18&&y<18)||(x>32&&x<62&&y>-18&&y<18)||(x>-25&&x<-5&&y>27&&y<39))continue;
+  slab("site","land_"+i+"_"+j,xs[i],ys0[j],xs[i+1],ys0[j+1],0,"grass");
+ }
  slab("site","front_court",-35,-30,32,-18,.03,"stone");
  slab("site","garage_drive",39,-35,55,-18,.03,"road");
  slab("site","link_walk",30,-16,32,-12,.03,"stone");
@@ -117,19 +122,21 @@ function buildEstate(){
     const y1=ys[i],y2=ys[i+1],cy=(y1+y2)/2,[name,types]=list[i];
     opens.push(door(cy));addDoor(zone,name,inner,cy,z);
     rooms.push({zone,name,bounds:[Math.min(inner,outer),y1,Math.max(inner,outer),y2],z,door:[inner,round(cy),z]});
-    if(i>0)wall(zone,"partition_"+side+"_"+i,"y",y1,Math.min(inner,outer),Math.max(inner,outer),z,3.7);
+    if(i>0)wall(zone,"partition_"+side+"_"+i,"y",y1,Math.min(inner,outer),Math.max(inner,outer),z,3.75);
     furnish(zone,name,side,cy,z);
     // Keep distinct XY coordinates across all floors for the current HouseActivityPolicy.
     for(let j=0;j<types.length;j++)marker(zone,name+"_"+j,types[j],sgn*(9+l*3+j*1.3),cy-1.7+j*1.65,z,name);
    }
-   wall(zone,"corridor_wall_"+side,"x",inner,-18,18,z,3.7,opens);
+   wall(zone,"corridor_wall_"+side,"x",inner,-18,18,z,3.75,opens);
    const windows=ys.slice(0,-1).map((a,i)=>({a:a+1.6,b:a+5.6,low:.85,high:2.8,glass:true}));
    if(l===0&&side==="R"){windows[0]=door(-14.4,2.6);addDoor(zone,"garage_link",30,-14.4,z,2.6);}
-   wall(zone,"outer_wall_"+side,"x",outer,-18,18,z,3.7,windows);
+   wall(zone,"outer_wall_"+side,"x",outer,-18,18,z,3.75,windows);
   }
   for(const y of [-18,18]){
-   const openings=l===0?[door(0,4)]:[];
-   wall(zone,"facade_"+y,"y",y,-30,30,z,3.7,openings);
+   const openings=[-22,-12,12,22].map(x=>({a:x-2.2,b:x+2.2,low:.85,high:2.8,glass:true}));
+   if(l===0)openings.push(door(0,4));
+   wall(zone,"facade_"+y,"y",y,-30,30,z,3.75,openings);
+   b(zone,"facade_trim","stone",0,y,z+3.75,60.4,.4,.18,false);
    if(l===0)addDoor(zone,y<0?"main_entrance":"garden_exit",0,y,z,4);
   }
   // Low side barriers on the stair opening, leaving access at the southern end.
@@ -173,16 +180,31 @@ function buildEstate(){
   if(!supports.some(({lo,hi})=>x>lo[0]+.15&&x<hi[0]-.15&&y>lo[1]+.15&&y<hi[1]-.15&&Math.abs(z-hi[2]-.05)<.015))throw Error("unsupported marker "+m.name);
   if(geometry.some(g=>g.solid&&x>g.lo[0]-.38&&x<g.hi[0]+.38&&y>g.lo[1]-.38&&y<g.hi[1]+.38&&g.hi[2]>z+.06&&g.lo[2]<z+1.75))throw Error("blocked marker "+m.name);
  }
+ const blocked=(x,y,z,r=.32,h=1.9)=>geometry.some(g=>g.solid&&x+r>g.lo[0]&&x-r<g.hi[0]&&y+r>g.lo[1]&&y-r<g.hi[1]&&g.hi[2]>z+.15&&g.lo[2]<z+h);
  for(const d of doors){const [x,y,z]=d.point;
-  if(geometry.some(g=>g.solid&&x>g.lo[0]+.005&&x<g.hi[0]-.005&&y>g.lo[1]+.005&&y<g.hi[1]-.005&&g.hi[2]>z+.15&&g.lo[2]<z+2.1))throw Error("blocked doorway "+d.name);
+  const normalX=d.name!=="vehicle_entry"&&d.name!=="main_entrance"&&d.name!=="garden_exit";
+  for(const off of [-d.width/2+.38,0,d.width/2-.38])
+   if(blocked(x+(normalX?0:off),y+(normalX?off:0),z))throw Error("blocked doorway "+d.name);
+ }
+ for(const p of parking){
+  const [x,y,z]=p.center;
+  for(const dx of [-2.4,0,2.4])for(const dy of [-1.25,0,1.25])
+   if(blocked(x+dx,y+dy,z,.2,1.9))throw Error("blocked parking "+p.id);
+ }
+ for(let y=-17;y<=17;y+=.5)for(const x of [44,47,50])
+  if(blocked(x,y,0,.4,2.2))throw Error("blocked drive aisle");
+ for(const z of [0,4,8]) {
+  const flights=geometry.filter(g=>g.zone===zones[z/4+1]&&g.name.startsWith("stair_")&&!g.name.includes("rail"));
+  if(flights.length!==20)throw Error("missing stair treads");
+  for(let i=0;i<20;i++)if(Math.abs(flights[i].hi[2]-(z+(Math.floor(i/2)+1)*.2+(i%2?2:0)))>.001)throw Error("bad stair rise");
  }
  const mesh=(zone,collision=false)=>{
   const lines=["# Living World original procedural blockout; metres, Z-up","mtllib estate.mtl"];
   let idx=1,boxes=0;
   const faces=[[0,3,2,1],[4,5,6,7],[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7]];
-  for(const g of geometry.filter(g=>g.zone===zone&&(!collision||g.solid))){
+  for(const g of geometry.filter(g=>(zone==="all"||g.zone===zone)&&(!collision||g.solid))){
    const [x,y,z]=g.lo,[X,Y,Z]=g.hi;
-   lines.push("o "+g.name+"_"+boxes++,"usemtl "+(collision?"stone":g.mat));
+   lines.push("o "+g.zone+"_"+g.name+"_"+boxes++,"usemtl "+(collision?"stone":g.mat));
    const vs=[[x,y,z],[X,y,z],[X,Y,z],[x,Y,z],[x,y,Z],[X,y,Z],[X,Y,Z],[x,Y,Z]];
    for(const v of vs)lines.push("v "+v.join(" "));
    for(const f of faces){lines.push("f "+[f[0],f[1],f[2]].map(n=>n+idx).join(" "),"f "+[f[0],f[2],f[3]].map(n=>n+idx).join(" "));}
@@ -192,7 +214,7 @@ function buildEstate(){
  };
  const mtl=Object.entries(materials).map(([name,c])=>`newmtl ${name}\nKd ${c.join(" ")}\nKa 0.1 0.1 0.1\nKs 0.05 0.05 0.05\nNs 20\n${name==="water"?"d 0.7\n":""}`).join("\n");
  const manifest={schema:1,units:"metres",axes:"X east, Y north, Z up; local unplaced origin",site:[-55,-35,65,65],villa:[-30,-18,30,18],garage:[32,-18,62,18],floorElevations:[0,4,8,12],rooms,doors,parking,stations:markers,stats:{rooms:rooms.length,stations:markers.length,types:types.size,parking:parking.length,boxes:geometry.length,triangles:geometry.length*12,collisionBoxes:geometry.filter(g=>g.solid).length,zones:zones.length}};
- return {manifest,geometry,mtl,meshes:Object.fromEntries(zones.flatMap(z=>[[z+".obj",mesh(z)],[z+".collision.obj",mesh(z,true)]]))};
+ return {manifest,geometry,materials,mtl,meshes:Object.fromEntries([...zones,"all"].flatMap(z=>[[z+".obj",mesh(z)],[z+".collision.obj",mesh(z,true)]]))};
 }
 const result=buildEstate();
 const out=process.argv[2]||fileURLToPath(new URL('./generated/',import.meta.url));

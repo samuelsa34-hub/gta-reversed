@@ -1,6 +1,6 @@
 # Living World original procedural blockout; metres, Z-up
 mtllib estate.mtl
-o floor_west_0
+o roof_floor_west_0
 usemtl stone
 v -30 -18 11.75
 v -2.8 -18 11.75
@@ -22,7 +22,7 @@ f 3 4 8
 f 3 8 7
 f 4 1 5
 f 4 5 8
-o floor_east_1
+o roof_floor_east_1
 usemtl stone
 v 2.8 -18 11.75
 v 30 -18 11.75
@@ -44,7 +44,7 @@ f 11 12 16
 f 11 16 15
 f 12 9 13
 f 12 13 16
-o floor_south_2
+o roof_floor_south_2
 usemtl stone
 v -2.8 -18 11.75
 v 2.8 -18 11.75
@@ -66,7 +66,7 @@ f 19 20 24
 f 19 24 23
 f 20 17 21
 f 20 21 24
-o floor_north_3
+o roof_floor_north_3
 usemtl stone
 v -2.8 1.3 11.75
 v 2.8 1.3 11.75
@@ -88,7 +88,7 @@ f 27 28 32
 f 27 32 31
 f 28 25 29
 f 28 29 32
-o parapet_4
+o roof_parapet_4
 usemtl stone
 v -30.125 -18 12
 v -29.875 -18 12
@@ -110,7 +110,7 @@ f 35 36 40
 f 35 40 39
 f 36 33 37
 f 36 37 40
-o parapet_5
+o roof_parapet_5
 usemtl stone
 v 29.875 -18 12
 v 30.125 -18 12
@@ -132,7 +132,7 @@ f 43 44 48
 f 43 48 47
 f 44 41 45
 f 44 45 48
-o parapet_6
+o roof_parapet_6
 usemtl stone
 v -30 -18.125 12
 v 30 -18.125 12
@@ -154,7 +154,7 @@ f 51 52 56
 f 51 56 55
 f 52 49 53
 f 52 53 56
-o parapet_7
+o roof_parapet_7
 usemtl stone
 v -30 17.875 12
 v 30 17.875 12
@@ -176,7 +176,7 @@ f 59 60 64
 f 59 64 63
 f 60 57 61
 f 60 61 64
-o void_guard_w_8
+o roof_void_guard_w_8
 usemtl stone
 v -2.95 -4.2 12
 v -2.85 -4.2 12
@@ -198,7 +198,7 @@ f 67 68 72
 f 67 72 71
 f 68 65 69
 f 68 69 72
-o void_guard_e_9
+o roof_void_guard_e_9
 usemtl stone
 v 2.85 -4.2 12
 v 2.95 -4.2 12
@@ -220,7 +220,7 @@ f 75 76 80
 f 75 80 79
 f 76 73 77
 f 76 77 80
-o void_guard_n_10
+o roof_void_guard_n_10
 usemtl stone
 v -2.9 1.35 12
 v 2.9 1.35 12
@@ -242,7 +242,7 @@ f 83 84 88
 f 83 88 87
 f 84 81 85
 f 84 85 88
-o terrace_sofa_11
+o roof_terrace_sofa_11
 usemtl stone
 v -20.5 10.5 12
 v -17.5 10.5 12
@@ -264,7 +264,7 @@ f 91 92 96
 f 91 96 95
 f 92 89 93
 f 92 93 96
-o terrace_sofa_12
+o roof_terrace_sofa_12
 usemtl stone
 v -12.5 10.5 12
 v -9.5 10.5 12
@@ -286,7 +286,7 @@ f 99 100 104
 f 99 104 103
 f 100 97 101
 f 100 101 104
-o terrace_sofa_13
+o roof_terrace_sofa_13
 usemtl stone
 v -4.5 10.5 12
 v -1.5 10.5 12
@@ -308,7 +308,7 @@ f 107 108 112
 f 107 112 111
 f 108 105 109
 f 108 109 112
-o terrace_sofa_14
+o roof_terrace_sofa_14
 usemtl stone
 v 3.5 10.5 12
 v 6.5 10.5 12
@@ -330,7 +330,7 @@ f 115 116 120
 f 115 120 119
 f 116 113 117
 f 116 117 120
-o planter_15
+o roof_planter_15
 usemtl stone
 v -24.5 -13.6 12
 v -21.5 -13.6 12
@@ -352,7 +352,7 @@ f 123 124 128
 f 123 128 127
 f 124 121 125
 f 124 125 128
-o planter_16
+o roof_planter_16
 usemtl stone
 v -9.5 -13.6 12
 v -6.5 -13.6 12
@@ -374,7 +374,7 @@ f 131 132 136
 f 131 136 135
 f 132 129 133
 f 132 133 136
-o planter_17
+o roof_planter_17
 usemtl stone
 v 6.5 -13.6 12
 v 9.5 -13.6 12
@@ -396,7 +396,7 @@ f 139 140 144
 f 139 144 143
 f 140 137 141
 f 140 141 144
-o planter_18
+o roof_planter_18
 usemtl stone
 v 21.5 -13.6 12
 v 24.5 -13.6 12

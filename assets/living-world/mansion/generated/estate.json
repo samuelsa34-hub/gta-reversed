@@ -1636,9 +1636,9 @@
     "stations": 48,
     "types": 24,
     "parking": 12,
-    "boxes": 640,
-    "triangles": 7680,
-    "collisionBoxes": 553,
+    "boxes": 768,
+    "triangles": 9216,
+    "collisionBoxes": 675,
     "zones": 6
   }
 }
