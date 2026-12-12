@@ -4,6 +4,7 @@
 #include "extensions/LivingWorld/HouseActivityPolicy.h"
 #include "extensions/LivingWorld/HouseGuestManager.h"
 #include "extensions/LivingWorld/HouseholdState.h"
+#include <array>
 #include <cstdint>
 #include <string>
 #include <string_view>
@@ -24,6 +25,16 @@ private:
     std::size_t AssignFollowers();
     void ClearBoundObject();
     void RenderHousehold();
+    struct HouseholdBinding {
+        CObject* object{};
+        unsigned item{};
+        unsigned model{};
+    };
+    void ClearHouseholdBinding(HouseholdBinding& binding);
+    void ClearHouseholdBindings();
+    bool ValidHouseholdBinding(const HouseholdBinding& binding) const;
+    std::array<HouseholdBinding, 32> m_HouseholdBindings{};
+    int m_ExpectedModel{-1};
     livingworld::household::State m_Household{};
     unsigned m_SelectedItem{};
     int m_ItemKind{};
