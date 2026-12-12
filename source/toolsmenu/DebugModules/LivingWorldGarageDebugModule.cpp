@@ -1,6 +1,7 @@
 #include "StdInc.h"
 
 #include "LivingWorldGarageDebugModule.h"
+#include "extensions/LivingWorld/TransportCatalog.h"
 #include "Entity.h"
 #include "PlayerPed.h"
 
@@ -98,6 +99,18 @@ void LivingWorldGarageDebugModule::RenderWindow() {
             }
         }
 
+        if (ImGui::CollapsingHeader("Modern transport design catalogue (not installed status)")) {
+            ImGui::TextWrapped("Candidate donor slots only. A modern name does not prove a replacement is installed. Experimental models require compatibility review.");
+            if (ImGui::BeginChild("TransportCatalog", {0.f, 180.f}, true)) {
+                for (const auto& entry : livingworld::TransportCandidates) {
+                    ImGui::Text("%d | %.*s | %.*s%s", entry.modelId,
+                        static_cast<int>(entry.target.size()), entry.target.data(),
+                        static_cast<int>(entry.category.size()), entry.category.data(),
+                        entry.experimental ? " [experimental]" : "");
+                }
+            }
+            ImGui::EndChild();
+        }
         ImGui::Separator();
         std::uint32_t toRemove{};
         for (const auto& record : m_Garage.Records()) {
