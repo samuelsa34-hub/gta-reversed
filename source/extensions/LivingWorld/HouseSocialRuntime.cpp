@@ -6,6 +6,7 @@
 #include "TaskSimpleChat.h"
 #include "TaskSimpleLookAbout.h"
 #include "TaskSimpleStandStill.h"
+#include "TaskComplexSitDownThenIdleThenStandUp.h"
 #include <cmath>
 
 namespace livingworld {
@@ -29,12 +30,13 @@ CTask* MakeIdleAction(HouseStation type) {
     case HouseStation::LieutenantOffice:
     case HouseStation::Terrace:
         return new CTaskSimpleChat{8'000};
-    case HouseStation::Pool:
     case HouseStation::PoolLoungers:
-    case HouseStation::BallGames:
-    case HouseStation::Bedroom:
     case HouseStation::Sofa:
     case HouseStation::Cinema:
+        return new CTaskComplexSitDownThenIdleThenStandUp{8'000, false, false};
+    case HouseStation::Pool:
+    case HouseStation::BallGames:
+    case HouseStation::Bedroom:
     case HouseStation::GarageShowroom:
     case HouseStation::PetPlay:
     case HouseStation::Sauna:
