@@ -14,16 +14,14 @@ ConvoyManager::~ConvoyManager() {
 }
 
 bool ConvoyManager::AddVehicle(CVehicle* vehicle) {
-    if (!vehicle || m_Moving || m_Count == MaxVehicles) {
+    RemoveLostVehicles();
+    if (!vehicle || m_Moving || m_Count == MaxVehicles || Contains(vehicle)) {
         return false;
     }
-    for (std::size_t i = 0; i < m_Count; ++i) {
-        if (m_Vehicles[i] == vehicle) {
-            return false;
-        }
-    }
 
-    m_Vehicles[m_Count] = vehicle;
+    m_OriginalCruiseSpeed[m_Count] = vehicle->m_autoPilot.m_nCruiseSpeed;
+    m_OriginalCreatedBy[m_Count]   = ConvoyRuntime::ProtectVehicle(vehicle);
+    m_Vehicles[m_Count]            = vehicle;
     CEntity::SafeRegisterRef(m_Vehicles[m_Count]);
     ++m_Count;
     return true;
@@ -54,41 +52,78 @@ bool ConvoyManager::CanDrive() const {
     return true;
 }
 
-bool ConvoyManager::DriveToWaypoint(const CVector& destination, std::uint8_t cruiseSpeed) {
-    if (!CanDrive() || !std::isfinite(destination.x) || !std::isfinite(destination.y) || !std::isfinite(destination.z)) {
+bool ConvoyManager::RemoveLostVehicles() {
+    // The game nulls our registered references when a vehicle is destroyed.
+    // Compact the array so a lost car does not block the convoy forever.
+    const CVehicle* oldLeader = m_Count ? m_Vehicles[0] : nullptr;
+    std::size_t write = 0;
+    for (std::size_t read = 0; read < m_Count; ++read) {
+        if (!m_Vehicles[read]) {
+            continue;
+        }
+        if (write != read) {
+            // A registered reference is tied to the slot address, so move it explicitly.
+            CVehicle* vehicle = m_Vehicles[read];
+            CEntity::SafeCleanUpRef(m_Vehicles[read]);
+            m_Vehicles[read]  = nullptr;
+            m_Vehicles[write] = vehicle;
+            CEntity::SafeRegisterRef(m_Vehicles[write]);
+            m_OriginalCreatedBy[write]   = m_OriginalCreatedBy[read];
+            m_OriginalCruiseSpeed[write] = m_OriginalCruiseSpeed[read];
+        }
+        ++write;
+    }
+    m_Count = write;
+    if (m_Count == 0) {
+        m_Moving = false;
+    }
+    return m_Count && m_Vehicles[0] != oldLeader;
+}
+
+bool ConvoyManager::Dispatch() {
+    if (!CanDrive()) {
         return false;
     }
-    if (!ConvoyRuntime::DriveToWaypoint(m_Vehicles[0], destination, cruiseSpeed)) {
+    const CVector destination{m_Destination[0], m_Destination[1], m_Destination[2]};
+    if (!ConvoyRuntime::DriveToWaypoint(m_Vehicles[0], destination, m_CruiseSpeed)) {
         return false;
     }
     for (std::size_t i = 1; i < m_Count; ++i) {
-        if (!ConvoyRuntime::FollowVehicle(m_Vehicles[i], m_Vehicles[0], GetGap(i))) {
+        if (!ConvoyRuntime::FollowVehicle(m_Vehicles[i], m_Vehicles[0], GetGap(i), m_CruiseSpeed)) {
             Hold(); // Best-effort stop if a follower could not be dispatched.
             return false;
         }
     }
-    m_TripDestination = {destination.x, destination.y, destination.z};
-    m_TripState = TripState::EnRoute;
-    m_LastEscortCheckMs = 0;
-    m_HasEscortCheck = false;
-    m_AutoRecoveryCount = 0;
-    m_Moving = true;
     return true;
+}
+
+bool ConvoyManager::DriveToWaypoint(const CVector& destination, std::uint8_t cruiseSpeed) {
+    RemoveLostVehicles();
+    if (!std::isfinite(destination.x) || !std::isfinite(destination.y) || !std::isfinite(destination.z)) {
+        return false;
+    }
+    m_Destination = {destination.x, destination.y, destination.z};
+    m_CruiseSpeed = cruiseSpeed;
+    m_Moving      = Dispatch();
+    if (m_Moving) {
+        m_TripState         = TripState::EnRoute;
+        m_LastEscortCheckMs = 0;
+        m_HasEscortCheck    = false;
+        m_AutoRecoveryCount = 0;
+    }
+    return m_Moving;
 }
 
 bool ConvoyManager::Regroup() {
-    if (!m_Moving || !CanDrive()) {
+    RemoveLostVehicles();
+    if (!m_Moving) {
         return false;
     }
-    for (std::size_t i = 1; i < m_Count; ++i) {
-        if (!ConvoyRuntime::FollowVehicle(m_Vehicles[i], m_Vehicles[0], GetGap(i))) {
-            return false;
-        }
-    }
-    return true;
+    return Dispatch();
 }
 
 std::size_t ConvoyManager::RecoverEscorts(std::uint32_t nowMs) {
+    RemoveLostVehicles();
     if (!m_Moving || m_TripState != TripState::EnRoute || m_Count < 2 || !CanDrive()
         || !EscortRecoveryDue(nowMs, m_LastEscortCheckMs, m_HasEscortCheck)) {
         return 0;
@@ -107,7 +142,7 @@ std::size_t ConvoyManager::RecoverEscorts(std::uint32_t nowMs) {
             .distanceSquared = dx * dx + dy * dy,
             .driverPresent = escort->m_pDriver != nullptr,
             .engineHealthy = !escort->vehicleFlags.bEngineBroken
-        }) && ConvoyRuntime::FollowVehicle(escort, m_Vehicles[0], GetGap(i))) {
+        }) && ConvoyRuntime::FollowVehicle(escort, m_Vehicles[0], GetGap(i), m_CruiseSpeed)) {
             ++recovered;
         }
     }
@@ -115,32 +150,8 @@ std::size_t ConvoyManager::RecoverEscorts(std::uint32_t nowMs) {
     return recovered;
 }
 
-TripState ConvoyManager::UpdateTrip(bool cjSeated, bool chauffeurReady) {
-    if (m_TripState != TripState::EnRoute) {
-        return m_TripState;
-    }
-    const auto* leader = GetLeader();
-    if (!leader || !CanDrive()) {
-        Hold();
-        m_TripState = TripState::Interrupted;
-        return m_TripState;
-    }
-    const auto position = leader->GetPosition();
-    const float dx = position.x - m_TripDestination[0];
-    const float dy = position.y - m_TripDestination[1];
-    const auto status = EvaluateTrip(TripReading{
-        .cjSeated = cjSeated,
-        .chauffeurReady = chauffeurReady,
-        .distanceSquared = dx * dx + dy * dy
-    });
-    if (status != TripState::EnRoute) {
-        Hold();
-        m_TripState = status;
-    }
-    return m_TripState;
-}
-
 bool ConvoyManager::Hold() {
+    RemoveLostVehicles();
     if (m_Count == 0) {
         return false;
     }
@@ -157,20 +168,57 @@ bool ConvoyManager::Hold() {
     return allHeld;
 }
 
-void ConvoyManager::Clear() {
-    if (m_Moving) {
+TripState ConvoyManager::UpdateTrip(bool cjSeated, bool chauffeurReady) {
+    if (m_TripState != TripState::EnRoute) {
+        return m_TripState;
+    }
+    RemoveLostVehicles();
+    const auto* leader = GetLeader();
+    if (!leader || !CanDrive()) {
         Hold();
+        m_TripState = TripState::Interrupted;
+        return m_TripState;
+    }
+    const auto position = leader->GetPosition();
+    const float dx = position.x - m_Destination[0];
+    const float dy = position.y - m_Destination[1];
+    const auto status = EvaluateTrip(TripReading{
+        .cjSeated = cjSeated,
+        .chauffeurReady = chauffeurReady,
+        .distanceSquared = dx * dx + dy * dy
+    });
+    if (status != TripState::EnRoute) {
+        Hold();
+        m_TripState = status;
+    }
+    return m_TripState;
+}
+
+void ConvoyManager::Update() {
+    if (RemoveLostVehicles() && m_Moving) {
+        // The leader was destroyed or streamed out: the next car takes the lead.
+        m_Moving = Dispatch();
+    }
+}
+
+void ConvoyManager::Clear() {
+    for (std::size_t i = 0; i < m_Count; ++i) {
+        if (m_Vehicles[i]) {
+            ConvoyRuntime::ReleaseVehicle(m_Vehicles[i], m_OriginalCreatedBy[i], m_OriginalCruiseSpeed[i]);
+        }
     }
     for (auto& vehicle : m_Vehicles) {
         CEntity::SafeCleanUpRef(vehicle);
         vehicle = nullptr;
     }
-    m_Count = 0;
-    m_Moving = false;
-    m_TripState = TripState::Idle;
-    m_TripDestination = {};
+    m_OriginalCreatedBy   = {};
+    m_OriginalCruiseSpeed = {};
+    m_Count       = 0;
+    m_Moving      = false;
+    m_TripState   = TripState::Idle;
+    m_Destination = {};
     m_LastEscortCheckMs = 0;
-    m_HasEscortCheck = false;
+    m_HasEscortCheck    = false;
     m_AutoRecoveryCount = 0;
 }
 
