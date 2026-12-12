@@ -2,6 +2,7 @@
 
 #include "LivingWorldGarageDebugModule.h"
 #include "extensions/LivingWorld/TransportCatalog.h"
+#include "extensions/LivingWorld/ExpandedTransportCatalog.h"
 #include "Entity.h"
 #include "PlayerPed.h"
 
@@ -99,6 +100,23 @@ void LivingWorldGarageDebugModule::RenderWindow() {
             }
         }
 
+        if (ImGui::CollapsingHeader("Extended vehicle catalogue (planning only)")) {
+            ImGui::Text("%zu distinct catalogue entries; no installation implied.", livingworld::ExpandedTransportCatalog.size());
+            ImGui::TextDisabled("Vehicle data by VehiclesDB (vehiclesdb.com), CC BY 4.0.");
+            ImGui::InputText("Search vehicle name, type or ID", m_TransportSearch, sizeof(m_TransportSearch));
+            std::size_t matched = 0;
+            if (ImGui::BeginChild("ExpandedTransportCatalog", {0.f, 240.f}, true)) {
+                for (const auto& entry : livingworld::ExpandedTransportCatalog) {
+                    if (!livingworld::MatchesTransport(entry, m_TransportSearch)) continue;
+                    if (++matched > 100) continue;
+                    ImGui::Text("%.*s | %.*s", static_cast<int>(entry.label.size()), entry.label.data(),
+                        static_cast<int>(entry.kind.size()), entry.kind.data());
+                    ImGui::TextDisabled("%.*s | candidate only", static_cast<int>(entry.key.size()), entry.key.data());
+                }
+                ImGui::TextDisabled("%zu matches; first 100 shown. Refine the search.", matched);
+            }
+            ImGui::EndChild();
+        }
         if (ImGui::CollapsingHeader("Modern transport design catalogue (not installed status)")) {
             ImGui::TextWrapped("Candidate donor slots only. A modern name does not prove a replacement is installed. Experimental models require compatibility review.");
             if (ImGui::BeginChild("TransportCatalog", {0.f, 180.f}, true)) {

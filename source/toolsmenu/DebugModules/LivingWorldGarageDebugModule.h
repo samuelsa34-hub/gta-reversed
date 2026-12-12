@@ -37,6 +37,7 @@ private:
     std::uint32_t m_SessionCarId{};
     void BindSessionCar(CVehicle* car, std::uint32_t id);
     void ClearSessionCar();
+    char m_TransportSearch[96]{};
     char m_Nickname[49]{"My car"};
     char m_Plate[13]{"LW-001"};
     char m_GarageName[33]{"Grove Street"};
