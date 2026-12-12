@@ -6,6 +6,7 @@
 #include "extensions/LivingWorld/HomeLifePolicy.h"
 #include "extensions/LivingWorld/HomeUtilities.h"
 #include "extensions/LivingWorld/EstatePropPolicy.h"
+#include "extensions/LivingWorld/EstateLayoutPolicy.h"
 #include <cstdint>
 #include <string>
 #include <string_view>
@@ -32,6 +33,7 @@ private:
         livingworld::PropPose observed{};
         livingworld::EstatePropMotor motor{};
         int area{-1};
+        int layoutIndex{-1};
     };
     static constexpr std::size_t MaxOwnedProps=12;
     std::array<OwnedProp,MaxOwnedProps> m_Props{};
@@ -44,7 +46,10 @@ private:
     void ClearEstateProps();
     bool PropContext() const;
     bool MoveEstateProp(OwnedProp& prop,livingworld::PropPose target);
-    bool SpawnEstateProp(livingworld::EstatePropKind kind);
+    bool SpawnEstateProp(livingworld::EstatePropKind kind, bool exactPivot=false, int layoutIndex=-1);
+    void RenderEstateLayout();
+    std::vector<livingworld::SavedEstateProp> m_EstateLayout{};
+    int m_LayoutSelected{};
     void RenderHomeLife();
     bool HomeLifeSafe(std::uint32_t id,int area) const;
     livingworld::HomeLifeState m_HomeLife{};

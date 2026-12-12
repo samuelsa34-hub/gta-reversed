@@ -149,6 +149,7 @@ void LivingWorldHouseDebugModule::RenderWindow() {
                 const auto p = player->GetPosition();
                 ClearBoundObject();
                 ClearEstateProps();
+                m_EstateLayout.clear();m_LayoutSelected=0;
                 m_House.SetHome({p.x, p.y, p.z});
                 m_HomeSession.Cancel();
                 m_Utilities.Reset();
@@ -355,7 +356,10 @@ void LivingWorldHouseDebugModule::RenderHomeLife() {
             const auto p=player->GetPosition();const auto centre=m_House.Home();
             const auto dx=p.x-centre[0],dy=p.y-centre[1];
             if(dx*dx+dy*dy<=9.f&&std::fabs(p.z-centre[2])<=1.5f){
-                ClearEstateProps();m_HomeSession.Cancel();m_Utilities.Reset();m_HomeLifeArea=static_cast<int>(player->GetAreaCode());
+                if(m_HomeLifeArea!=static_cast<int>(player->GetAreaCode())){
+                    ClearEstateProps();m_EstateLayout.clear();m_LayoutSelected=0;
+                }
+                m_HomeSession.Cancel();m_Utilities.Reset();m_HomeLifeArea=static_cast<int>(player->GetAreaCode());
             }
         }
     }
@@ -489,7 +493,7 @@ void LivingWorldHouseDebugModule::ClearEstateProps(){
     for(auto& p:m_Props)ReleaseProp(p);
     m_PropPlacementArea=-1;
 }
-bool LivingWorldHouseDebugModule::SpawnEstateProp(EstatePropKind kind){
+bool LivingWorldHouseDebugModule::SpawnEstateProp(EstatePropKind kind,bool exactPivot,int layoutIndex){
     auto* player=FindPlayerPed();
     const auto spec=PropSpec(kind);
     if(!PropContext()||!spec.model||m_PropPlacementArea!=m_HomeLifeArea||
@@ -514,7 +518,7 @@ bool LivingWorldHouseDebugModule::SpawnEstateProp(EstatePropKind kind){
     if(!std::isfinite(radius)||radius<=0||radius>spec.maxRadius||
         !std::isfinite(minZ)||std::fabs(minZ)>spec.maxRadius)return false;
     PropPose pose=m_PropPlacement;
-    pose.point[2]-=minZ;
+    if(!exactPivot)pose.point[2]-=minZ;
     if(!pose.Valid())return false;
     // Probe around pivot with an intentionally conservative extra margin.
     const auto& bc=col->GetBoundingSphere().m_vecCenter;
@@ -540,6 +544,7 @@ bool LivingWorldHouseDebugModule::SpawnEstateProp(EstatePropKind kind){
         if(ref->m_ppEntity==address){registered=true;break;}
     if(!registered){slot->object=nullptr;*slot={};delete o;return false;}
     slot->base=slot->observed=ReadPropPose(o);
+    slot->layoutIndex=layoutIndex;
     CWorld::Add(o);
     m_PropSelected=static_cast<int>(slot-m_Props.begin());
     m_Status="Native estate object created with collision. Session only; check placement.";
@@ -612,8 +617,10 @@ void LivingWorldHouseDebugModule::RenderEstateProps(){
     const bool ready=PropContext();
     auto* player=FindPlayerPed();
     ImGui::TextWrapped("Temporary original GTA models. Mark a clear floor position, step away, then spawn. Never targets existing map objects. Ground and sparse wall probes are checked; still verify static clearance manually.");
-    const char* labels[]={"Interior door","Sliding gate","Cardboard box","Folding chair","Table","Television","Decorative lamp"};
-    ImGui::Combo("Prop model",&m_PropKind,labels,7);
+    const char* labels[static_cast<unsigned>(EstatePropKind::Count)]{};
+    for(unsigned i=0;i<static_cast<unsigned>(EstatePropKind::Count);i++)
+        labels[i]=PropSpec(static_cast<EstatePropKind>(i)).name;
+    ImGui::Combo("Prop model",&m_PropKind,labels,static_cast<int>(EstatePropKind::Count));
     ImGui::BeginDisabled(!ready);
     if(ImGui::Button("Mark placement on ground at CJ")){
         bool found=false;
@@ -670,10 +677,84 @@ void LivingWorldHouseDebugModule::RenderEstateProps(){
             ImGui::PopID();
         }
     }
+    const auto* station=m_House.Find(m_SelectedSpot);
+    const auto action=station?ActivityForStation(station->type):HomeActivity::None;
+    const bool usable=selected&&station&&PropMatchesStation(p.kind,station->type)&&
+        PropNear(p.observed.point,station->point,3.f,1.5f)&&
+        PropNear(ReadPropPoint(player),p.observed.point,3.f,1.5f)&&
+        HomeLifeSafe(station->id,m_HomeLifeArea)&&CanBeginHomeActivity(m_HomeLife,action)&&
+        !p.motor.Active()&&!anotherMotor;
+    ImGui::BeginDisabled(!usable);
+    if(ImGui::Button("Use selected physical furnishing at selected station")){
+        if(RequestPlayerHouseActivity(player,*station)&&
+            m_HomeSession.Start(station->id,action,m_HomeLifeArea,
+                static_cast<std::uint32_t>(CTimer::GetTimeInMS()),m_HomeLife))
+            m_Status="Ambient furnishing activity requested; remain at station.";
+        else m_Status="Furnishing action unavailable.";
+    }
+    ImGui::EndDisabled();
     if(ImGui::Button("Remove selected estate prop"))ReleaseProp(p);
     ImGui::EndDisabled();
     if(ImGui::Button("Remove all temporary estate props"))ClearEstateProps();
+    RenderEstateLayout();
     ImGui::TextWrapped("Door rotates by 90 degrees; gate slides 4m. Enable garage equipment and keep electricity available for the motor. Model pivot may differ. Lamp requests native point lighting when the house light controller is on. TV remains a physical prop, not video playback.");
+}
+
+void LivingWorldHouseDebugModule::RenderEstateLayout(){
+    if(!ImGui::CollapsingHeader("Saved furnishing layout"))return;
+    const bool ready=PropContext();
+    ImGui::TextWrapped("Snapshot replaces the saved layout with the current live objects. Powered doors restore closed. No auto-spawn; restore individual items only in the same home area.");
+    ImGui::BeginDisabled(!ready);
+    if(ImGui::Button("Save current live furnishing layout")){
+        std::vector<SavedEstateProp> candidate;
+        bool valid=true;
+        for(const auto& p:m_Props)if(p.object){
+            if(p.motor.Active()||!EstatePropReady(p.object,p.kind,p.area)||
+                p.area!=m_HomeLifeArea||!PropPoseNear(ReadPropPose(p.object),p.observed)){
+                valid=false;break;
+            }
+            candidate.push_back({p.kind,IsPoweredProp(p.kind)?p.base:p.observed});
+        }
+        if(valid&&!candidate.empty()&&ValidEstateLayout(candidate,m_House.Home(),m_HomeLifeArea)){
+            m_EstateLayout=std::move(candidate);m_LayoutSelected=0;
+            int index=0;
+            for(auto& p:m_Props)if(p.object)p.layoutIndex=index++;
+            m_Status="Furnishing snapshot saved.";
+        }else m_Status="Snapshot refused: empty, moving, invalid or changed object.";
+    }
+    ImGui::EndDisabled();
+    for(std::size_t i=0;i<m_EstateLayout.size();i++){
+        const auto& item=m_EstateLayout[i];
+        const bool live=std::any_of(m_Props.begin(),m_Props.end(),[i](const auto& p){
+            return p.object&&p.layoutIndex==static_cast<int>(i);
+        });
+        ImGui::PushID(static_cast<int>(i));
+        if(ImGui::Selectable(PropSpec(item.kind).name,m_LayoutSelected==static_cast<int>(i)))
+            m_LayoutSelected=static_cast<int>(i);
+        ImGui::SameLine();ImGui::TextDisabled("%s | %.1f %.1f %.1f",live?"live":"saved",
+            item.pose.point[0],item.pose.point[1],item.pose.point[2]);
+        ImGui::PopID();
+    }
+    const bool chosen=m_LayoutSelected>=0&&static_cast<std::size_t>(m_LayoutSelected)<m_EstateLayout.size();
+    const bool already=std::any_of(m_Props.begin(),m_Props.end(),[this](const auto& p){
+        return p.object&&p.layoutIndex==m_LayoutSelected;
+    });
+    ImGui::BeginDisabled(!ready||!chosen||already);
+    if(ImGui::Button("Restore selected saved furnishing")){
+        const auto& item=m_EstateLayout[static_cast<std::size_t>(m_LayoutSelected)];
+        const auto oldPlacement=m_PropPlacement;const auto oldArea=m_PropPlacementArea;
+        m_PropPlacement=item.pose;m_PropPlacementArea=m_HomeLifeArea;
+        m_Status="Restore refused: approach location and check model/clearance.";
+        SpawnEstateProp(item.kind,true,m_LayoutSelected);
+        m_PropPlacement=oldPlacement;m_PropPlacementArea=oldArea;
+    }
+    ImGui::EndDisabled();
+    ImGui::BeginDisabled(!ready||m_EstateLayout.empty());
+    if(ImGui::Button("Erase saved furnishing layout (not live objects)")){
+        m_EstateLayout.clear();m_LayoutSelected=0;
+        for(auto& p:m_Props)p.layoutIndex=-1;
+    }
+    ImGui::EndDisabled();
 }
 
 json LivingWorldHouseDebugModule::Serialize() const {
@@ -682,7 +763,10 @@ json LivingWorldHouseDebugModule::Serialize() const {
     for (const auto& spot : m_House.Spots()) {
         spots.push_back({{"id", spot.id}, {"type", static_cast<int>(spot.type)}, {"position", spot.point}});
     }
-    return json{{"open", m_IsOpen}, {"hasHome", m_House.HasHome()},
+    json layout=json::array();
+    for(const auto& item:m_EstateLayout)
+        layout.push_back({{"kind",static_cast<unsigned>(item.kind)},{"point",item.pose.point},{"heading",item.pose.heading}});
+    return json{{"open", m_IsOpen}, {"hasHome", m_House.HasHome()}, {"estateLayout",std::move(layout)},
                 {"centre", m_House.Home()}, {"spots", std::move(spots)},
                 {"nextId", m_House.NextId()}, {"homeLifeArea",m_HomeLifeArea},
                 {"homeLife", {m_HomeLife.food,m_HomeLife.water,m_HomeLife.power,m_HomeLife.cleaning,
@@ -718,6 +802,7 @@ void LivingWorldHouseDebugModule::Deserialize(const json& state) {
     std::uint32_t nextId = 0;
     HomeLifeState life{};
     int lifeArea=-1;
+    std::vector<SavedEstateProp> layout;
     try {
         if(const auto it=state.find("homeLife");it!=state.end()){
             if(!it->is_array()||it->size()!=11){reject();return;}
@@ -761,6 +846,21 @@ void LivingWorldHouseDebugModule::Deserialize(const json& state) {
             spots.push_back({static_cast<std::uint32_t>(id), static_cast<HouseStation>(type),
                              value.at("position").get<std::array<float, 3>>()});
         }
+        if(const auto it=state.find("estateLayout");it!=state.end()){
+            if(!it->is_array()||it->size()>MaxEstateLayout){reject();return;}
+            for(const auto& v:*it){
+                const auto& k=v.at("kind");
+                if(!k.is_number_integer()||(k.is_number_unsigned()&&k.get<std::uint64_t>()>=static_cast<unsigned>(EstatePropKind::Count))){reject();return;}
+                const auto kind=k.get<std::int64_t>();
+                const auto& p=v.at("point");
+                if(kind<0||kind>=static_cast<std::int64_t>(EstatePropKind::Count)||!p.is_array()||p.size()!=3||
+                    !v.at("heading").is_number()){reject();return;}
+                for(const auto& n:p)if(!n.is_number()){reject();return;}
+                layout.push_back({static_cast<EstatePropKind>(kind),
+                    {p.get<PropPoint>(),v.at("heading").get<float>()}});
+            }
+            if(!layout.empty()&&(!hasHome||!ValidEstateLayout(layout,centre,lifeArea))){reject();return;}
+        }
         if (const auto it = state.find("nextId"); it != state.end()) {
             if (!it->is_number_integer()) {
                 reject();
@@ -783,6 +883,7 @@ void LivingWorldHouseDebugModule::Deserialize(const json& state) {
         return;
     }
     m_House = std::move(restored);
+    m_EstateLayout=std::move(layout);m_LayoutSelected=0;
     m_HomeLife=life;
     m_HomeLifeArea=hasHome?lifeArea:-1;
     m_ReadOnly = false;
