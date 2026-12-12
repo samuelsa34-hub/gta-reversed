@@ -24,7 +24,7 @@ bool NearHouse(const CPlayerPed* player, const HouseActivityPolicy& house) {
     const auto centre = house.Home();
     const float dx = p.x - centre[0];
     const float dy = p.y - centre[1];
-    return std::fabs(p.z - centre[2]) <= 12.f && dx * dx + dy * dy <= sq(50.f);
+    return std::fabs(p.z - centre[2]) <= 25.f && dx * dx + dy * dy <= sq(120.f);
 }
 }
 
@@ -89,7 +89,7 @@ void LivingWorldHouseDebugModule::Update() {
     const bool previouslyActive = m_Guests.Active();
     m_Guests.Update(FindPlayerPed(), m_House, now);
     if (previouslyActive && !m_Guests.Active()) {
-        m_Status = "House guest session ended; NPC ownership restored.";
+        m_Status = "Estate guest session ended; NPC ownership returned to GTA.";
     }
     if (m_Guests.Active() &&
         (!m_HasGuestDispatch || static_cast<std::uint32_t>(now - m_LastGuestDispatchMs) >= 30'000u)) {
@@ -138,8 +138,16 @@ void LivingWorldHouseDebugModule::RenderWindow() {
         }
         ImGui::Text("Home: %s | Stations: %zu / %zu", m_House.HasHome() ? "marked" : "not marked",
             m_House.Spots().size(), HouseActivityPolicy::MaxSpots);
-        constexpr const char* labels[] = {"Lounge", "TV", "Games", "Kitchen", "Music/party", "Workout", "Computer"};
-        ImGui::Combo("Station type", &m_StationType, labels, 7);
+        constexpr const char* labels[] = {
+            "Lounge", "TV", "PlayStation / gaming", "Kitchen", "Music / party",
+            "Gym", "Computer", "Pool", "Poolside loungers", "Ball games",
+            "Barbecue", "Dining room", "Bedroom", "Sofa", "Private cinema",
+            "Lieutenants office", "Executive meeting", "Garage showroom",
+            "Play with dog / pet", "Sauna", "Spa", "Guest suite", "Terrace",
+            "Private adult suite (non-explicit)"
+        };
+        ImGui::Combo("Station type", &m_StationType, labels,
+            static_cast<int>(std::size(labels)));
         if (ImGui::Button("Mark station at CJ's position")) {
             if (auto* player = FindPlayerPed(); player && !player->bInVehicle
                 && !CTheScripts::IsPlayerOnAMission() && NearHouse(player, m_House)) {
@@ -149,7 +157,7 @@ void LivingWorldHouseDebugModule::RenderWindow() {
                     m_SelectedSpot = *id;
                     m_Status = "Virtual activity station marked.";
                 } else {
-                    m_Status = "Too far from home, duplicate station or 12-station limit.";
+                    m_Status = "Too far from home, duplicate station or 48-station limit.";
                 }
             } else {
                 m_Status = "Mark a house first. CJ must be nearby, on foot and off mission.";
@@ -166,17 +174,34 @@ void LivingWorldHouseDebugModule::RenderWindow() {
             ImGui::PopID();
         }
         ImGui::Separator();
-        ImGui::Text("Temporary house guests: %zu / %zu", m_Guests.Count(), livingworld::HouseGuestManager::MaxGuests);
-        if (ImGui::Button("Let gang members stay here (3 min)")) {
+        ImGui::Text("Estate population: %zu / %zu | Gang lieutenants: %zu | Invited civilians: %zu",
+            m_Guests.Count(), livingworld::HouseGuestManager::MaxGuests,
+            m_Guests.GangCount(), m_Guests.VisitorCount());
+        ImGui::TextDisabled("Fill to 12: 4+ stations. Fill to 24: 8+ stations, available NPC pool.");
+        if (ImGui::Button("Assign gang lieutenants to home (30 min)")) {
             const auto sent = m_Guests.Start(FindPlayerPed(), m_House,
                 static_cast<std::uint32_t>(CTimer::GetTimeInMS()));
             m_PartyEnabled = false;
             m_HasGuestDispatch = false;
             m_Status = sent
-                ? "Up to three ordinary recruited NPCs detached temporarily; they may stay when CJ leaves."
+                ? "Recruited lieutenants assigned temporarily; they may stay when CJ leaves."
                 : "Recruit ordinary nearby NPCs first; on foot, off mission, with activity spots marked.";
         }
+        if (ImGui::Button("Fill the house to 12 total guests")) {
+            const auto added = m_Guests.PopulateTo(FindPlayerPed(), m_House,
+                static_cast<std::uint32_t>(CTimer::GetTimeInMS()), 12);
+            m_HasGuestDispatch = false;
+            m_Status = added ? "Built-in GTA civilians invited; count shown above. Real NPC tasks requested."
+                : "No new guests: need >=4 activity stations, nearby CJ, off mission, and free ped-pool slots.";
+        }
         ImGui::SameLine();
+        if (ImGui::Button("Fill the house to 24 guests")) {
+            const auto added = m_Guests.PopulateTo(FindPlayerPed(), m_House,
+                static_cast<std::uint32_t>(CTimer::GetTimeInMS()), 24);
+            m_HasGuestDispatch = false;
+            m_Status = added ? "Additional civilians invited, capped at 24 and engine-safe pool reserve."
+                : "No new guests: need >=8 marked stations and sufficient free ped-pool slots.";
+        }
         if (ImGui::Button("Release guests / rejoin if nearby")) {
             m_Guests.Release(FindPlayerPed(), m_House, true);
             m_Status = "Temporary NPC ownership restored. Nearby guests may rejoin CJ.";
