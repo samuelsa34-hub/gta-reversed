@@ -1,0 +1,46 @@
+#include "GarageRegistry.h"
+#include <iostream>
+#include <limits>
+#include <string>
+#include <vector>
+
+#define CHECK(x) do { if (!(x)) { std::cerr << "FAIL " << #x << " line " << __LINE__ << '\n'; return 1; } } while (false)
+
+int main() {
+    using namespace livingworld;
+    GarageRegistry garage;
+    CHECK(garage.Register(411, "CJ's Infernus", "sa-001", "Vinewood", {10.f, 20.f, 2.f}) == 1);
+    CHECK(garage.Records().front().plate == "SA-001");
+    CHECK(!garage.Register(411, "Duplicate", "SA-001", "Vinewood", {0, 0, 0}));
+    CHECK(!garage.Register(411, "Invalid", "UNSAFE/1", "Vinewood", {0, 0, 0}));
+    CHECK(!garage.Register(411, "Broken", "LW-999", "Vinewood",
+                           {std::numeric_limits<float>::quiet_NaN(), 0, 0}));
+    CHECK(garage.NextId() == 2);
+    CHECK(garage.AssignGarage(1, "Garage de CJ"));
+    CHECK(!garage.AssignGarage(200, "Garage"));
+    CHECK(!garage.AssignGarage(1, ""));
+    CHECK(garage.Records().front().garage == "Garage de CJ");
+    CHECK(garage.Register(506, "Cheetah", "sa-002", "Grove Street", {1, 2, 3}) == 2);
+    auto snapshot = garage.Records();
+    auto corrupt = snapshot;
+    corrupt[1].plate = "SA-001";
+    CHECK(!garage.Restore(std::move(corrupt)));
+    CHECK(garage.Records().size() == 2);
+    corrupt = snapshot;
+    corrupt[0].id = 0;
+    CHECK(!garage.Restore(std::move(corrupt)));
+    CHECK(garage.Restore(snapshot));
+    CHECK(garage.NextId() == 3);
+    CHECK(garage.Remove(1));
+    CHECK(!garage.Remove(1));
+    CHECK(garage.Records().size() == 1);
+    for (int i = 0; i < 31; i++) {
+        CHECK(garage.Register(400 + i, "Test car",
+                              std::string("LW-") + std::to_string(i + 100), "Test", {0, 0, 0}));
+    }
+    CHECK(garage.Records().size() == GarageRegistry::MaxRecords);
+    CHECK(!garage.Register(400, "Over limit", "LW-LAST", "Test", {0, 0, 0}));
+    GarageRegistry empty;
+    CHECK(empty.Restore({}));
+    CHECK(empty.NextId() == 1);
+}

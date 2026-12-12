@@ -1,0 +1,25 @@
+#pragma once
+
+#include "DebugModule.h"
+#include "extensions/LivingWorld/GarageRegistry.h"
+
+#include <cstdint>
+#include <string_view>
+
+class LivingWorldGarageDebugModule final : public DebugModule {
+public:
+    void RenderMenuEntry() override;
+    void RenderWindow() override;
+    json Serialize() const override;
+    void Deserialize(const json& state) override;
+    std::string_view GetID() const override { return "LivingWorldGarageDebugModule"; }
+
+private:
+    bool m_IsOpen{};
+    livingworld::GarageRegistry m_Garage{};
+    std::uint32_t m_SelectedId{};
+    char m_Nickname[49]{"My car"};
+    char m_Plate[13]{"LW-001"};
+    char m_GarageName[33]{"Grove Street"};
+    std::string m_Status{"Register a vehicle to create a persistent garage record."};
+};

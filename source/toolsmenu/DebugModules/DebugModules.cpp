@@ -20,6 +20,7 @@
 #include "HooksDebugModule/HooksDebugModule.h"
 #include "CTeleportDebugModule.h"
 #include "LivingWorldDebugModule.h"
+#include "LivingWorldGarageDebugModule.h"
 #include "ParticleDebugModule.h"
 #include "PostEffectsDebugModule.h"
 #include "PoolsDebugModule.h"
@@ -95,6 +96,7 @@ void DebugModules::CreateModules() {
     Add<MissionDebugModule>();
     Add<CheatDebugModule>();
     Add<LivingWorldDebugModule>();
+    Add<LivingWorldGarageDebugModule>();
 
     // "Settings" menu
     Add<HooksDebugModule>();
