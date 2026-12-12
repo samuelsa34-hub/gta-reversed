@@ -6,6 +6,7 @@
 #include "extensions/LivingWorld/HeadquartersPolicy.h"
 #include "extensions/LivingWorld/HeadquartersRoutinePolicy.h"
 #include "extensions/LivingWorld/HeadquartersMeetingPolicy.h"
+#include "extensions/LivingWorld/EstateStaffPolicy.h"
 #include <cstdint>
 #include <string>
 #include <string_view>
@@ -32,6 +33,9 @@ private:
     void RenderHeadquarters();
     void RenderMeeting();
     void RenderTransportOrders();
+    void RenderStaff();
+    void UpdateStaff(CPlayerPed* player);
+    bool BindStaffFollower(CPlayerPed* player, std::uint32_t id);
     void SyncChauffeurGate() const;
     void UpdateTransportOrder(CPlayerPed* player, std::uint32_t now);
     void UpdateMeeting(CPlayerPed* player, std::uint32_t now);
@@ -51,6 +55,10 @@ private:
     // Fixed-address slots; never move registered GTA reference addresses.
     livingworld::LieutenantRoster<CPed> m_Lieutenants{};
     livingworld::HeadquartersPolicy m_Headquarters{};
+    livingworld::EstateStaffRoster<CPed> m_Staff{};
+    int m_StaffRole{};
+    int m_StaffStart{8};
+    int m_StaffEnd{16};
     int m_HeadquartersDuty{};
     int m_HqTransportSpeed{35};
     livingworld::HqRoutineClock m_HqRoutine{};
