@@ -142,11 +142,25 @@ void LivingWorldDebugModule::RenderWindow() {
                 : "Set a waypoint on the game map first.";
         }
         ImGui::SliderInt("Cruise speed", &m_CruiseSpeed, 8, 90);
+        // Do not dispatch a new chauffeur before he has taken the wheel
+        // and CJ has actually completed his passenger-entry task.
+        const auto* leader = m_Convoy.GetLeader();
+        const auto* player = FindPlayerPed();
+        const bool driverReady = leader && leader->m_pDriver && leader->m_pDriver != player
+            && leader->m_pDriver->IsAlive();
+        const bool cjReady = player && player->bInVehicle && player->m_pVehicle == leader
+            && leader && leader->m_pDriver != player;
+        ImGui::Text("Chauffeur at wheel: %s | CJ seated: %s",
+            driverReady ? "yes" : "no", cjReady ? "yes" : "no");
         if (ImGui::Button("Dispatch")) {
-            m_Status = m_Convoy.DriveToWaypoint(
-                CVector{m_Destination[0], m_Destination[1], m_Destination[2]},
-                static_cast<std::uint8_t>(m_CruiseSpeed))
-                ? "Driving commands sent." : "Dispatch refused: check drivers and destination.";
+            if (!driverReady || !cjReady) {
+                m_Status = "Wait for NPC chauffeur to drive and CJ to sit as passenger.";
+            } else {
+                m_Status = m_Convoy.DriveToWaypoint(
+                    CVector{m_Destination[0], m_Destination[1], m_Destination[2]},
+                    static_cast<std::uint8_t>(m_CruiseSpeed))
+                    ? "Driving commands sent." : "Dispatch refused: check drivers and destination.";
+            }
         }
         ImGui::SameLine();
         if (ImGui::Button("Regroup")) {

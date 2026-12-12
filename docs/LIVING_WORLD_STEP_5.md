@@ -21,3 +21,7 @@ It also registers that vehicle as convoy leader. After the NPC actually enters, 
 - The full Windows GTA Reversed build and in-game scenario still require validation.
 
 The fifth portable CMake suite tests assignment eligibility and distance boundaries.
+
+## Departure readiness (same development step)
+
+The F7 panel displays whether an NPC chauffeur is at the wheel and CJ has completed boarding the registered leader. Dispatch refuses to start until both are true. This prevents a just-assigned chauffeur from leaving without CJ. This is a debug-only guard; in-game behavior is still unverified.
