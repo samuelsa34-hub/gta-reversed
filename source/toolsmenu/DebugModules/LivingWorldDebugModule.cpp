@@ -5,6 +5,7 @@
 #include "extensions/LivingWorld/ChauffeurBoarding.h"
 #include "extensions/LivingWorld/ChauffeurAssignment.h"
 #include "extensions/LivingWorld/HqConvoyOrder.h"
+#include "extensions/LivingWorld/ConvoyRuntime.h"
 #include "PlayerPed.h"
 #include "Pools/Pools.h"
 #include "Pools/VehiclePool.h"
@@ -24,8 +25,10 @@ CVehicle* FindClosestDrivenCar(const livingworld::ConvoyManager& convoy) {
     CVehicle* closest = nullptr;
     float bestDistSq = 40.f * 40.f;
     for (auto& vehicle : pool->GetAllValid()) {
-        if (!vehicle.IsAutomobile() || !vehicle.m_pDriver || vehicle.m_pDriver == player
-            || vehicle.vehicleFlags.bEngineBroken || convoy.Contains(&vehicle)) {
+        if (!livingworld::CanEscort(livingworld::ConvoyRuntime::Classify(&vehicle))
+            || !vehicle.m_pDriver || vehicle.m_pDriver == player
+            || vehicle.vehicleFlags.bEngineBroken || convoy.Contains(&vehicle)
+            || !livingworld::EscortHeightAcceptable(vehicle.GetPosition().z, player->GetPosition().z)) {
             continue;
         }
         const float distSq = (vehicle.GetPosition() - player->GetPosition()).SquaredMagnitude2D();
@@ -53,7 +56,8 @@ ChauffeurCandidate FindChauffeurCandidate(CPlayerPed* player) {
     ChauffeurCandidate candidate{};
     float bestDistance = 30.f * 30.f;
     for (auto& car : pool->GetAllValid()) {
-        if (!car.IsAutomobile() || car.m_pDriver || car.m_nNumPassengers != 0 || car.m_nNumGettingIn != 0
+        if (!livingworld::CanBeChauffeured(livingworld::ConvoyRuntime::Classify(&car))
+            || car.m_pDriver || car.m_nNumPassengers != 0 || car.m_nNumGettingIn != 0
             || car.vehicleFlags.bEngineBroken || car.GetMoveSpeed().SquaredMagnitude2D() > sq(0.02f)
             || (car.GetPosition() - player->GetPosition()).SquaredMagnitude2D() > sq(25.f)) {
             continue;
@@ -97,7 +101,8 @@ bool ServicePlayerSafe(const CPlayerPed* player) {
 }
 
 bool ServiceCarReady(CVehicle* car, CPlayerPed* player) {
-    return car && player && car->IsAutomobile() && static_cast<int>(car->GetAreaCode()) == 0 &&
+    return car && player && livingworld::CanBeChauffeured(livingworld::ConvoyRuntime::Classify(car)) &&
+        static_cast<int>(car->GetAreaCode()) == 0 &&
         car->m_pDriver && car->m_pDriver != player && car->m_pDriver->IsAlive() &&
         player->GetPlayerGroup().GetMembership().IsFollower(car->m_pDriver) &&
         !car->vehicleFlags.bEngineBroken && car->m_nNumPassengers == 0 &&
@@ -326,8 +331,12 @@ void LivingWorldDebugModule::RenderWindow() {
             if (ImGui::Button("Register CJ's current car")) {
                 auto* vehicle = FindPlayerVehicle(0, true);
                 auto* player = FindPlayerPed();
+                const auto kind = livingworld::ConvoyRuntime::Classify(vehicle);
                 if (!vehicle || !vehicle->m_pDriver || vehicle->m_pDriver == player) {
                     m_Status = "CJ must be a passenger with an NPC driver.";
+                } else if (m_Convoy.GetVehicleCount() == 0 ? !livingworld::CanLeadConvoy(kind)
+                                                           : !livingworld::CanEscort(kind)) {
+                    m_Status = livingworld::VehicleRoleRefusal(kind);
                 } else {
                     const bool first = m_Convoy.GetVehicleCount() == 0;
                     const bool added = m_Convoy.AddVehicle(vehicle);

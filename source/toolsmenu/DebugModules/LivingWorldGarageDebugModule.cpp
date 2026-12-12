@@ -2,6 +2,8 @@
 
 #include "LivingWorldGarageDebugModule.h"
 #include "LivingWorldDirectorDebugModule.h"
+#include "LivingWorldVehicleDebugModule.h"
+#include "extensions/LivingWorld/ConvoyRuntime.h"
 #include "Entity.h"
 #include "PlayerPed.h"
 #include "Automobile.h"
@@ -183,7 +185,8 @@ void LivingWorldGarageDebugModule::RenderWindow() {
                 if (candidate.id == m_SelectedId) { record = &candidate; break; }
             m_Fleet.Prune(ReleaseFleetRef);
             if (player && player->IsAlive() && car && player->bInVehicle &&
-                player->m_pVehicle == car && car->IsAutomobile() && car->m_pDriver &&
+                player->m_pVehicle == car &&
+                livingworld::CanBeChauffeured(livingworld::ConvoyRuntime::Classify(car)) && car->m_pDriver &&
                 car->m_pDriver != player && car->m_pDriver->IsAlive() &&
                 player->GetPlayerGroup().GetMembership().IsFollower(car->m_pDriver) &&
                 !CTheScripts::IsPlayerOnAMission() && player->GetWantedLevel() == 0 &&
@@ -249,7 +252,8 @@ void LivingWorldGarageDebugModule::RenderWindow() {
             tradeCar->GetStatus() != STATUS_WRECKED && tradeCar->GetHealth() > 250.f &&
             !tradeCar->m_pFire && !tradeCar->vehicleFlags.bIsLawEnforcer &&
             !tradeCar->vehicleFlags.bIsAmbulanceOnDuty && !tradeCar->vehicleFlags.bIsFireTruckOnDuty &&
-            !tradeCar->vehicleFlags.bIsRCVehicle && tradeCar->IsAutomobile() &&
+            !tradeCar->vehicleFlags.bIsRCVehicle &&
+            livingworld::ConvoyRuntime::Classify(tradeCar) == livingworld::VehicleClass::RoadCar &&
             tradeCar->GetMoveSpeed().SquaredMagnitude2D() <= sq(0.02f) &&
             std::fabs(tradeCar->GetMoveSpeed().z) <= 0.02f &&
             tradePlayer->GetWantedLevel() == 0 && !CTheScripts::IsPlayerOnAMission() &&
@@ -304,14 +308,18 @@ bool Unlocked(CVehicle* car) {
 
 livingworld::VehicleAccessReading ReadAccess(CPlayerPed* player, CVehicle* car, const VehicleComponent& part) {
     livingworld::VehicleAccessReading reading{};
-    if (!player || !car || !car->IsAutomobile()) return reading;
+    // Cars only: helicopters/planes/quads also derive from CAutomobile.
+    if (!player || !car || !car->IsAutomobile() ||
+        livingworld::ConvoyRuntime::Classify(car) != livingworld::VehicleClass::RoadCar) return reading;
     auto* autoCar = static_cast<CAutomobile*>(car);
     const auto& transport = livingworld::SharedChauffeurService();
     const auto& order = livingworld::SharedHqConvoyOrder();
     reading.exactIdentity = true; // Caller resolves registered native reference.
     reading.safePlayer = player->IsAlive() && !player->bInVehicle &&
         player->GetWantedLevel() == 0 && !CTheScripts::IsPlayerOnAMission();
-    reading.safeCar = !car->IsMissionVehicle() && car->GetStatus() != STATUS_WRECKED &&
+    // A car kept in the world by the Vehicle Workshop (cargo inside) is not script-owned.
+    reading.safeCar = (!car->IsMissionVehicle() || LivingWorldVehicleDebugModule::IsKeptForCargo(car)) &&
+        car->GetStatus() != STATUS_WRECKED &&
         !car->vehicleFlags.bIsDrowning && !car->vehicleFlags.bIsRCVehicle &&
         !car->vehicleFlags.bIsLawEnforcer && !car->vehicleFlags.bIsAmbulanceOnDuty &&
         !car->vehicleFlags.bIsFireTruckOnDuty && !car->m_pFire && car->GetHealth() > 250.f;
