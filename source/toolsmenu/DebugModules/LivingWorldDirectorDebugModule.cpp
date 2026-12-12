@@ -34,7 +34,7 @@ FreeRoamPoint GetPlayerPosition(CPlayerPed* player) {
     const auto position = player->GetPosition();
     return {position.x, position.y, position.z};
 }
-// One safely tracked, already recruited GTA follower may be linked to
+// A safely tracked, already recruited GTA follower may be linked to
 // a simulated lieutenant contact. No NPC is spawned, renamed or reassigned.
 LieutenantPresenceReading ReadLieutenantPresence(
     CPlayerPed* player, CPed* actor, bool isLieutenant
@@ -80,23 +80,22 @@ const char* MissionStateName(WorldMissionState state) {
 }
 
 LivingWorldDirectorDebugModule::~LivingWorldDirectorDebugModule() {
-    ClearBoundLieutenant();
+    ClearBoundLieutenants();
 }
 
-void LivingWorldDirectorDebugModule::ClearBoundLieutenant() {
-    CEntity::SafeCleanUpRef(m_BoundLieutenant);
-    m_BoundLieutenant = nullptr;
-    m_BoundLieutenantContactId = 0;
+void LivingWorldDirectorDebugModule::ClearBoundLieutenants() {
+    m_Lieutenants.ClearAll([](CPed*& actor) { CEntity::SafeCleanUpRef(actor); });
 }
 
 bool LivingWorldDirectorDebugModule::BindNearestFollower(CPlayerPed* player) {
     if (!player || m_SelectedContactId <= 0 ||
-        !IsLieutenantContact(m_World.Social(), static_cast<std::uint32_t>(m_SelectedContactId))) {
-        return false;
-    }
+        !IsLieutenantContact(m_World.Social(), static_cast<std::uint32_t>(m_SelectedContactId))) return false;
+    const auto id = static_cast<std::uint32_t>(m_SelectedContactId);
+    if (m_Lieutenants.Find(id)) return false;
     CPed* closest{};
     float closestDistanceSq = LieutenantBindDistanceMeters * LieutenantBindDistanceMeters;
     for (auto* const member : player->GetPlayerGroup().GetMembership().GetFollowers()) {
+        if (m_Lieutenants.IsAssigned(member)) continue;
         const auto reading = ReadLieutenantPresence(player, member, true);
         if (!CanBindLieutenantActor(reading)) continue;
         if (!closest || reading.distanceSquared < closestDistanceSq) {
@@ -104,24 +103,69 @@ bool LivingWorldDirectorDebugModule::BindNearestFollower(CPlayerPed* player) {
             closest = member;
         }
     }
-    if (!closest) return false;
-    // Keep an old valid binding when the new selection is not eligible.
-    ClearBoundLieutenant();
-    m_BoundLieutenant = closest;
-    CEntity::SafeRegisterRef(m_BoundLieutenant);
-    m_BoundLieutenantContactId = static_cast<std::uint32_t>(m_SelectedContactId);
-    return true;
+    return m_Lieutenants.Bind(id, closest,
+        [](CPed*& actor) { CEntity::SafeRegisterRef(actor); });
 }
 
 bool LivingWorldDirectorDebugModule::IsBoundLieutenantReady(
     CPlayerPed* player, std::uint32_t contactId
 ) const {
-    if (!m_BoundLieutenant || !player) return false;
+    const auto* entry = m_Lieutenants.Find(contactId);
+    if (!entry || !entry->actor || !player) return false;
     const auto reading = ReadLieutenantPresence(
-        player, m_BoundLieutenant, IsLieutenantContact(m_World.Social(), contactId)
+        player, entry->actor, IsLieutenantContact(m_World.Social(), contactId)
     );
-    return CanRequestLieutenantBriefing(reading, contactId,
-                                        m_BoundLieutenantContactId, true);
+    return CanRequestLieutenantBriefing(reading, contactId, entry->contactId, true);
+}
+
+bool LivingWorldDirectorDebugModule::TargetAvailable(FreeRoamPoint target) const {
+    if (m_World.Missions().State() == WorldMissionState::Active &&
+        LieutenantTargetsOverlap(target, m_DeliveryTarget)) return false;
+    for (const auto& entry : m_Lieutenants.Entries()) {
+        if (entry.mission.State() == WorldMissionState::Active &&
+            LieutenantTargetsOverlap(target, entry.target)) return false;
+    }
+    return true;
+}
+
+void LivingWorldDirectorDebugModule::UpdateLieutenantContracts(
+    CPlayerPed* player, std::uint32_t now, bool playerAlive, bool scriptedMission
+) {
+    for (auto& entry : m_Lieutenants.Entries()) {
+        if (!entry.contactId) continue;
+        if (!entry.actor || !playerAlive || scriptedMission ||
+            !entry.actor->IsAlive() ||
+            !player->GetPlayerGroup().GetMembership().IsFollower(entry.actor) ||
+            !IsLieutenantContact(m_World.Social(), entry.contactId)) {
+            m_Lieutenants.Clear(entry.contactId,
+                [](CPed*& actor) { CEntity::SafeCleanUpRef(actor); });
+            m_Status = "Lieutenant unavailable; binding and its contract cleared.";
+            continue;
+        }
+        auto& mission = entry.mission;
+        if (mission.State() != WorldMissionState::Active) continue;
+        mission.Tick(now);
+        if (mission.State() != WorldMissionState::Active) {
+            m_Status = "A lieutenant contract timed out.";
+            continue;
+        }
+        if (!ReachedFreeRoamWaypoint(GetPlayerPosition(player), entry.target, true, false) ||
+            !mission.FinishCurrentObjective() ||
+            mission.State() != WorldMissionState::Completed) continue;
+        // Only the Active -> Completed transition attempts the reward.
+        const bool credited = m_World.Economy().Credit(mission.RewardIfCompleted());
+        if (credited) {
+            for (const auto& contact : m_World.Social().Contacts()) {
+                if (contact.id != entry.contactId) continue;
+                const auto bonus = static_cast<int>(std::min(5u, 100u - contact.trust));
+                if (bonus > 0) m_World.Social().AdjustTrust(contact.id, bonus);
+                m_World.Social().ClearInvitation(contact.id);
+                break;
+            }
+        }
+        m_Status = credited ? "Lieutenant contract complete; virtual reward posted."
+                            : "Lieutenant contract complete; virtual budget cannot accept reward.";
+    }
 }
 
 void LivingWorldDirectorDebugModule::Update() {
@@ -131,16 +175,7 @@ void LivingWorldDirectorDebugModule::Update() {
     const bool playerAlive = player && player->IsAlive();
     const bool scriptedMission = CTheScripts::IsPlayerOnAMission();
 
-    // The safe registered pointer is set to nullptr if GTA removes the ped.
-    // Revoke the binding if the ped is no longer an active group follower.
-    if (m_BoundLieutenant && (!playerAlive || scriptedMission ||
-        !player->GetPlayerGroup().GetMembership().IsFollower(m_BoundLieutenant) ||
-        !m_BoundLieutenant->IsAlive())) {
-        ClearBoundLieutenant();
-        m_Status = "Bound lieutenant no longer available; native reference released.";
-    } else if (!m_BoundLieutenant && m_BoundLieutenantContactId) {
-        m_BoundLieutenantContactId = 0;
-    }
+    UpdateLieutenantContracts(player, now, playerAlive, scriptedMission);
 
     // Read-only observation of native GTA wanted level. The ledger is fictional.
     if (m_ObserveWanted && player) {
@@ -181,29 +216,18 @@ void LivingWorldDirectorDebugModule::Update() {
     if (m_World.Missions().State() != WorldMissionState::Active) return;
     if (!playerAlive || scriptedMission) {
         m_World.Missions().Abort();
-        m_ActiveLieutenantId = 0;
         m_Status = "Contract aborted: scripted GTA mission or CJ unavailable.";
         return;
     }
-    if (!m_HasWaypoint || !ReachedFreeRoamWaypoint(
-        GetPlayerPosition(player), {m_Target[0], m_Target[1], m_Target[2]}, true, false
+    if (!ReachedFreeRoamWaypoint(
+        GetPlayerPosition(player), m_DeliveryTarget, true, false
     ) || !m_World.Missions().FinishCurrentObjective()) return;
     if (m_World.Missions().State() != WorldMissionState::Completed || m_DeliveryCredited) return;
     const auto credited = m_World.Economy().Credit(m_World.Missions().RewardIfCompleted());
     m_DeliveryCredited = true; // One reward attempt per completed contract.
-    if (credited && m_ActiveLieutenantId) {
-        for (const auto& contact : m_World.Social().Contacts()) {
-            if (contact.id != m_ActiveLieutenantId) continue;
-            const auto bonus = static_cast<int>(std::min(5u, 100u - contact.trust));
-            if (bonus > 0) m_World.Social().AdjustTrust(contact.id, bonus);
-            m_World.Social().ClearInvitation(contact.id);
-            break;
-        }
-    }
-    m_ActiveLieutenantId = 0;
     m_Status = credited
-        ? "Contract complete: virtual payment posted; assigned lieutenant trust updated."
-        : "Contract complete; virtual budget cannot accept reward.";
+        ? "Delivery complete: virtual payment posted."
+        : "Delivery complete; virtual budget cannot accept reward.";
 }
 
 void LivingWorldDirectorDebugModule::RenderMenuEntry() {
@@ -217,7 +241,7 @@ void LivingWorldDirectorDebugModule::RenderWindow() {
     if (!m_IsOpen) return;
     ImGui::SetNextWindowSize({580.0f, 520.0f}, ImGuiCond_FirstUseEver);
     if (ImGui::Begin("Living World - Director (experimental)", &m_IsOpen)) {
-        ImGui::TextWrapped("One real CJ GPS arrival event; police, social and budget are simulated. No GTA script mission or wanted level changed.");
+        ImGui::TextWrapped("Independent GPS contracts for recruited lieutenants; police, social and budget are simulated.");
         if (ImGui::BeginTabBar("WorldDirectorTabs")) {
             if (ImGui::BeginTabItem("GPS contract")) {
                 RenderContracts();
@@ -245,74 +269,72 @@ void LivingWorldDirectorDebugModule::RenderWindow() {
 }
 
 void LivingWorldDirectorDebugModule::RenderContracts() {
-    ImGui::Text("Contract status: %s", MissionStateName(m_World.Missions().State()));
-    ImGui::TextDisabled("Go to a map waypoint at least 60m away, off GTA missions.");
+    ImGui::Text("Delivery status: %s", MissionStateName(m_World.Missions().State()));
+    ImGui::TextDisabled("Capture a new map waypoint at least 60m away, off GTA missions.");
     if (ImGui::Button("Use the GTA map waypoint")) {
-        if (m_World.Missions().State() == WorldMissionState::Active) {
-            m_Status = "Finish or abort the current contract before changing destination.";
-        } else {
-            m_HasWaypoint = ReadPlayerWaypoint(m_Target);
-            m_Status = m_HasWaypoint ? "Map waypoint captured." : "Place a waypoint on the game map first.";
-        }
+        m_HasWaypoint = ReadPlayerWaypoint(m_Target);
+        m_Status = m_HasWaypoint ? "Draft waypoint captured." : "Place a waypoint on the game map first.";
     }
-    if (m_HasWaypoint) ImGui::Text("Waypoint: %.1f, %.1f", m_Target[0], m_Target[1]);
+    if (m_HasWaypoint) ImGui::Text("Draft waypoint: %.1f, %.1f", m_Target[0], m_Target[1]);
+    const FreeRoamPoint target{m_Target[0], m_Target[1], m_Target[2]};
     if (ImGui::Button("Start free-roam delivery contract")) {
         auto* player = FindPlayerPed();
         if (!m_HasWaypoint || !CanStartFreeRoamContract(
-            GetPlayerPosition(player), {m_Target[0], m_Target[1], m_Target[2]},
-            player && player->IsAlive(), CTheScripts::IsPlayerOnAMission()
-        )) {
-            m_Status = "CJ must be alive, off mission, with a waypoint at least 60m away.";
+            GetPlayerPosition(player), target, player && player->IsAlive(),
+            CTheScripts::IsPlayerOnAMission()) || !TargetAvailable(target)) {
+            m_Status = "Choose a distant waypoint not overlapping an active contract; CJ must be off mission.";
         } else if (m_World.Missions().Configure(
             WorldMissionKind::BusinessDelivery, {"Reach the selected waypoint"},
             15u * 60u * 1000u, 1'000u
         ) && m_World.Missions().Start(static_cast<std::uint32_t>(CTimer::GetTimeInMS()))) {
+            m_DeliveryTarget = target;
             m_DeliveryCredited = false;
-            m_ActiveLieutenantId = 0;
-            m_Status = "Contract active: arrive within 12m of the waypoint in 15 minutes.";
+            m_Status = "Delivery active: arrive within 12m in 15 minutes.";
         } else {
-            m_Status = "Another contract is active or could not start.";
+            m_Status = "A delivery is already active or could not start.";
         }
     }
+    if (m_World.Missions().State() == WorldMissionState::Active) {
+        ImGui::Text("Delivery destination: %.1f, %.1f", m_DeliveryTarget.x, m_DeliveryTarget.y);
+    }
+    if (ImGui::Button("Abort delivery")) {
+        m_Status = m_World.Missions().Abort() ? "Delivery abandoned." : "No running delivery.";
+    }
+    ImGui::Separator();
+    const auto id = m_SelectedContactId > 0 ? static_cast<std::uint32_t>(m_SelectedContactId) : 0u;
+    auto* entry = m_Lieutenants.Find(id);
+    ImGui::Text("Selected lieutenant: %u", id);
     if (ImGui::Button("Accept selected lieutenant's meeting contract")) {
         auto* player = FindPlayerPed();
-        if (m_SelectedContactId <= 0 ||
-            !CanOfferLieutenantContract(m_World.Social(),
-                static_cast<std::uint32_t>(m_SelectedContactId))) {
-            m_Status = "Choose a lieutenant (trust >=60) and give them a Meeting invitation first.";
-        } else if (!IsBoundLieutenantReady(
-            player, static_cast<std::uint32_t>(m_SelectedContactId)
-        )) {
-            m_Status = "Bind the selected lieutenant to a nearby recruited GTA gang member first (within 5m).";
+        if (!entry || !CanOfferLieutenantContract(m_World.Social(), id) ||
+            !IsBoundLieutenantReady(player, id)) {
+            m_Status = "Select a linked lieutenant within 5m with trust >=60 and a Meeting invitation.";
         } else if (!m_HasWaypoint || !CanStartFreeRoamContract(
-            GetPlayerPosition(player), {m_Target[0], m_Target[1], m_Target[2]},
-            player && player->IsAlive(), CTheScripts::IsPlayerOnAMission()
-        )) {
-            m_Status = "Set a distant waypoint; CJ must be alive and off scripted missions.";
-        } else if (m_World.Missions().Configure(
-            WorldMissionKind::GangMeeting, {"Reach the lieutenant's meeting location"},
-            20u * 60u * 1000u, 2'500u
-        ) && m_World.Missions().Start(static_cast<std::uint32_t>(CTimer::GetTimeInMS()))) {
-            m_ActiveLieutenantId = static_cast<std::uint32_t>(m_SelectedContactId);
-            m_DeliveryCredited = false;
-            // A short existing GTA chat gesture, not a voiced dialogue.
-            m_BoundLieutenant->GetTaskManager().SetTask(
-                new CTaskSimpleChat{3'000u}, TASK_PRIMARY_PRIMARY
-            );
-            m_Status = "Nearby recruited lieutenant briefed CJ: native chat gesture requested. Drive to waypoint.";
+            GetPlayerPosition(player), target, player && player->IsAlive(),
+            CTheScripts::IsPlayerOnAMission()) || !TargetAvailable(target)) {
+            m_Status = "Choose a distant waypoint not overlapping an active contract.";
+        } else if (entry->mission.Configure(WorldMissionKind::GangMeeting,
+            {"Reach the lieutenant's meeting location"}, 20u * 60u * 1000u, 2'500u
+        ) && entry->mission.Start(static_cast<std::uint32_t>(CTimer::GetTimeInMS()))) {
+            entry->target = target;
+            entry->actor->GetTaskManager().SetTask(new CTaskSimpleChat{3'000u}, TASK_PRIMARY_PRIMARY);
+            m_Status = "Lieutenant briefed CJ; independent contract started.";
         } else {
-            m_Status = "Another contract is already running.";
+            m_Status = "This lieutenant already has an active contract.";
         }
     }
-    if (ImGui::Button("Abort")) {
-        const bool aborted = m_World.Missions().Abort();
-        if (aborted) m_ActiveLieutenantId = 0;
-        m_Status = aborted ? "Contract abandoned." : "No running contract.";
+    if (ImGui::Button("Abort selected lieutenant contract")) {
+        m_Status = entry && entry->mission.Abort() ? "Selected contract abandoned." : "No running selected contract.";
     }
-    ImGui::Text("Objectives: %zu / %zu", m_World.Missions().ObjectiveIndex(),
-        m_World.Missions().ObjectiveCount());
-    ImGui::TextDisabled("Normal: $1,000; physically briefed lieutenant: $2,500 simulated.");
-    ImGui::TextDisabled("A live recruited NPC is required within 5m; no scripted GTA quest was created.");
+    for (const auto& e : m_Lieutenants.Entries()) {
+        if (!e.contactId) continue;
+        ImGui::Text("Lieutenant #%u: %s", e.contactId, MissionStateName(e.mission.State()));
+        if (e.mission.State() == WorldMissionState::Active) {
+            ImGui::TextDisabled("Destination: %.1f, %.1f", e.target.x, e.target.y);
+        }
+    }
+    ImGui::TextDisabled("Delivery: $1,000; each lieutenant: $2,500 virtual. No GTA cash.");
+    ImGui::TextDisabled("Draft waypoint changes never move active destinations. No automatic GPS switching.");
 }
 
 void LivingWorldDirectorDebugModule::RenderPolice() {
@@ -365,22 +387,26 @@ void LivingWorldDirectorDebugModule::RenderSocial() {
         ImGui::TextDisabled("Trust %u", contact.trust);
         ImGui::PopID();
     }
-    ImGui::Text("Linked GTA lieutenant: %s", m_BoundLieutenant ? "live recruited follower" : "none");
-    if (m_BoundLieutenant) {
-        ImGui::TextDisabled("Contact ID: %u | Ped model: %u",
-            m_BoundLieutenantContactId, m_BoundLieutenant->GetModelIndex());
+    unsigned linked = 0;
+    for (const auto& e : m_Lieutenants.Entries()) {
+        if (!e.actor) continue;
+        ++linked;
+        ImGui::TextDisabled("Linked contact #%u | Ped model: %u", e.contactId, e.actor->GetModelIndex());
     }
-    if (ImGui::Button("Bind closest recruited follower to selected lieutenant")) {
+    ImGui::Text("Linked GTA lieutenants: %u / 7", linked);
+    if (ImGui::Button("Bind closest unassigned follower to selected lieutenant")) {
         m_Status = BindNearestFollower(FindPlayerPed())
-            ? "Selected fictional lieutenant linked to a nearby real recruited GTA ped."
-            : "Select a lieutenant contact and recruit a living on-foot gang member within 8m, off mission.";
+            ? "Selected lieutenant linked to a distinct recruited GTA ped."
+            : "Select an unbound lieutenant and an unassigned living follower within 8m, off mission.";
     }
     ImGui::SameLine();
-    if (ImGui::Button("Unbind lieutenant")) {
-        ClearBoundLieutenant();
-        m_Status = "Native lieutenant reference released; the gang member is unchanged.";
+    if (ImGui::Button("Unbind selected lieutenant")) {
+        const auto id = m_SelectedContactId > 0 ? static_cast<std::uint32_t>(m_SelectedContactId) : 0u;
+        m_Status = m_Lieutenants.Clear(id, [](CPed*& actor) { CEntity::SafeCleanUpRef(actor); })
+            ? "Selected reference and contract cleared; other lieutenants unchanged."
+            : "Selected contact is not linked.";
     }
-    ImGui::TextDisabled("Real NPC linkage is session-only and cannot survive game reloads.");
+    ImGui::TextDisabled("Real NPC linkage and contracts are session-only.");
     ImGui::Combo("Invitation", &m_InvitationType, types, 5);
     if (ImGui::Button("Invite selected contact")) {
         m_Status = m_SelectedContactId > 0 && m_World.Social().Invite(
@@ -445,7 +471,7 @@ json LivingWorldDirectorDebugModule::Serialize() const {
 }
 void LivingWorldDirectorDebugModule::Deserialize(const json& state) {
     // A serialized contact ID can never identify the same native GTA ped.
-    ClearBoundLieutenant();
+    ClearBoundLieutenants();
     if (!state.is_object()) return;
     if (const auto it = state.find("open"); it != state.end() && it->is_boolean()) {
         m_IsOpen = it->get<bool>();
