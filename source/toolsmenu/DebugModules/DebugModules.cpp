@@ -21,6 +21,7 @@
 #include "CTeleportDebugModule.h"
 #include "LivingWorldDebugModule.h"
 #include "LivingWorldGarageDebugModule.h"
+#include "LivingWorldWorldDebugModule.h"
 #include "ParticleDebugModule.h"
 #include "PostEffectsDebugModule.h"
 #include "PoolsDebugModule.h"
@@ -97,6 +98,7 @@ void DebugModules::CreateModules() {
     Add<CheatDebugModule>();
     Add<LivingWorldDebugModule>();
     Add<LivingWorldGarageDebugModule>();
+    Add<LivingWorldWorldDebugModule>();
 
     // "Settings" menu
     Add<HooksDebugModule>();
