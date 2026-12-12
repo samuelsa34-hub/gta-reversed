@@ -15,7 +15,7 @@
 class CPed;
 class CPlayerPed;
 
-// F7 lab. Its state is session-only and never alters vanilla GTA game money,
+// F7 lab. Virtual metadata persists; native bindings are session-only. Never alters vanilla GTA game money,
 // scripted missions, wanted level, relationship system or game save files.
 class LivingWorldDirectorDebugModule final : public DebugModule {
 public:
@@ -51,6 +51,9 @@ private:
     bool IsBoundLieutenantReady(CPlayerPed* player, std::uint32_t contactId) const;
     livingworld::WorldDirector m_World{};
     bool m_IsOpen{};
+    bool m_DirectorReadOnly{};
+    bool m_RebaseAccountingClock{};
+    json m_UnreadableDirectorState{};
     bool m_HasWaypoint{};
     float m_Target[3]{};
     bool m_DeliveryCredited{};
