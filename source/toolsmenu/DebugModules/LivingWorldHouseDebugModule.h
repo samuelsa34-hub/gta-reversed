@@ -25,6 +25,10 @@ private:
     std::size_t AssignFollowers();
     void ClearBoundObject();
     void RenderHousehold();
+    void RenderHouseholdRoutines();
+    livingworld::household::LocalClock m_HouseClock{};
+    bool m_AutoPets{}, m_AutoClean{};
+    int m_SourceId{}, m_TargetId{}, m_MealId{}, m_TransferCount{1};
     struct HouseholdBinding {
         CObject* object{};
         unsigned item{};
