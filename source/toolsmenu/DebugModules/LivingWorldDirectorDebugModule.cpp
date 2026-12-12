@@ -5,6 +5,7 @@
 #include "extensions/LivingWorld/DirectorConnectedPolicy.h"
 #include "extensions/LivingWorld/LieutenantPresencePolicy.h"
 #include "extensions/LivingWorld/HqConvoyOrder.h"
+#include "extensions/LivingWorld/ChauffeurService.h"
 #include "TaskSimpleChat.h"
 #include "TaskManager.h"
 #include "TaskComplexGoToPointAndStandStill.h"
@@ -207,7 +208,7 @@ void LivingWorldDirectorDebugModule::UpdateLieutenantContracts(
 void LivingWorldDirectorDebugModule::UpdateHeadquartersRoutine(
     CPlayerPed* player, std::uint32_t now, bool playerAlive, bool scriptedMission
 ) {
-    if (m_Meeting.Active() || SharedHqConvoyOrder().Pending() ||
+    if (SharedChauffeurService().service.Active() || m_Meeting.Active() || SharedHqConvoyOrder().Pending() ||
         SharedHqConvoyOrder().Dispatched() || !m_HqRoutine.Poll(now)) return;
     if (!playerAlive || scriptedMission || player->bInVehicle ||
         player->GetWantedLevel() != 0 || !m_Headquarters.HasCenter() ||
@@ -252,7 +253,7 @@ void LivingWorldDirectorDebugModule::UpdateHeadquartersRoutine(
 }
 
 bool LivingWorldDirectorDebugModule::MeetingContextSafe(CPlayerPed* player) const {
-    if (SharedHqConvoyOrder().Pending() || SharedHqConvoyOrder().Dispatched()) return false;
+    if (SharedChauffeurService().service.Active() || SharedHqConvoyOrder().Pending() || SharedHqConvoyOrder().Dispatched()) return false;
     if (!player || !player->IsAlive() || player->bInVehicle ||
         CTheScripts::IsPlayerOnAMission() || player->GetWantedLevel() != 0 ||
         !m_HasMeetingRoom || !m_Headquarters.HasCenter() ||
@@ -335,6 +336,13 @@ void LivingWorldDirectorDebugModule::UpdateTransportOrder(CPlayerPed* player, st
     if (!safe) order.Cancel();
 }
 
+void LivingWorldDirectorDebugModule::SyncChauffeurGate() const {
+    bool busy = m_Meeting.Active() || m_World.Missions().State() == WorldMissionState::Active;
+    for (const auto& member : m_Lieutenants.Entries())
+        if (member.mission.State() == WorldMissionState::Active) busy = true;
+    SharedChauffeurService().directorBusy = busy;
+}
+
 void LivingWorldDirectorDebugModule::Update() {
     const auto now = static_cast<std::uint32_t>(CTimer::GetTimeInMS());
     m_World.Tick(now);
@@ -345,6 +353,7 @@ void LivingWorldDirectorDebugModule::Update() {
     UpdateLieutenantContracts(player, now, playerAlive, scriptedMission);
     UpdateTransportOrder(player, now);
     UpdateMeeting(player, now);
+    SyncChauffeurGate();
     UpdateHeadquartersRoutine(player, now, playerAlive, scriptedMission);
 
     // Read-only observation of native GTA wanted level. The ledger is fictional.
@@ -446,13 +455,14 @@ void LivingWorldDirectorDebugModule::RenderWindow() {
         ImGui::Separator();
         ImGui::TextWrapped("%s", m_Status.c_str());
         ImGui::TextDisabled("All simulated records reset on restart. CJ's actual GTA money and game saves stay unchanged.");
+        SyncChauffeurGate();
     }
     ImGui::End();
 }
 
 void LivingWorldDirectorDebugModule::RenderContracts() {
-    if (m_Meeting.Active() || SharedHqConvoyOrder().Pending() || SharedHqConvoyOrder().Dispatched()) {
-        ImGui::TextUnformatted("Finish or cancel the HQ meeting or transport order before accepting a contract.");
+    if (SharedChauffeurService().service.Active() || m_Meeting.Active() || SharedHqConvoyOrder().Pending() || SharedHqConvoyOrder().Dispatched()) {
+        ImGui::TextUnformatted("Finish or cancel the chauffeur service, HQ meeting or transport order before accepting a contract.");
         return;
     }
     ImGui::Text("Delivery status: %s", MissionStateName(m_World.Missions().State()));
@@ -823,7 +833,7 @@ void LivingWorldDirectorDebugModule::RenderTransportOrders() {
         const auto id = m_SelectedContactId > 0 ? static_cast<std::uint32_t>(m_SelectedContactId) : 0u;
         const auto* office = m_Headquarters.Find(id);
         const auto* entry = m_Lieutenants.Find(id);
-        bool authorized = office && office->duty == HeadquartersDuty::Transport &&
+        bool authorized = !SharedChauffeurService().service.Active() && office && office->duty == HeadquartersDuty::Transport &&
             entry && entry->actor && player && player->GetWantedLevel() == 0 &&
             !m_Meeting.Active() && m_World.Missions().State() != WorldMissionState::Active &&
             IsBoundLieutenantReady(player, id) &&
