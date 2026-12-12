@@ -76,6 +76,14 @@ struct ChauffeurServiceBridge {
     // that is merely registered or parked no longer blocks pedestrian routines.
     // Starts true until the convoy module publishes its first state.
     bool convoyActive{true};
+    // Separate, conservative reservation gate for physical garage controls and
+    // virtual vehicle trades. Parked convoy cars must not be modified by them.
+    bool convoyRegistered{true};
+
+    constexpr void PublishConvoyState(bool registered, bool active) noexcept {
+        convoyActive = active;
+        convoyRegistered = registered || active;
+    }
 };
 inline ChauffeurServiceBridge& SharedChauffeurService() noexcept {
     static ChauffeurServiceBridge bridge;
