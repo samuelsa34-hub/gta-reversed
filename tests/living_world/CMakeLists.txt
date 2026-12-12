@@ -96,7 +96,12 @@ add_test(NAME living_world_estate_payroll_tests COMMAND living_world_estate_payr
 add_test(NAME living_world_director_persistence_tests COMMAND living_world_director_persistence_tests)
 
 # Exercise the exact codec when the optional nlohmann JSON package is installed.
-find_package(nlohmann_json CONFIG QUIET)
+option(LIVING_WORLD_REQUIRE_JSON "Require director JSON round-trip tests" OFF)
+if(LIVING_WORLD_REQUIRE_JSON)
+    find_package(nlohmann_json CONFIG REQUIRED)
+else()
+    find_package(nlohmann_json CONFIG QUIET)
+endif()
 if(TARGET nlohmann_json::nlohmann_json)
     add_executable(living_world_director_codec_tests DirectorSaveCodecTests.cpp)
     target_include_directories(living_world_director_codec_tests PRIVATE ../../source/extensions/LivingWorld)

@@ -3,11 +3,13 @@ on:
   push:
     paths:
       - 'source/extensions/LivingWorld/**'
+      - 'source/toolsmenu/DebugModules/**'
       - 'tests/living_world/**'
       - '.github/workflows/living-world-safety.yml'
   pull_request:
     paths:
       - 'source/extensions/LivingWorld/**'
+      - 'source/toolsmenu/DebugModules/**'
       - 'tests/living_world/**'
       - '.github/workflows/living-world-safety.yml'
 jobs:
@@ -15,8 +17,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Install JSON test dependency
+        run: sudo apt-get update && sudo apt-get install -y nlohmann-json3-dev
       - name: Configure tests
-        run: cmake -S tests/living_world -B build/lw-tests -DCMAKE_BUILD_TYPE=Release
+        run: cmake -S tests/living_world -B build/lw-tests -DCMAKE_BUILD_TYPE=Release -DLIVING_WORLD_REQUIRE_JSON=ON
       - name: Build tests
         run: cmake --build build/lw-tests --parallel
       - name: Run tests
