@@ -1,0 +1,245 @@
+#include "StdInc.h"
+#include "LivingWorldDirectorDebugModule.h"
+#include "PlayerPed.h"
+#include "Radar.h"
+
+#include <imgui.h>
+#include <cstdint>
+#include <string>
+
+using namespace livingworld;
+
+namespace {
+bool ReadPlayerWaypoint(float (&target)[3]) {
+    for (const auto& trace : CRadar::ms_RadarTrace) {
+        if (trace.m_bTrackingBlip && trace.m_nBlipSprite == RADAR_SPRITE_WAYPOINT) {
+            const FreeRoamPoint p{trace.m_vPosition.x, trace.m_vPosition.y, trace.m_vPosition.z};
+            if (!ValidFreeRoamPoint(p)) return false;
+            target[0] = p.x;
+            target[1] = p.y;
+            target[2] = p.z;
+            return true;
+        }
+    }
+    return false;
+}
+FreeRoamPoint GetPlayerPosition(CPlayerPed* player) {
+    if (!player) return {};
+    const auto position = player->GetPosition();
+    return {position.x, position.y, position.z};
+}
+const char* MissionStateName(WorldMissionState state) {
+    switch (state) {
+    case WorldMissionState::Unconfigured: return "Not configured";
+    case WorldMissionState::Staged: return "Staged";
+    case WorldMissionState::Active: return "In progress";
+    case WorldMissionState::Completed: return "Completed";
+    case WorldMissionState::Failed: return "Timed out";
+    case WorldMissionState::Aborted: return "Aborted";
+    }
+    return "Unknown";
+}
+}
+
+void LivingWorldDirectorDebugModule::Update() {
+    m_World.Tick(static_cast<std::uint32_t>(CTimer::GetTimeInMS()));
+    if (m_World.Missions().State() != WorldMissionState::Active) return;
+    auto* player = FindPlayerPed();
+    if (!player || !player->IsAlive() || CTheScripts::IsPlayerOnAMission()) {
+        m_World.Missions().Abort();
+        m_Status = "Contract aborted: scripted GTA mission started or CJ unavailable.";
+        return;
+    }
+    if (m_HasWaypoint && ReachedFreeRoamWaypoint(
+        GetPlayerPosition(player), {m_Target[0], m_Target[1], m_Target[2]}, true, false
+    ) && m_World.Missions().FinishCurrentObjective()) {
+        if (m_World.Missions().State() == WorldMissionState::Completed && !m_DeliveryCredited) {
+            m_DeliveryCredited = m_World.Economy().Credit(
+                m_World.Missions().RewardIfCompleted()
+            );
+            m_Status = m_DeliveryCredited
+                ? "Delivery completed: simulated estate funds credited."
+                : "Delivery completed; simulated balance has reached its limit.";
+        }
+    }
+}
+
+void LivingWorldDirectorDebugModule::RenderMenuEntry() {
+    if (ImGui::BeginMenu("Tools")) {
+        ImGui::MenuItem("Living World - Director", nullptr, &m_IsOpen);
+        ImGui::EndMenu();
+    }
+}
+
+void LivingWorldDirectorDebugModule::RenderWindow() {
+    if (!m_IsOpen) return;
+    ImGui::SetNextWindowSize({580.0f, 520.0f}, ImGuiCond_FirstUseEver);
+    if (ImGui::Begin("Living World - Director (experimental)", &m_IsOpen)) {
+        ImGui::TextWrapped("One real CJ GPS arrival event; police, social and budget are simulated. No GTA script mission or wanted level changed.");
+        if (ImGui::BeginTabBar("WorldDirectorTabs")) {
+            if (ImGui::BeginTabItem("GPS contract")) {
+                RenderContracts();
+                ImGui::EndTabItem();
+            }
+            if (ImGui::BeginTabItem("Police")) {
+                RenderPolice();
+                ImGui::EndTabItem();
+            }
+            if (ImGui::BeginTabItem("Contacts")) {
+                RenderSocial();
+                ImGui::EndTabItem();
+            }
+            if (ImGui::BeginTabItem("Estate budget")) {
+                RenderEconomy();
+                ImGui::EndTabItem();
+            }
+            ImGui::EndTabBar();
+        }
+        ImGui::Separator();
+        ImGui::TextWrapped("%s", m_Status.c_str());
+        ImGui::TextDisabled("All simulated records reset on restart. CJ's actual GTA money and game saves stay unchanged.");
+    }
+    ImGui::End();
+}
+
+void LivingWorldDirectorDebugModule::RenderContracts() {
+    ImGui::Text("Contract status: %s", MissionStateName(m_World.Missions().State()));
+    ImGui::TextDisabled("Go to a map waypoint at least 60m away, off GTA missions.");
+    if (ImGui::Button("Use the GTA map waypoint")) {
+        if (m_World.Missions().State() == WorldMissionState::Active) {
+            m_Status = "Finish or abort the current contract before changing destination.";
+        } else {
+            m_HasWaypoint = ReadPlayerWaypoint(m_Target);
+            m_Status = m_HasWaypoint ? "Map waypoint captured." : "Place a waypoint on the game map first.";
+        }
+    }
+    if (m_HasWaypoint) ImGui::Text("Waypoint: %.1f, %.1f", m_Target[0], m_Target[1]);
+    if (ImGui::Button("Start free-roam delivery contract")) {
+        auto* player = FindPlayerPed();
+        if (!m_HasWaypoint || !CanStartFreeRoamContract(
+            GetPlayerPosition(player), {m_Target[0], m_Target[1], m_Target[2]},
+            player && player->IsAlive(), CTheScripts::IsPlayerOnAMission()
+        )) {
+            m_Status = "CJ must be alive, off mission, with a waypoint at least 60m away.";
+        } else if (m_World.Missions().Configure(
+            WorldMissionKind::BusinessDelivery, {"Reach the selected waypoint"},
+            15u * 60u * 1000u, 1'000u
+        ) && m_World.Missions().Start(static_cast<std::uint32_t>(CTimer::GetTimeInMS()))) {
+            m_DeliveryCredited = false;
+            m_Status = "Contract active: arrive within 12m of the waypoint in 15 minutes.";
+        } else {
+            m_Status = "Another contract is active or could not start.";
+        }
+    }
+    ImGui::SameLine();
+    if (ImGui::Button("Abort")) {
+        m_Status = m_World.Missions().Abort() ? "Contract abandoned." : "No active contract.";
+    }
+    ImGui::Text("Objectives: %zu / %zu", m_World.Missions().ObjectiveIndex(),
+        m_World.Missions().ObjectiveCount());
+    ImGui::TextDisabled("Reward: 1,000 simulated estate dollars, not CJ cash.");
+}
+
+void LivingWorldDirectorDebugModule::RenderPolice() {
+    constexpr const char* labels[] = {"Witness", "Vehicle plate", "Appearance", "Clothing", "Location"};
+    const auto now = static_cast<std::uint32_t>(CTimer::GetTimeInMS());
+    ImGui::Combo("Evidence type", &m_EvidenceType, labels, 5);
+    ImGui::SliderInt("Report confidence", &m_Confidence, 1, 100);
+    if (ImGui::Button("Record fictional evidence")) {
+        const auto id = m_World.Police().Record(
+            static_cast<EvidenceKind>(m_EvidenceType), static_cast<unsigned>(m_Confidence), now
+        );
+        m_Status = id ? "Evidence recorded in simulation. No vanilla police event."
+                      : "Evidence registry full or confidence invalid.";
+    }
+    ImGui::Text("Simulated suspicion: %u", m_World.Police().Suspicion(now));
+    ImGui::Text("Simulated heat: %u / 5", m_World.Police().SimulatedHeat(now));
+    ImGui::Text("Reports: %zu / %zu", m_World.Police().Records().size(),
+        PoliceEvidenceLedger::MaxEvidence);
+    ImGui::TextDisabled("Reports expire after 10 minutes; GTA wanted level is unaffected.");
+}
+
+void LivingWorldDirectorDebugModule::RenderSocial() {
+    constexpr const char* roles[] = {"Friend", "Family", "Partner", "Lieutenant", "Rival"};
+    constexpr const char* types[] = {"Party", "Dinner", "Cinema", "Gym", "Meeting"};
+    ImGui::InputText("Fictional nickname", m_ContactName, sizeof(m_ContactName));
+    ImGui::Combo("Relationship", &m_SocialRole, roles, 5);
+    ImGui::SliderInt("Starting trust", &m_StartTrust, 0, 100);
+    if (ImGui::Button("Add simulated contact")) {
+        const auto id = m_World.Social().AddContact(m_ContactName,
+            static_cast<SocialRole>(m_SocialRole), static_cast<unsigned>(m_StartTrust));
+        if (id) m_SelectedContactId = static_cast<int>(*id);
+        m_Status = id ? "Contact recorded, not attached to any GTA NPC."
+                      : "Name duplicate, invalid or contact registry full.";
+    }
+    for (const auto& contact : m_World.Social().Contacts()) {
+        ImGui::PushID(static_cast<int>(contact.id));
+        if (ImGui::Selectable(contact.nickname.c_str(),
+            m_SelectedContactId == static_cast<int>(contact.id))) {
+            m_SelectedContactId = static_cast<int>(contact.id);
+        }
+        ImGui::SameLine();
+        ImGui::TextDisabled("Trust %u", contact.trust);
+        ImGui::PopID();
+    }
+    ImGui::Combo("Invitation", &m_InvitationType, types, 5);
+    if (ImGui::Button("Invite selected contact")) {
+        m_Status = m_SelectedContactId > 0 && m_World.Social().Invite(
+            static_cast<std::uint32_t>(m_SelectedContactId),
+            static_cast<SocialInvitation>(m_InvitationType)
+        ) ? "Fictional invitation recorded; no NPC was contacted."
+          : "Contact not eligible: low trust, rival or already invited.";
+    }
+    ImGui::SameLine();
+    if (ImGui::Button("Clear invitation")) {
+        m_Status = m_SelectedContactId > 0 && m_World.Social().ClearInvitation(
+            static_cast<std::uint32_t>(m_SelectedContactId)
+        ) ? "Invitation cleared." : "Nothing to clear.";
+    }
+}
+
+void LivingWorldDirectorDebugModule::RenderEconomy() {
+    ImGui::Text("Virtual estate funds: $%llu",
+        static_cast<unsigned long long>(m_World.Economy().Balance()));
+    ImGui::Text("Daily expenses: $%llu",
+        static_cast<unsigned long long>(m_World.Economy().DailyUpkeep()));
+    if (ImGui::Button("Seed virtual funds ($10,000)")) {
+        m_Status = m_World.Economy().Credit(10'000)
+            ? "Simulated funds added; CJ money unchanged." : "Simulated balance limit reached.";
+    }
+    ImGui::InputText("Asset name", m_AssetName, sizeof(m_AssetName));
+    constexpr const char* kinds[] = {"Home", "Garage", "Business", "Vehicle"};
+    ImGui::Combo("Asset kind", &m_AssetKind, kinds, 4);
+    ImGui::InputInt("Purchase price", &m_AssetPrice);
+    ImGui::InputInt("Daily upkeep", &m_AssetUpkeep);
+    if (ImGui::Button("Buy simulated asset")) {
+        if (m_AssetPrice <= 0 || m_AssetUpkeep < 0) {
+            m_Status = "Price must be positive and upkeep cannot be negative.";
+        } else {
+            const auto id = m_World.Economy().Purchase(static_cast<EstateAssetKind>(m_AssetKind),
+                m_AssetName, static_cast<std::uint64_t>(m_AssetPrice),
+                static_cast<std::uint64_t>(m_AssetUpkeep));
+            m_Status = id ? "Virtual asset added; no GTA building or car created."
+                          : "Insufficient balance or input invalid.";
+        }
+    }
+    if (ImGui::Button("Charge one day of virtual upkeep")) {
+        m_Status = m_World.Economy().ChargeDailyUpkeep()
+            ? "Virtual upkeep paid." : "Insufficient virtual funds.";
+    }
+    for (const auto& asset : m_World.Economy().Assets()) {
+        ImGui::TextDisabled("#%u %s: $%llu", asset.id, asset.label.c_str(),
+            static_cast<unsigned long long>(asset.purchasePrice));
+    }
+}
+
+// Save window state only. No fictional balances or characters are serialized.
+json LivingWorldDirectorDebugModule::Serialize() const {
+    return json{{"open", m_IsOpen}};
+}
+void LivingWorldDirectorDebugModule::Deserialize(const json& state) {
+    if (!state.is_object()) return;
+    if (const auto it = state.find("open"); it != state.end() && it->is_boolean()) {
+        m_IsOpen = it->get<bool>();
+    }
+}

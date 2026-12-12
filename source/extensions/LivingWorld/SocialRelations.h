@@ -41,7 +41,7 @@ public:
     bool AdjustTrust(std::uint32_t id, int delta) {
         for (auto& contact : m_Contacts) {
             if (contact.id != id) continue;
-            const auto next = static_cast<int>(contact.trust) + delta;
+            const auto next = static_cast<std::int64_t>(contact.trust) + static_cast<std::int64_t>(delta);
             if (next < 0 || next > 100) return false;
             contact.trust = static_cast<unsigned>(next);
             return true;
