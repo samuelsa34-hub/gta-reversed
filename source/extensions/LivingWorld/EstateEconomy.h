@@ -62,6 +62,60 @@ public:
         return {BusinessGrossRevenue(), DailyUpkeep(), costs.payroll, costs.household};
     }
 
+    struct Snapshot {
+        std::uint64_t balance{};
+        std::uint32_t nextId{1};
+        std::vector<EstateAsset> assets{};
+        bool accounting{};
+        std::uint32_t cycles{};
+        std::optional<EstateStatement> pending{};
+        std::array<EstateJournalEntry, 12> journal{};
+    };
+    Snapshot Save() const {
+        return {m_Balance, m_NextId, m_Assets, m_AccountingStarted,
+                m_SettledCycles, m_Pending, m_Journal};
+    }
+    bool Restore(Snapshot state, std::uint32_t now) {
+        if (state.balance > MaxBalance || state.assets.size() > MaxAssets ||
+            !state.nextId || state.nextId > 1'000'001u ||
+            (!state.accounting && (state.cycles || state.pending))) return false;
+        for (std::size_t i = 0; i < state.assets.size(); ++i) {
+            const auto& a = state.assets[i];
+            if (!a.id || a.id >= state.nextId || a.kind > EstateAssetKind::Vehicle ||
+                !ValidName(a.label) || !a.purchasePrice || a.purchasePrice > MaxAssetPrice ||
+                a.dailyUpkeep > MaxDailyUpkeep) return false;
+            for (std::size_t j = 0; j < i; ++j)
+                if (state.assets[j].id == a.id) return false;
+        }
+        const auto validStatement = [](const EstateStatement& a) {
+            return a.gross <= MaxAssets * 2'500ull &&
+                a.upkeep <= MaxAssets * MaxDailyUpkeep &&
+                EstateOperatingCosts{a.payroll, a.household}.Valid();
+        };
+        if (state.pending && !validStatement(*state.pending)) return false;
+        for (std::size_t i = 0; i < state.journal.size(); ++i) {
+            const auto& entry = state.journal[i];
+            const auto expected = state.cycles > i
+                ? state.cycles - static_cast<std::uint32_t>(
+                    (static_cast<std::size_t>(state.cycles - 1u) + state.journal.size() - i) % state.journal.size())
+                : 0u;
+            if (entry.cycle != expected || entry.closingBalance > MaxBalance ||
+                !validStatement(entry.statement)) return false;
+            if (!expected && (entry.closingBalance || entry.statement.gross || entry.statement.Expenses()))
+                return false;
+        }
+        m_Balance = state.balance;
+        m_NextId = state.nextId;
+        m_Assets = std::move(state.assets);
+        m_AccountingStarted = state.accounting;
+        m_SettledCycles = state.cycles;
+        m_Pending = state.pending;
+        m_Journal = state.journal;
+        m_LastCycleMs = now;
+        return true;
+    }
+    void RebaseClock(std::uint32_t now) noexcept { m_LastCycleMs = now; }
+
     bool Credit(std::uint64_t amount) noexcept {
         if (!amount || amount > MaxBalance - m_Balance) return false;
         m_Balance += amount;
@@ -114,9 +168,10 @@ public:
     // Income and upkeep are settled atomically against the fictional balance.
     EstateCycleResult SettleCycle(std::uint32_t nowMs, EstateOperatingCosts costs = {}) noexcept {
         if (!m_AccountingStarted) return EstateCycleResult::NotStarted;
-        if (static_cast<std::uint32_t>(nowMs - m_LastCycleMs) < BusinessCycleIntervalMs) {
+        if (!m_Pending && static_cast<std::uint32_t>(nowMs - m_LastCycleMs) < BusinessCycleIntervalMs) {
             return EstateCycleResult::NotDue;
         }
+        if (m_SettledCycles == UINT32_MAX) return EstateCycleResult::BalanceFull;
         if (!m_Pending) {
             if (!costs.Valid()) return EstateCycleResult::InvalidCosts;
             m_Pending = Forecast(costs);
