@@ -36,6 +36,8 @@ public:
     // Throttled to at most one check every five seconds.
     std::size_t RecoverEscorts(std::uint32_t nowMs);
     bool Hold();
+    // Caller has observed a physically stopped single-car service leg after Hold().
+    bool MarkStoppedServiceArrival();
     // Arrival / interruption tracking for the CJ-as-passenger trip.
     TripState UpdateTrip(bool cjSeated, bool chauffeurReady);
     // Releases every vehicle back to normal traffic.
