@@ -1,6 +1,7 @@
 #include "StdInc.h"
 #include "LivingWorldDirectorDebugModule.h"
 #include "PlayerPed.h"
+#include "Clock.h"
 #include "Radar.h"
 #include "extensions/LivingWorld/DirectorConnectedPolicy.h"
 #include "extensions/LivingWorld/LieutenantPresencePolicy.h"
@@ -70,6 +71,39 @@ HeadquartersPosition ReadHeadquartersPosition(CPed* ped) {
     return {p.x, p.y, p.z, static_cast<int>(ped->GetAreaCode())};
 }
 
+StaffPoint ToStaffPoint(HeadquartersPosition p) {
+    return {p.x, p.y, p.z, p.area};
+}
+
+constexpr const char* StaffRoleNames[] = {
+    "Chauffeur", "Bodyguard", "Security chief", "Garage manager",
+    "Maintenance", "Cook", "Estate manager", "Assistant"
+};
+
+const char* StaffStatusName(StaffStatus status) {
+    switch (status) {
+    case StaffStatus::OffDuty: return "Off duty (schedule)";
+    case StaffStatus::Unlinked: return "On duty - no linked actor";
+    case StaffStatus::Unavailable: return "On duty - actor unavailable";
+    case StaffStatus::AwayFromPost: return "On duty - away from post";
+    case StaffStatus::AtPost: return "On duty - observed at post";
+    }
+    return "Unknown";
+}
+
+void RegisterStaffRef(CPed*& actor) {
+    if (!actor) return;
+    CEntity::SafeRegisterRef(actor);
+    const auto address = reinterpret_cast<CEntity**>(&actor);
+    for (auto* ref = actor->m_pReferences; ref; ref = ref->m_pNext)
+        if (ref->m_ppEntity == address) return;
+    actor = nullptr;
+}
+
+void ReleaseStaffRef(CPed*& actor) {
+    CEntity::SafeCleanUpRef(actor);
+}
+
 constexpr const char* HeadquartersDutyNames[] = {
     "Planning", "Security", "Transport / convoys", "Estate management", "Personnel"
 };
@@ -117,6 +151,7 @@ const char* MissionStateName(WorldMissionState state) {
 
 LivingWorldDirectorDebugModule::~LivingWorldDirectorDebugModule() {
     SharedHqConvoyOrder().Cancel();
+    m_Staff.Clear(ReleaseStaffRef);
     ClearBoundLieutenants();
 }
 
@@ -132,7 +167,7 @@ bool LivingWorldDirectorDebugModule::BindNearestFollower(CPlayerPed* player) {
     CPed* closest{};
     float closestDistanceSq = LieutenantBindDistanceMeters * LieutenantBindDistanceMeters;
     for (auto* const member : player->GetPlayerGroup().GetMembership().GetFollowers()) {
-        if (m_Lieutenants.IsAssigned(member)) continue;
+        if (m_Lieutenants.IsAssigned(member) || m_Staff.HasActor(member)) continue;
         const auto reading = ReadLieutenantPresence(player, member, true);
         if (!CanBindLieutenantActor(reading)) continue;
         if (!closest || reading.distanceSquared < closestDistanceSq) {
@@ -351,6 +386,7 @@ void LivingWorldDirectorDebugModule::Update() {
     const bool scriptedMission = CTheScripts::IsPlayerOnAMission();
 
     UpdateLieutenantContracts(player, now, playerAlive, scriptedMission);
+    UpdateStaff(player);
     UpdateTransportOrder(player, now);
     UpdateMeeting(player, now);
     SyncChauffeurGate();
@@ -444,6 +480,10 @@ void LivingWorldDirectorDebugModule::RenderWindow() {
             }
             if (ImGui::BeginTabItem("HQ transport")) {
                 RenderTransportOrders();
+                ImGui::EndTabItem();
+            }
+            if (ImGui::BeginTabItem("Estate staff")) {
+                RenderStaff();
                 ImGui::EndTabItem();
             }
             if (ImGui::BeginTabItem("Estate budget")) {
@@ -646,11 +686,13 @@ void LivingWorldDirectorDebugModule::RenderHeadquarters() {
         ImGui::TextUnformatted("HQ not configured.");
     }
     if (ImGui::Button("Mark HQ center at CJ")) {
-        if (canMark && m_Headquarters.SetCenter(ReadHeadquartersPosition(player))) {
+        const bool hasStaff = std::any_of(m_Staff.Entries().begin(), m_Staff.Entries().end(),
+            [](const auto& entry) { return entry.contactId != 0; });
+        if (canMark && !hasStaff && m_Headquarters.SetCenter(ReadHeadquartersPosition(player))) {
             m_HasMeetingRoom = false;
             m_MeetingSeats = {};
             m_Status = "HQ center marked; old meeting room cleared.";
-        } else m_Status = "Stand alive on foot off mission; end meeting and remove offices before moving HQ.";
+        } else m_Status = "Stand alive on foot off mission; end meeting and remove offices and staff posts before moving HQ.";
     }
     for (const auto& contact : m_World.Social().Contacts()) {
         if (contact.role != SocialRole::Lieutenant) continue;
@@ -853,6 +895,102 @@ void LivingWorldDirectorDebugModule::RenderTransportOrders() {
     ImGui::TextWrapped("This transfers a destination and cruise speed to the existing Convoy tool. Register vehicles, assign a chauffeur and board there. No automatic dispatch or garage routing.");
 }
 
+void LivingWorldDirectorDebugModule::UpdateStaff(CPlayerPed* player) {
+    // Drop dead or departed actors, preserving the role and shift for rebinding.
+    if (!player || !player->IsAlive() || CTheScripts::IsPlayerOnAMission()) {
+        for (const auto& e : m_Staff.Entries())
+            if (e.actor) m_Staff.Unbind(e.contactId, ReleaseStaffRef);
+        return;
+    }
+    for (const auto& e : m_Staff.Entries())
+        if (e.actor && (!e.actor->IsAlive() ||
+            !player->GetPlayerGroup().GetMembership().IsFollower(e.actor)))
+            m_Staff.Unbind(e.contactId, ReleaseStaffRef);
+}
+
+bool LivingWorldDirectorDebugModule::BindStaffFollower(CPlayerPed* player, std::uint32_t id) {
+    if (!player || !m_Staff.Find(id)) return false;
+    CPed* closest = nullptr;
+    float best = LieutenantBindDistanceMeters * LieutenantBindDistanceMeters;
+    for (auto* const member : player->GetPlayerGroup().GetMembership().GetFollowers()) {
+        if (m_Staff.HasActor(member) || m_Lieutenants.IsAssigned(member)) continue;
+        const auto reading = ReadLieutenantPresence(player, member, true);
+        if (!CanBindLieutenantActor(reading)) continue;
+        if (!closest || reading.distanceSquared < best) {
+            closest = member;
+            best = reading.distanceSquared;
+        }
+    }
+    return m_Staff.Bind(id, closest, RegisterStaffRef);
+}
+
+void LivingWorldDirectorDebugModule::RenderStaff() {
+    auto* player = FindPlayerPed();
+    const auto hour = static_cast<unsigned>(CClock::GetGameClockHours());
+    ImGui::Text("GTA time: %02u:%02u", hour, static_cast<unsigned>(CClock::GetGameClockMinutes()));
+    ImGui::TextWrapped("Create Friend contacts in Contacts, then assign them estate jobs. Lieutenants keep their own HQ assignments. This panel observes staff; it does not issue native tasks or pay wages.");
+    for (const auto& contact : m_World.Social().Contacts()) {
+        if (contact.role != SocialRole::Friend) continue;
+        ImGui::PushID(static_cast<int>(contact.id));
+        if (ImGui::Selectable(contact.nickname.c_str(),
+            m_SelectedContactId == static_cast<int>(contact.id)))
+            m_SelectedContactId = static_cast<int>(contact.id);
+        ImGui::PopID();
+    }
+    const auto id = m_SelectedContactId > 0 ? static_cast<std::uint32_t>(m_SelectedContactId) : 0u;
+    const auto& contacts = m_World.Social().Contacts();
+    const bool eligible = std::any_of(contacts.begin(), contacts.end(), [id](const auto& c) {
+        return c.id == id && c.role == SocialRole::Friend;
+    });
+    ImGui::Combo("Staff role", &m_StaffRole, StaffRoleNames, 8);
+    ImGui::SliderInt("Shift start (GTA hour)", &m_StaffStart, 0, 23);
+    ImGui::SliderInt("Shift end (GTA hour)", &m_StaffEnd, 0, 23);
+    const bool safe = player && player->IsAlive() && !player->bInVehicle &&
+        player->GetWantedLevel() == 0 && !CTheScripts::IsPlayerOnAMission() &&
+        !m_Meeting.Active() && !SharedChauffeurService().service.Active() &&
+        !SharedHqConvoyOrder().Pending() && !SharedHqConvoyOrder().Dispatched();
+    if (ImGui::Button("Assign staff role and post at CJ")) {
+        m_Status = eligible && safe && m_Headquarters.HasCenter() &&
+            m_Staff.Assign(id, static_cast<StaffRole>(m_StaffRole),
+                static_cast<unsigned>(m_StaffStart), static_cast<unsigned>(m_StaffEnd),
+                ToStaffPoint(ReadHeadquartersPosition(player)), ToStaffPoint(m_Headquarters.Center()))
+            ? "Staff post and shift recorded." : "Select Friend contact, valid shift and position inside HQ.";
+    }
+    if (ImGui::Button("Link closest unassigned recruited follower")) {
+        m_Status = eligible && safe && BindStaffFollower(player, id)
+            ? "Staff member linked to a real recruited ped."
+            : "Need assigned staff and a distinct available recruited follower within 8m.";
+    }
+    if (ImGui::Button("Unlink selected staff actor")) {
+        m_Status = m_Staff.Unbind(id, ReleaseStaffRef) ? "Actor unlinked; staff role retained." : "No actor linked.";
+    }
+    if (ImGui::Button("Remove selected staff assignment")) {
+        m_Status = m_Staff.Remove(id, ReleaseStaffRef) ? "Staff assignment removed." : "No staff assignment.";
+    }
+    ImGui::Separator();
+    unsigned total = 0, onDuty = 0, present = 0;
+    for (const auto& e : m_Staff.Entries()) {
+        if (!e.contactId) continue;
+        ++total;
+        if (StaffOnDuty(hour, e.start, e.end)) ++onDuty;
+        const bool available = player && player->IsAlive() && e.actor && e.actor->IsAlive() &&
+            !e.actor->bInVehicle && !CTheScripts::IsPlayerOnAMission() &&
+            player->GetPlayerGroup().GetMembership().IsFollower(e.actor);
+        const auto status = EstateStaffRoster<CPed>::Status(
+            e, hour, available, ToStaffPoint(ReadHeadquartersPosition(e.actor)));
+        if (status == StaffStatus::AtPost) ++present;
+        const char* name = "Unknown contact";
+        for (const auto& contact : contacts)
+            if (contact.id == e.contactId) { name = contact.nickname.c_str(); break; }
+        ImGui::Text("%s | %s | %02u:00-%02u:00", name,
+            StaffRoleNames[static_cast<std::size_t>(e.role)], e.start, e.end);
+        ImGui::TextDisabled("%s | Post %.1f, %.1f, %.1f / area %d",
+            StaffStatusName(status), e.post.x, e.post.y, e.post.z, e.post.area);
+    }
+    ImGui::Text("Staff assignments: %u | Scheduled on duty: %u | Observed at post: %u", total, onDuty, present);
+    ImGui::TextWrapped("Shift times use the GTA clock, including overnight shifts. No automatic walking, guard combat, cooking or persistence; all roles and live links are session-only.");
+}
+
 void LivingWorldDirectorDebugModule::RenderEconomy() {
     ImGui::Text("Virtual estate funds: $%llu",
         static_cast<unsigned long long>(m_World.Economy().Balance()));
@@ -902,6 +1040,10 @@ json LivingWorldDirectorDebugModule::Serialize() const {
 void LivingWorldDirectorDebugModule::Deserialize(const json& state) {
     // A serialized contact ID can never identify the same native GTA ped.
     ClearBoundLieutenants();
+    m_Staff.Clear(ReleaseStaffRef);
+    m_StaffRole = 0;
+    m_StaffStart = 8;
+    m_StaffEnd = 16;
     m_Headquarters = {};
     m_HeadquartersDuty = 0;
     m_HqRoutine.Disable();
