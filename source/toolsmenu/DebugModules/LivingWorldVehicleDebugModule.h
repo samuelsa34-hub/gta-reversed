@@ -2,7 +2,7 @@
 
 #include "DebugModule.h"
 #include "extensions/LivingWorld/VehicleCargo.h"
-#include "extensions/LivingWorld/VehicleInteractionPolicy.h"
+#include "extensions/LivingWorld/VehicleWorkshopPolicy.h"
 
 #include <array>
 #include <cstddef>

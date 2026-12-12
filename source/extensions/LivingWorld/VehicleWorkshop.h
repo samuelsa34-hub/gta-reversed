@@ -1,6 +1,6 @@
 #pragma once
 #include "VehicleCargo.h"
-#include "VehicleInteractionPolicy.h"
+#include "VehicleWorkshopPolicy.h"
 
 #include <cstdint>
 #include <string>
