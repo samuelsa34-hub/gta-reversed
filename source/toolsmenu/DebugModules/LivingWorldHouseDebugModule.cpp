@@ -10,6 +10,12 @@
 #include "Object.h"
 #include "Entity.h"
 #include "PlayerPed.h"
+#include "Streaming.h"
+#include "ModelInfo.h"
+#include "World.h"
+#include "Garages.h"
+#include "PointLights.h"
+#include "ColModel.h"
 
 #include <imgui.h>
 #include <array>
@@ -60,6 +66,7 @@ CObject* FindNearestObject(CPlayerPed* player, const HouseSpot& station) {
 
 LivingWorldHouseDebugModule::~LivingWorldHouseDebugModule() {
     ClearBoundObject();
+    ClearEstateProps();
     m_Guests.Release(nullptr, m_House, false);
 }
 
@@ -86,12 +93,14 @@ std::size_t LivingWorldHouseDebugModule::AssignFollowers() {
 
 void LivingWorldHouseDebugModule::Update() {
     if (m_ReadOnly) {
+        ClearEstateProps();
         m_HomeSession.Cancel();
         if (m_Guests.Active()) m_Guests.Release(nullptr, m_House, false);
         return;
     }
     const auto now = static_cast<std::uint32_t>(CTimer::GetTimeInMS());
     m_Utilities.Tick(now,HomeUtilityContext(),m_HomeLife);
+    UpdateEstateProps(now);
     if(m_HomeSession.Active()) {
         const bool safe=HomeLifeSafe(m_HomeSession.Id(),m_HomeSession.Area());
         if(m_HomeSession.Update(now,safe,m_HomeLife))m_Status="Home activity completed; virtual resources and wellness updated.";
@@ -139,6 +148,7 @@ void LivingWorldHouseDebugModule::RenderWindow() {
             } else if (auto* player = FindPlayerPed(); player && !player->bInVehicle && !CTheScripts::IsPlayerOnAMission()) {
                 const auto p = player->GetPosition();
                 ClearBoundObject();
+                ClearEstateProps();
                 m_House.SetHome({p.x, p.y, p.z});
                 m_HomeSession.Cancel();
                 m_Utilities.Reset();
@@ -303,6 +313,7 @@ void LivingWorldHouseDebugModule::RenderWindow() {
                 : "Select a station, stand within 3m, and exit any mission.";
         }
         RenderHomeLife();
+        RenderEstateProps();
         ImGui::EndDisabled();
         ImGui::Separator();
         ImGui::Text("NPC activity commands sent: %zu", m_CommandsSent);
@@ -344,7 +355,7 @@ void LivingWorldHouseDebugModule::RenderHomeLife() {
             const auto p=player->GetPosition();const auto centre=m_House.Home();
             const auto dx=p.x-centre[0],dy=p.y-centre[1];
             if(dx*dx+dy*dy<=9.f&&std::fabs(p.z-centre[2])<=1.5f){
-                m_HomeSession.Cancel();m_Utilities.Reset();m_HomeLifeArea=static_cast<int>(player->GetAreaCode());
+                ClearEstateProps();m_HomeSession.Cancel();m_Utilities.Reset();m_HomeLifeArea=static_cast<int>(player->GetAreaCode());
             }
         }
     }
@@ -406,6 +417,234 @@ void LivingWorldHouseDebugModule::RenderHomeLife() {
     ImGui::TextWrapped("Virtual needs and resource units only; no native health/stat changes, actual running water, electrical lighting, pet spawn or food object. Completion requires local presence, not proof of animation completion.");
 }
 
+namespace {
+PropPoint ReadPropPoint(const CEntity* e){
+    const auto p=e->GetPosition();return {p.x,p.y,p.z};
+}
+PropPose ReadPropPose(CObject* o){
+    return {ReadPropPoint(o),std::remainder(o->GetHeading(),6.283185307f)};
+}
+CVector PropVector(PropPoint p){return {p[0],p[1],p[2]};}
+bool IsEstateOwnedCandidate(CObject* o,EstatePropKind kind,int area){
+    return o&&o->m_nObjectType==OBJECT_GAME&&!o->m_pDummyObject&&
+        !o->m_pAttachedTo&&!o->IsMissionObject()&&
+        o->GetModelIndex()==PropSpec(kind).model&&static_cast<int>(o->GetAreaCode())==area;
+}
+bool EstatePropReady(CObject* o,EstatePropKind kind,int area){
+    return IsEstateOwnedCandidate(o,kind,area)&&o->GetRwObject()&&o->GetIsStatic()&&
+        !o->m_pFire&&!o->objectFlags.bIsBroken&&!o->objectFlags.bIsPickup&&
+        !o->objectFlags.bDoNotRender&&o->GetUsesCollision()&&o->m_fHealth>0.f;
+}
+bool PropSpaceClear(CVector point,float radius,const CEntity* ignore){
+    // Dynamic obstruction guard only. Building walls and floors require
+    // manually verified placement; a bounding sphere is not swept mesh CCD.
+    return !CWorld::TestSphereAgainstWorld(point,radius,ignore,false,true,true,true,true,false);
+}
+}
+
+bool LivingWorldHouseDebugModule::PropContext() const {
+    const auto& bridge=SharedChauffeurService();
+    const auto& order=SharedHqConvoyOrder();
+    return HomeUtilityContext()&&!m_HomeSession.Active()&&
+        LivingWorldDirectorDebugModule::HouseContextReady()&&
+        !bridge.convoyRegistered&&!bridge.service.Active()&&!order.Pending()&&!order.Dispatched();
+}
+void LivingWorldHouseDebugModule::ReleaseProp(OwnedProp& p){
+    auto* o=p.object;
+    if(o&&m_BoundObject==o)ClearBoundObject();
+    if(o){
+        // Never delete an object that has since been taken by native scripts.
+        const bool ours=IsEstateOwnedCandidate(o,p.kind,p.area)&&!o->m_pFire;
+        CEntity::SafeCleanUpRef(p.object);
+        p.object=nullptr;
+        if(ours){CWorld::Remove(o);delete o;}
+    }
+    p={};
+}
+void LivingWorldHouseDebugModule::ClearEstateProps(){
+    for(auto& p:m_Props)ReleaseProp(p);
+    m_PropPlacementArea=-1;
+}
+bool LivingWorldHouseDebugModule::SpawnEstateProp(EstatePropKind kind){
+    auto* player=FindPlayerPed();
+    const auto spec=PropSpec(kind);
+    if(!PropContext()||!spec.model||m_PropPlacementArea!=m_HomeLifeArea||
+        !m_PropPlacement.Valid()||!PropNear(ReadPropPoint(player),m_PropPlacement.point,12.f,2.5f)||
+        !PropNear(m_PropPlacement.point,m_House.Home(),115.f,24.f))return false;
+    auto* pool=GetObjectPool();
+    if(!pool||pool->GetNoOfFreeSpaces()<=32)return false;
+    auto slot=std::find_if(m_Props.begin(),m_Props.end(),[](const auto& p){return !p.object;});
+    if(slot==m_Props.end())return false;
+    auto* mi=CModelInfo::GetModelInfo(spec.model);
+    if(!mi||mi->GetModelType()!=MODEL_INFO_ATOMIC||!mi->GetColModel()||
+        CGarages::IsModelIndexADoor(spec.model))return false;
+    if(!CStreaming::IsModelLoaded(spec.model)){
+        CStreaming::RequestModel(spec.model,0); // ordinary request, no permanent pin
+        m_Status="Model requested; step clear and retry when loaded.";
+        return false;
+    }
+    const auto* col=mi->GetColModel();
+    const auto radius=col->GetBoundRadius();
+    const auto minZ=col->GetBoundingBox().m_vecMin.z;
+    if(!std::isfinite(radius)||radius<=0||radius>spec.maxRadius||
+        !std::isfinite(minZ)||std::fabs(minZ)>spec.maxRadius)return false;
+    PropPose pose=m_PropPlacement;
+    pose.point[2]-=minZ;
+    if(!pose.Valid())return false;
+    // Probe around pivot with an intentionally conservative extra margin.
+    const auto& bc=col->GetBoundingSphere().m_vecCenter;
+    const auto clearance=radius+bc.Magnitude()+.15f;
+    if(!std::isfinite(clearance)||clearance>10.f||
+        !PropSpaceClear(PropVector(pose.point),clearance,nullptr)){
+        m_Status="Placement occupied; move CJ and all vehicles/people clear.";return false;
+    }
+    auto* o=new CObject(spec.model,true);
+    if(!o||!o->GetRwObject()){delete o;return false;}
+    o->SetAreaCode(player->GetAreaCode());
+    o->SetPosn(PropVector(pose.point));
+    o->SetHeading(pose.heading);
+    o->SetIsStatic(true);
+    o->SetUsesCollision(true);
+    o->UpdateRwMatrix();o->UpdateRwFrame();
+    slot->object=o;slot->kind=kind;slot->area=m_HomeLifeArea;
+    CEntity::SafeRegisterRef(slot->object);
+    bool registered=false;
+    const auto address=reinterpret_cast<CEntity**>(&slot->object);
+    for(auto* ref=o->m_pReferences;ref;ref=ref->m_pNext)
+        if(ref->m_ppEntity==address){registered=true;break;}
+    if(!registered){slot->object=nullptr;*slot={};delete o;return false;}
+    slot->base=slot->observed=ReadPropPose(o);
+    CWorld::Add(o);
+    m_PropSelected=static_cast<int>(slot-m_Props.begin());
+    m_Status="Native estate object created with collision. Session only; check placement.";
+    return true;
+}
+bool LivingWorldHouseDebugModule::MoveEstateProp(OwnedProp& p,PropPose target){
+    auto* player=FindPlayerPed();
+    auto* o=p.object;
+    if(!PropContext()||!EstatePropReady(o,p.kind,p.area)||!target.Valid()||
+        p.area!=m_HomeLifeArea||!PropPoseNear(ReadPropPose(o),p.observed)||
+        !PropNear(ReadPropPoint(player),p.observed.point,12.f,3.f)||
+        !PropNear(target.point,m_House.Home(),115.f,24.f))return false;
+    const auto current=ReadPropPose(o);
+    const auto centre=o->GetBoundCentre();
+    const auto radius=o->GetBoundRadius();
+    const auto origin=PropVector(current.point);
+    const auto dest=PropVector(target.point);
+    const auto delta=dest-origin;
+    const auto sweep=radius+(centre-origin).Magnitude()+delta.Magnitude()+.15f;
+    if(!std::isfinite(sweep)||sweep<=0||sweep>11.f||
+        !PropSpaceClear(origin,sweep,o))return false;
+    CWorld::Remove(o);
+    o->SetPosn(dest);o->SetHeading(target.heading);
+    o->SetIsStatic(true);
+    o->UpdateRwMatrix();o->UpdateRwFrame();
+    CWorld::Add(o);
+    const auto actual=ReadPropPose(o);
+    p.observed=actual;
+    return PropPoseNear(actual,target);
+}
+void LivingWorldHouseDebugModule::UpdateEstateProps(std::uint32_t now){
+    auto* player=FindPlayerPed();
+    // Temporary props are deliberately cleaned when the estate is left,
+    // a mission begins, or the area changes. No persistent native pointers.
+    if(!player||!player->IsAlive()||CTheScripts::IsPlayerOnAMission()||
+        !m_House.HasHome()||static_cast<int>(player->GetAreaCode())!=m_HomeLifeArea||
+        !PropNear(ReadPropPoint(player),m_House.Home(),120.f,25.f)){
+        ClearEstateProps();return;
+    }
+    unsigned lights=0;
+    for(auto& p:m_Props){
+        if(!p.object){p={};continue;}
+        if(!IsEstateOwnedCandidate(p.object,p.kind,p.area)){
+            ReleaseProp(p);continue;
+        }
+        if(p.motor.Active()){
+            const auto next=p.motor.Plan(now,PropContext()&&EstatePropReady(p.object,p.kind,p.area));
+            if(next>=0){
+                const bool moved=MoveEstateProp(p,PropAt(p.base,p.kind,next));
+                p.motor.Acknowledge(next,moved);
+                if(!moved)m_Status="Motor stopped: obstruction or native pose/context changed.";
+            }
+        }
+        // Native point-light request; leave at least eight slots for GTA.
+        if(p.kind==EstatePropKind::Lamp&&HomeUtilityContext()&&
+            m_Utilities.Enabled(HomeDevice::Lights)&&m_HomeLife.power>0&&
+            EstatePropReady(p.object,p.kind,p.area)&&lights<4&&
+            CPointLights::NumLights+8<MAX_POINT_LIGHTS){
+            const auto pos=p.object->GetPosition()+CVector{0.f,0.f,.65f};
+            CPointLights::AddLight(PLTYPE_POINTLIGHT,pos,CVector{},5.f,.85f,.65f,.4f);
+            ++lights;
+        }
+    }
+}
+void LivingWorldHouseDebugModule::RenderEstateProps(){
+    if(!ImGui::CollapsingHeader("Native estate objects / powered doors"))return;
+    const bool ready=PropContext();
+    auto* player=FindPlayerPed();
+    ImGui::TextWrapped("Temporary original GTA models. Mark a clear floor position, step away, then spawn. Never edits existing map objects. Static walls/floors must be checked manually.");
+    const char* labels[]={"Interior door","Sliding gate","Cardboard box","Folding chair","Table","Television","Decorative lamp"};
+    ImGui::Combo("Prop model",&m_PropKind,labels,7);
+    ImGui::BeginDisabled(!ready);
+    if(ImGui::Button("Mark placement on ground at CJ")){
+        bool found=false;
+        const auto p=player->GetPosition();
+        const auto z=CWorld::FindGroundZFor3DCoord(p+CVector{0.f,0.f,.2f},&found);
+        const PropPose candidate{{p.x,p.y,z},std::remainder(player->GetHeading(),6.283185307f)};
+        if(found&&candidate.Valid()&&std::fabs(p.z-z)<2.5f){
+            m_PropPlacement=candidate;m_PropPlacementArea=m_HomeLifeArea;
+            m_Status="Placement marked. Step out of the model's clearance radius.";
+        }else m_Status="No nearby ground found.";
+    }
+    if(ImGui::Button("Load / spawn selected estate prop")){
+        if(!SpawnEstateProp(static_cast<EstatePropKind>(m_PropKind))&&
+            m_Status!="Model requested; step clear and retry when loaded.")
+            m_Status="Spawn unavailable: check clearance, model, pool reserve, location and context.";
+    }
+    ImGui::EndDisabled();
+    ImGui::Text("Placement: %s",m_PropPlacementArea>=0?"marked":"unset");
+    for(std::size_t i=0;i<m_Props.size();i++){
+        const auto& p=m_Props[i];if(!p.object)continue;
+        ImGui::PushID(static_cast<int>(i));
+        if(ImGui::Selectable(PropSpec(p.kind).name,m_PropSelected==static_cast<int>(i)))
+            m_PropSelected=static_cast<int>(i);
+        ImGui::SameLine();ImGui::TextDisabled("slot %zu",i+1);
+        ImGui::PopID();
+    }
+    auto& p=m_Props[static_cast<std::size_t>(m_PropSelected)];
+    const bool selected=ready&&EstatePropReady(p.object,p.kind,p.area)&&
+        PropNear(ReadPropPoint(player),p.observed.point,12.f,3.f);
+    ImGui::BeginDisabled(!selected);
+    if(IsPoweredProp(p.kind)){
+        ImGui::Text("Motor position: %.0f%%",p.motor.Amount()*100);
+        ImGui::BeginDisabled(p.motor.Active());
+        if(ImGui::Button("Power open estate door / gate"))
+            p.motor.Start(p.kind,true,static_cast<std::uint32_t>(CTimer::GetTimeInMS()));
+        ImGui::SameLine();
+        if(ImGui::Button("Power close estate door / gate"))
+            p.motor.Start(p.kind,false,static_cast<std::uint32_t>(CTimer::GetTimeInMS()));
+        ImGui::EndDisabled();
+        if(ImGui::Button("Stop estate motor"))p.motor.Cancel();
+    }else{
+        const char* move[]={"Move +X 0.5m","Move -X 0.5m","Move +Y 0.5m","Move -Y 0.5m","Rotate 15 degrees"};
+        for(unsigned i=0;i<5;i++){
+            ImGui::PushID(static_cast<int>(i));
+            if(ImGui::Button(move[i])){
+                auto target=p.observed;
+                if(i<4)target.point[i/2]+=(i%2?-.5f:.5f);
+                else target.heading=std::remainder(target.heading+.2617994f,6.283185307f);
+                m_Status=MoveEstateProp(p,target)?"Native prop moved; verify static floor/walls.":"Move refused: clearance, context or native pose changed.";
+                p.base=p.observed;
+            }
+            ImGui::PopID();
+        }
+    }
+    if(ImGui::Button("Remove selected estate prop"))ReleaseProp(p);
+    ImGui::EndDisabled();
+    if(ImGui::Button("Remove all temporary estate props"))ClearEstateProps();
+    ImGui::TextWrapped("Door rotates by 90 degrees; gate slides 4m. Model pivot may differ. Lamp requests native point lighting when the house light controller is on. TV remains a physical prop, not video playback.");
+}
+
 json LivingWorldHouseDebugModule::Serialize() const {
     if (m_ReadOnly) return m_RawState;
     json spots = json::array();
@@ -424,6 +663,7 @@ void LivingWorldHouseDebugModule::Deserialize(const json& state) {
     // Never resurrect live NPC sessions or object refs from settings JSON.
     m_Guests.Release(nullptr, m_House, false);
     ClearBoundObject();
+    ClearEstateProps();
     m_HomeSession.Cancel();
     m_Utilities.Reset();
     if (state.is_object()) {

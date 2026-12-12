@@ -5,6 +5,7 @@
 #include "extensions/LivingWorld/HouseGuestManager.h"
 #include "extensions/LivingWorld/HomeLifePolicy.h"
 #include "extensions/LivingWorld/HomeUtilities.h"
+#include "extensions/LivingWorld/EstatePropPolicy.h"
 #include <cstdint>
 #include <string>
 #include <string_view>
@@ -24,6 +25,26 @@ public:
 private:
     std::size_t AssignFollowers();
     void ClearBoundObject();
+    struct OwnedProp {
+        CObject* object{};
+        livingworld::EstatePropKind kind{};
+        livingworld::PropPose base{};
+        livingworld::PropPose observed{};
+        livingworld::EstatePropMotor motor{};
+        int area{-1};
+    };
+    static constexpr std::size_t MaxOwnedProps=12;
+    std::array<OwnedProp,MaxOwnedProps> m_Props{};
+    livingworld::PropPose m_PropPlacement{};
+    int m_PropPlacementArea{-1};
+    int m_PropKind{},m_PropSelected{};
+    void RenderEstateProps();
+    void UpdateEstateProps(std::uint32_t now);
+    void ReleaseProp(OwnedProp& prop);
+    void ClearEstateProps();
+    bool PropContext() const;
+    bool MoveEstateProp(OwnedProp& prop,livingworld::PropPose target);
+    bool SpawnEstateProp(livingworld::EstatePropKind kind);
     void RenderHomeLife();
     bool HomeLifeSafe(std::uint32_t id,int area) const;
     livingworld::HomeLifeState m_HomeLife{};
