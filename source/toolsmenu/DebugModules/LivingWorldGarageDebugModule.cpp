@@ -1,6 +1,8 @@
 #include "StdInc.h"
 
 #include "LivingWorldGarageDebugModule.h"
+#include "Entity.h"
+#include "PlayerPed.h"
 
 #include <imgui.h>
 
@@ -8,6 +10,24 @@
 #include <cstdint>
 #include <utility>
 #include <vector>
+
+namespace {
+constexpr auto RegisterFleetRef = [](auto*& p) { CEntity::SafeRegisterRef(p); };
+constexpr auto ReleaseFleetRef = [](auto*& p) { CEntity::SafeCleanUpRef(p); };
+}
+
+LivingWorldGarageDebugModule::LivingWorldGarageDebugModule() {
+    s_Fleet = &m_Fleet;
+}
+
+LivingWorldGarageDebugModule::~LivingWorldGarageDebugModule() {
+    if (s_Fleet == &m_Fleet) s_Fleet = nullptr;
+    m_Fleet.ClearAll(ReleaseFleetRef);
+}
+
+void LivingWorldGarageDebugModule::Update() {
+    m_Fleet.Prune(ReleaseFleetRef);
+}
 
 void LivingWorldGarageDebugModule::RenderMenuEntry() {
     if (ImGui::BeginMenu("Tools")) {
@@ -67,6 +87,12 @@ void LivingWorldGarageDebugModule::RenderWindow() {
             ImGui::TextDisabled("#%u / model %d / %s / %s",
                                 static_cast<unsigned>(record.id), record.modelId,
                                 record.plate.c_str(), record.garage.c_str());
+            if (const auto* binding = m_Fleet.Find(record.id)) {
+                ImGui::SameLine();
+                ImGui::TextDisabled("%s", binding->car && binding->driver &&
+                    binding->driver->IsAlive() && binding->car->m_pDriver == binding->driver
+                    ? "[DRIVER LINKED]" : "[DRIVER UNAVAILABLE]");
+            }
             if (record.parkedAtSavedSpot) {
                 ImGui::SameLine();
                 ImGui::TextDisabled("[PARKED RECORD]");
@@ -78,10 +104,39 @@ void LivingWorldGarageDebugModule::RenderWindow() {
             ImGui::PopID();
         }
         if (toRemove) {
+            m_Fleet.Clear(toRemove, ReleaseFleetRef);
             m_Garage.Remove(toRemove);
             if (m_SelectedId == toRemove) m_SelectedId = 0;
             m_Status = "Registration removed; no live GTA vehicle was deleted.";
         }
+        ImGui::Separator();
+        ImGui::TextWrapped("Session fleet: explicitly link the selected record to CJ's current car and its recruited driver. Model match is required; the saved plate is metadata, not proof of identity.");
+        if (ImGui::Button("Link current car and chauffeur to selected record")) {
+            auto* player = FindPlayerPed();
+            auto* car = FindPlayerVehicle(0, true);
+            const livingworld::GarageVehicle* record = nullptr;
+            for (const auto& candidate : m_Garage.Records())
+                if (candidate.id == m_SelectedId) { record = &candidate; break; }
+            m_Fleet.Prune(ReleaseFleetRef);
+            if (player && player->IsAlive() && car && player->bInVehicle &&
+                player->m_pVehicle == car && car->IsAutomobile() && car->m_pDriver &&
+                car->m_pDriver != player && car->m_pDriver->IsAlive() &&
+                player->GetPlayerGroup().GetMembership().IsFollower(car->m_pDriver) &&
+                !CTheScripts::IsPlayerOnAMission() && player->GetWantedLevel() == 0 &&
+                static_cast<int>(player->GetAreaCode()) == 0 &&
+                static_cast<int>(car->GetAreaCode()) == 0 && !car->vehicleFlags.bEngineBroken &&
+                car->GetMoveSpeed().SquaredMagnitude2D() <= sq(0.02f) &&
+                record && record->modelId == static_cast<int>(car->GetModelIndex()) &&
+                m_Fleet.Bind(record->id, car, car->m_pDriver, RegisterFleetRef, ReleaseFleetRef)) {
+                m_Status = "Session fleet binding recorded. Exit the car before requesting service.";
+            } else m_Status = "Select a matching unlinked record, then sit as passenger of a stopped car with a live recruited driver. No duplicate driver or car.";
+        }
+        if (ImGui::Button("Unlink selected fleet binding")) {
+            m_Status = m_Fleet.Clear(m_SelectedId, ReleaseFleetRef)
+                ? "Session binding cleared; convoy ownership unchanged." : "No selected binding.";
+        }
+        ImGui::TextDisabled("Live references reset on reload. Existing vehicle metadata is saved as before.");
+        ImGui::Separator();
         if (ImGui::Button("Mark current car parked near saved spot")) {
             if (auto* car = FindPlayerVehicle(0, true)) {
                 const auto p = car->GetPosition();
@@ -166,6 +221,7 @@ json LivingWorldGarageDebugModule::Serialize() const {
 }
 
 void LivingWorldGarageDebugModule::Deserialize(const json& state) {
+    m_Fleet.ClearAll(ReleaseFleetRef);
     // Restore UI visibility independently from vehicle record validation.
     if (state.is_object()) {
         if (const auto it = state.find("open"); it != state.end() && it->is_boolean()) {
