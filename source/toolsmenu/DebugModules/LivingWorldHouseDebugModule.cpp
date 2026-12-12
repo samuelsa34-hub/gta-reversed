@@ -179,13 +179,13 @@ void LivingWorldHouseDebugModule::RenderWindow() {
             m_Guests.Count(), livingworld::HouseGuestManager::MaxGuests,
             m_Guests.GangCount(), m_Guests.VisitorCount());
         ImGui::TextDisabled("Fill to 12: 4+ stations. Fill to 24: 8+ stations, available NPC pool.");
-        if (ImGui::Button("Assign gang lieutenants to home (30 min)")) {
+        if (ImGui::Button("Assign gang lieutenants house activities (30 min)")) {
             const auto sent = m_Guests.Start(FindPlayerPed(), m_House,
                 static_cast<std::uint32_t>(CTimer::GetTimeInMS()));
             m_PartyEnabled = false;
             m_HasGuestDispatch = false;
             m_Status = sent
-                ? "Recruited lieutenants assigned temporarily; they may stay when CJ leaves."
+                ? "Recruited lieutenants assigned activities; they remain in CJ's group."
                 : "Recruit ordinary nearby NPCs first; on foot, off mission, with activity spots marked.";
         }
         if (ImGui::Button("Fill the house to 12 total guests")) {
@@ -203,9 +203,9 @@ void LivingWorldHouseDebugModule::RenderWindow() {
             m_Status = added ? "Additional civilians invited, capped at 24 and engine-safe pool reserve."
                 : "No new guests: need >=8 marked stations and sufficient free ped-pool slots.";
         }
-        if (ImGui::Button("Release guests / rejoin if nearby")) {
+        if (ImGui::Button("Release temporary guest activities")) {
             m_Guests.Release(FindPlayerPed(), m_House, true);
-            m_Status = "Temporary NPC ownership restored. Nearby guests may rejoin CJ.";
+            m_Status = "Civilian NPC ownership restored; gang membership unchanged.";
         }
         if (ImGui::Button("Give gang separate house activities now")) {
             const auto sent = AssignFollowers();
@@ -336,7 +336,7 @@ void LivingWorldHouseDebugModule::Deserialize(const json& state) {
             }
             const auto id = value.at("id").get<std::int64_t>();
             const auto type = value.at("type").get<std::int64_t>();
-            if (id <= 0 || id > 10000 || type < 0 || type > static_cast<int>(HouseStation::Computer)) {
+            if (id <= 0 || id > 10000 || !IsValidHouseStationValue(type)) {
                 reject();
                 return;
             }
