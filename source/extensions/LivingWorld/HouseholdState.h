@@ -97,6 +97,11 @@ inline constexpr Spec Catalog[] = {
     {"Living room", "Remote control", Activity},
 };
 inline constexpr unsigned CatalogSize = sizeof(Catalog)/sizeof(Catalog[0]);
+// Catalog IDs are save-format identifiers. Appended entries never shift earlier IDs.
+inline constexpr unsigned OvenKind=14, MicrowaveKind=15, IngredientsKind=28,
+    BarbecueKind=55, WindowKind=11, EntryDoorKind=62, MealKind=78,
+    PetFoodKind=79, DetergentKind=80, RepairKitKind=81;
+static_assert(CatalogSize >= 84);
 enum class Action { OpenClose, TogglePower, Damage, Repair, Use, Clean, Deposit, Withdraw, ConsumeOne, Refill, Feed, Play, Rest, ToggleLock };
 inline constexpr const char* ActionNames[] = {"Open / close","Power on / off","Simulate damage","Repair","Use / activity","Clean / wash","Deposit one","Withdraw one","Consume one","Refill","Feed pet","Play / pet","Rest pet","Lock / unlock"};
 inline constexpr unsigned ActionCount = sizeof(ActionNames)/sizeof(ActionNames[0]);
@@ -119,6 +124,24 @@ inline bool Local(bool alive,bool onFoot,bool mission,int area,const Item& x,flo
     return alive&&onFoot&&!mission&&area>=0&&static_cast<unsigned>(area)==x.area&&
         std::isfinite(d2)&&std::isfinite(dz)&&d2>=0.f&&d2<=9.f&&std::fabs(dz)<=2.f;
 }
+// Advance at most one hour per observed game-clock sample, never catch up after
+// loading, fast-forward, teleport or absence. Samples are minutes within a day.
+class LocalClock {
+public:
+    void Reset() { last_=-1; accrued_=0; }
+    bool Observe(int minute,bool active) {
+        if(!active||minute<0||minute>=1440) { Reset(); return false; }
+        if(last_<0) { last_=minute; return false; }
+        const int delta=(minute-last_+1440)%1440;
+        last_=minute;
+        if(delta>5) { accrued_=0; return false; }
+        accrued_+=delta;
+        if(accrued_<60) return false;
+        accrued_-=60; return true;
+    }
+private:
+    int last_{-1}, accrued_{};
+};
 class State {
 public:
     static constexpr unsigned Limit=256;
@@ -129,7 +152,7 @@ public:
     unsigned Add(unsigned kind,unsigned station,unsigned area) {
         Item x{}; x.id=next_; x.kind=kind; x.station=station; x.area=area;
         if(items_.size()>=Limit||!Valid(x)) return 0;
-        if(Has(x,Consume) && kind!=78u) x.stock=10;
+        if(Has(x,Consume) && kind!=MealKind) x.stock=10;
         items_.push_back(x); return next_++;
     }
     bool Restore(const std::vector<Item>& xs,unsigned next) {
@@ -182,27 +205,27 @@ public:
     bool Cook(unsigned appliance,unsigned ingredients,unsigned meal) {
         auto* a=Mutable(appliance); auto* i=Mutable(ingredients); auto* m=Mutable(meal);
         if(!a||!i||!m||a->area!=i->area||i->area!=m->area||
-           (a->kind!=14u&&a->kind!=15u&&a->kind!=55u)||!a->powered||a->condition==0||
-           (Has(*a,Open)&&a->opened)||i->kind!=28u||m->kind!=78u||
+           (a->kind!=OvenKind&&a->kind!=MicrowaveKind&&a->kind!=BarbecueKind)||!a->powered||a->condition==0||
+           (Has(*a,Open)&&a->opened)||i->kind!=IngredientsKind||m->kind!=MealKind||
            i->condition==0||m->condition==0||i->stock<2||m->stock>=100) return false;
         i->stock-=2; ++m->stock; a->cleanliness=std::max(0,a->cleanliness-10); return true;
     }
     bool FeedFromStock(unsigned pet,unsigned food) {
         auto* p=Mutable(pet); auto* f=Mutable(food);
         if(!p||!f||p->area!=f->area||!Has(*p,Pet)||p->hunger==0||
-           f->kind!=79u||f->stock==0||f->condition==0) return false;
+           f->kind!=PetFoodKind||f->stock==0||f->condition==0) return false;
         --f->stock; p->hunger=std::max(0,p->hunger-35); return true;
     }
     bool CleanWithSupply(unsigned item,unsigned supply) {
         auto* x=Mutable(item); auto* s=Mutable(supply);
         if(!x||!s||x==s||x->area!=s->area||x->condition==0||Has(*x,Pet)||
-           x->cleanliness==100||s->kind!=80u||s->stock==0||s->condition==0) return false;
+           x->cleanliness==100||s->kind!=DetergentKind||s->stock==0||s->condition==0) return false;
         --s->stock; x->cleanliness=100; return true;
     }
     bool RepairWithSupply(unsigned item,unsigned supply) {
         auto* x=Mutable(item); auto* s=Mutable(supply);
         if(!x||!s||x->area!=s->area||!Has(*x,Fragile)||x->condition==100||
-           s->kind!=81u||s->stock==0||s->condition==0) return false;
+           s->kind!=RepairKitKind||s->stock==0||s->condition==0) return false;
         --s->stock; x->condition=100; return true;
     }
     // Observe native destruction without pretending a visual repair took place.
