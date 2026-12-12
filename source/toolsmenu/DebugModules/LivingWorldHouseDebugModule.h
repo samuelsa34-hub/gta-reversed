@@ -3,6 +3,7 @@
 #include "DebugModule.h"
 #include "extensions/LivingWorld/HouseActivityPolicy.h"
 #include "extensions/LivingWorld/HouseGuestManager.h"
+#include "extensions/LivingWorld/HomeLifePolicy.h"
 #include <cstdint>
 #include <string>
 #include <string_view>
@@ -22,6 +23,11 @@ public:
 private:
     std::size_t AssignFollowers();
     void ClearBoundObject();
+    void RenderHomeLife();
+    bool HomeLifeSafe(std::uint32_t id,int area) const;
+    livingworld::HomeLifeState m_HomeLife{};
+    livingworld::HomeActivitySession m_HomeSession{};
+    int m_HomeLifeArea{-1};
     bool m_IsOpen{};
     bool m_ReadOnly{};
     json m_RawState{};

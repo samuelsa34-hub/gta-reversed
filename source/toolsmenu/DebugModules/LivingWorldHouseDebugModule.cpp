@@ -1,5 +1,8 @@
 #include "StdInc.h"
 #include "LivingWorldHouseDebugModule.h"
+#include "LivingWorldDirectorDebugModule.h"
+#include "extensions/LivingWorld/ChauffeurService.h"
+#include "extensions/LivingWorld/HqConvoyOrder.h"
 #include "extensions/LivingWorld/HouseSocialRuntime.h"
 #include "extensions/LivingWorld/HomeGuestPolicy.h"
 #include "Pools/Pools.h"
@@ -87,6 +90,11 @@ void LivingWorldHouseDebugModule::Update() {
         return;
     }
     const auto now = static_cast<std::uint32_t>(CTimer::GetTimeInMS());
+    if(m_HomeSession.Active()) {
+        const bool safe=HomeLifeSafe(m_HomeSession.Id(),m_HomeSession.Area());
+        if(m_HomeSession.Update(now,safe,m_HomeLife))m_Status="Home activity completed; virtual resources and wellness updated.";
+        else if(!m_HomeSession.Active())m_Status="Home activity cancelled; no effects applied.";
+    }
     const bool previouslyActive = m_Guests.Active();
     m_Guests.Update(FindPlayerPed(), m_House, now);
     if (previouslyActive && !m_Guests.Active()) {
@@ -130,6 +138,8 @@ void LivingWorldHouseDebugModule::RenderWindow() {
                 const auto p = player->GetPosition();
                 ClearBoundObject();
                 m_House.SetHome({p.x, p.y, p.z});
+                m_HomeSession.Cancel();
+                m_HomeLifeArea=static_cast<int>(player->GetAreaCode());
                 m_SelectedSpot = 0;
                 m_PartyEnabled = false;
                 m_Status = "House centre set. Walk to each reachable activity spot and mark it.";
@@ -273,6 +283,7 @@ void LivingWorldHouseDebugModule::RenderWindow() {
                 ? "Native CJ ambient action requested (not a functional 3D object)."
                 : "Select a station, stand within 3m, and exit any mission.";
         }
+        RenderHomeLife();
         ImGui::EndDisabled();
         ImGui::Separator();
         ImGui::Text("NPC activity commands sent: %zu", m_CommandsSent);
@@ -280,6 +291,77 @@ void LivingWorldHouseDebugModule::RenderWindow() {
         ImGui::TextDisabled("Temporary NPC tasks: not a persistent household simulation.");
     }
     ImGui::End();
+}
+
+bool LivingWorldHouseDebugModule::HomeLifeSafe(std::uint32_t id,int area) const {
+    auto* player=FindPlayerPed();
+    const auto* spot=m_House.Find(id);
+    const auto& bridge=SharedChauffeurService();
+    const auto& order=SharedHqConvoyOrder();
+    if(m_ReadOnly||!spot||!player||!player->IsAlive()||player->bInVehicle||
+        player->GetWantedLevel()!=0||CTheScripts::IsPlayerOnAMission()||
+        !LivingWorldDirectorDebugModule::HouseContextReady()||bridge.service.Active()||
+        order.Pending()||order.Dispatched()||area!=m_HomeLifeArea||
+        static_cast<int>(player->GetAreaCode())!=area||!NearHouse(player,m_House))return false;
+    const auto p=player->GetPosition();
+    const auto dx=p.x-spot->point[0],dy=p.y-spot->point[1];
+    return std::isfinite(dx)&&std::isfinite(dy)&&dx*dx+dy*dy<=9.f&&
+        std::fabs(p.z-spot->point[2])<=1.5f;
+}
+
+void LivingWorldHouseDebugModule::RenderHomeLife() {
+    if(!ImGui::CollapsingHeader("Household resources and CJ activities"))return;
+    auto* player=FindPlayerPed();
+    if(ImGui::Button("Confirm home game area at centre")){
+        if(m_House.HasHome()&&player&&player->IsAlive()&&!player->bInVehicle&&
+            !CTheScripts::IsPlayerOnAMission()&&player->GetWantedLevel()==0){
+            const auto p=player->GetPosition();const auto centre=m_House.Home();
+            const auto dx=p.x-centre[0],dy=p.y-centre[1];
+            if(dx*dx+dy*dy<=9.f&&std::fabs(p.z-centre[2])<=1.5f){
+                m_HomeSession.Cancel();m_HomeLifeArea=static_cast<int>(player->GetAreaCode());
+            }
+        }
+    }
+    ImGui::Text("Confirmed home area: %d",m_HomeLifeArea);
+    ImGui::Text("Food %u | Water %u | Electricity %u | Cleaning supplies %u",
+        m_HomeLife.food,m_HomeLife.water,m_HomeLife.power,m_HomeLife.cleaning);
+    ImGui::Text("Energy %u | Fullness %u | Hygiene %u | Comfort %u",
+        m_HomeLife.energy,m_HomeLife.fullness,m_HomeLife.hygiene,m_HomeLife.comfort);
+    ImGui::Text("Fitness %u | Home cleanliness %u | Pet care %u",
+        m_HomeLife.fitness,m_HomeLife.cleanliness,m_HomeLife.petCare);
+    const auto* spot=m_House.Find(m_SelectedSpot);
+    const auto action=spot?ActivityForStation(spot->type):HomeActivity::None;
+    const bool ready=HomeLifeSafe(m_SelectedSpot,m_HomeLifeArea)&&!m_HomeSession.Active();
+    ImGui::Text("Selected activity: %s",ActivityName(action));
+    ImGui::BeginDisabled(!ready||!CanBeginHomeActivity(m_HomeLife,action));
+    if(ImGui::Button("Begin timed household activity")){
+        if(RequestPlayerHouseActivity(player,*spot)&&
+            m_HomeSession.Start(spot->id,action,m_HomeLifeArea,
+                static_cast<std::uint32_t>(CTimer::GetTimeInMS()),m_HomeLife))
+            m_Status="Ambient animation requested. Remain near station until timed activity completes.";
+        else m_Status="Native task unavailable; no household effect.";
+    }
+    ImGui::EndDisabled();
+    if(m_HomeSession.Active()){
+        ImGui::Text("In progress: %s",ActivityName(m_HomeSession.Activity()));
+        if(ImGui::Button("Cancel household activity"))m_HomeSession.Cancel();
+    }
+    ImGui::BeginDisabled(!ready);
+    const char* supplies[]={"Order groceries (+20)","Top up water (+20)","Top up electricity (+20)","Order cleaning supplies (+20)"};
+    const unsigned prices[]={60,15,25,40};
+    for(unsigned i=0;i<4;i++){
+        ImGui::PushID(static_cast<int>(i));
+        if(ImGui::Button(supplies[i])){
+            m_Status=BuyHomeSupply(m_HomeLife,static_cast<HomeSupply>(i),
+                LivingWorldDirectorDebugModule::SpendVehicleBudget)
+                ?"Household supplies purchased from virtual estate treasury."
+                :"Supply full or insufficient funds.";
+        }
+        ImGui::SameLine();ImGui::Text("$%u virtual",prices[i]);
+        ImGui::PopID();
+    }
+    ImGui::EndDisabled();
+    ImGui::TextWrapped("Virtual needs and resource units only; no native health/stat changes, actual running water, electrical lighting, pet spawn or food object. Completion requires local presence, not proof of animation completion.");
 }
 
 json LivingWorldHouseDebugModule::Serialize() const {
@@ -290,13 +372,17 @@ json LivingWorldHouseDebugModule::Serialize() const {
     }
     return json{{"open", m_IsOpen}, {"hasHome", m_House.HasHome()},
                 {"centre", m_House.Home()}, {"spots", std::move(spots)},
-                {"nextId", m_House.NextId()}};
+                {"nextId", m_House.NextId()}, {"homeLifeArea",m_HomeLifeArea},
+                {"homeLife", {m_HomeLife.food,m_HomeLife.water,m_HomeLife.power,m_HomeLife.cleaning,
+                    m_HomeLife.energy,m_HomeLife.fullness,m_HomeLife.hygiene,m_HomeLife.comfort,
+                    m_HomeLife.fitness,m_HomeLife.cleanliness,m_HomeLife.petCare}}};
 }
 
 void LivingWorldHouseDebugModule::Deserialize(const json& state) {
     // Never resurrect live NPC sessions or object refs from settings JSON.
     m_Guests.Release(nullptr, m_House, false);
     ClearBoundObject();
+    m_HomeSession.Cancel();
     if (state.is_object()) {
         if (auto it = state.find("open"); it != state.end() && it->is_boolean()) {
             m_IsOpen = it->get<bool>();
@@ -316,7 +402,25 @@ void LivingWorldHouseDebugModule::Deserialize(const json& state) {
     std::array<float, 3> centre{};
     std::vector<HouseSpot> spots;
     std::uint32_t nextId = 0;
+    HomeLifeState life{};
+    int lifeArea=-1;
     try {
+        if(const auto it=state.find("homeLife");it!=state.end()){
+            if(!it->is_array()||it->size()!=11){reject();return;}
+            std::array<unsigned,11> values{};
+            for(std::size_t i=0;i<values.size();i++){
+                const auto& n=it->at(i);
+                if(!n.is_number_integer()||(n.is_number_unsigned()&&n.get<std::uint64_t>()>100)){reject();return;}
+                auto v=n.get<std::int64_t>();if(v<0||v>100){reject();return;}
+                values[i]=static_cast<unsigned>(v);
+            }
+            life={values[0],values[1],values[2],values[3],values[4],values[5],values[6],values[7],values[8],values[9],values[10]};
+        }
+        if(const auto it=state.find("homeLifeArea");it!=state.end()){
+            if(!it->is_number_integer()||(it->is_number_unsigned()&&it->get<std::uint64_t>()>255)){reject();return;}
+            auto n=it->get<std::int64_t>();if(n< -1||n>255){reject();return;}
+            lifeArea=static_cast<int>(n);
+        }
         if (!state.contains("hasHome") || !state.at("hasHome").is_boolean()) {
             reject();
             return;
@@ -365,6 +469,8 @@ void LivingWorldHouseDebugModule::Deserialize(const json& state) {
         return;
     }
     m_House = std::move(restored);
+    m_HomeLife=life;
+    m_HomeLifeArea=hasHome?lifeArea:-1;
     m_ReadOnly = false;
     m_RawState = json{};
     m_PartyEnabled = false; // Never auto-restart NPC actions on load.
