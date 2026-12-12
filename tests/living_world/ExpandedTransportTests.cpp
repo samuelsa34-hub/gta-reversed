@@ -3,10 +3,13 @@
 int main() {
     using namespace livingworld;
     static_assert(ValidExpandedCatalog());
-    static_assert(ExpandedTransportCatalog.size() == 1643);
+    static_assert(ExpandedTransportCatalog.size() == 1674);
     static_assert(FindExpandedTransport("lw/417/0") != nullptr);
     static_assert(FindExpandedTransport("vdb/van/volkswagen/california") != nullptr);
     static_assert(FindExpandedTransport("invalid") == nullptr);
+    static_assert(FindExpandedTransport("lw/568/0")->kind == "buggy");
+    static_assert(FindExpandedTransport("lw/buggy/polaris-rzr-pro-r-4")->donorHint == 0);
+    static_assert(MatchesTransport(*FindExpandedTransport("lw/424/0"), "BUGGY"));
     static_assert(ContainsTransportText("Porsche 911", "PORSCHE"));
     static_assert(!ContainsTransportText("SUV", "helicopter"));
     static_assert(ContainsTransportText("", ""));

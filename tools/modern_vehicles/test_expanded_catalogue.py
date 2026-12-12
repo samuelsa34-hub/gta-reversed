@@ -27,6 +27,14 @@ class ExpandedCatalogueTests(unittest.TestCase):
         rows = re.findall(r'^\s*\{"([^"]+)", "([^"]+)", "([^"]+)", (\d+)\},$', content, re.MULTILINE)
         self.assertEqual(rows, [(e["key"], e["label"], e["kind"], str(e["donor"])) for e in self.entries])
 
+    def test_buggy_category(self):
+        buggies = [e for e in self.entries if e["kind"] == "buggy"]
+        self.assertEqual(len(buggies), 31)
+        self.assertEqual(next(e["donor"] for e in buggies if e["key"] == "lw/424/0"), 424)
+        self.assertEqual(next(e["donor"] for e in buggies if e["key"] == "lw/568/0"), 568)
+        self.assertTrue(all(e["status"] == "candidate" for e in buggies))
+        self.assertTrue(all(e["donor"] == 0 for e in buggies if e["body"] == "four-seat-ssv"))
+
     def test_attribution(self):
         notice = (ROOT / "tools/modern_vehicles/vehiclesdb/ATTRIBUTION.md").read_text(encoding="utf-8")
         self.assertIn("VehiclesDB", notice)

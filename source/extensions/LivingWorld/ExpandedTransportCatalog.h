@@ -12,8 +12,9 @@ struct ExpandedTransportEntry {
     std::string_view kind;
     int donorHint; // 0 = not assigned; a hint never authorizes spawning
 };
-inline constexpr std::array<ExpandedTransportEntry, 1643> ExpandedTransportCatalog{{
+inline constexpr std::array<ExpandedTransportEntry, 1674> ExpandedTransportCatalog{{
     {"lw/417/0", "Airbus H225 Super Puma", "helicopter", 417},
+    {"lw/424/0", "Meyers Manx electric buggy", "buggy", 424},
     {"lw/425/0", "AH-64 Apache", "helicopter", 425},
     {"lw/430/0", "Modern patrol speedboat", "watercraft", 430},
     {"lw/446/0", "Axopar 37", "watercraft", 446},
@@ -36,6 +37,7 @@ inline constexpr std::array<ExpandedTransportEntry, 1643> ExpandedTransportCatal
     {"lw/488/0", "Bell 429 news helicopter", "helicopter", 488},
     {"lw/493/0", "Riva 88 Folgore", "watercraft", 493},
     {"lw/497/0", "Airbus H145 police helicopter", "helicopter", 497},
+    {"lw/504/0", "Modern rallycross buggy", "buggy", 504},
     {"lw/509/0", "Electric commuter bicycle", "bicycle", 509},
     {"lw/510/0", "Modern downhill mountain bike", "bicycle", 510},
     {"lw/511/0", "Beechcraft King Air 360", "aircraft", 511},
@@ -50,12 +52,41 @@ inline constexpr std::array<ExpandedTransportEntry, 1643> ExpandedTransportCatal
     {"lw/548/0", "CH-47 Chinook", "helicopter", 548},
     {"lw/553/0", "C-130J Super Hercules", "aircraft", 553},
     {"lw/563/0", "Sikorsky S-92 rescue helicopter", "helicopter", 563},
+    {"lw/568/0", "Polaris RZR Pro R", "buggy", 568},
     {"lw/577/0", "Airbus A350-1000", "aircraft", 577},
     {"lw/592/0", "Boeing C-17 Globemaster III", "aircraft", 592},
     {"lw/592/1", "B-2 Spirit (visual prototype; flight class mismatch)", "aircraft", 592},
     {"lw/592/2", "Airbus A400M", "aircraft", 592},
     {"lw/593/0", "Cessna 172 Skyhawk", "aircraft", 593},
     {"lw/595/0", "Modern rigid inflatable boat", "watercraft", 595},
+    {"lw/buggy/arctic-cat-wildcat-trail", "Arctic Cat Wildcat Trail", "buggy", 568},
+    {"lw/buggy/arctic-cat-wildcat-xx", "Arctic Cat Wildcat XX", "buggy", 568},
+    {"lw/buggy/can-am-commander", "Can-Am Commander", "buggy", 568},
+    {"lw/buggy/can-am-defender", "Can-Am Defender", "buggy", 0},
+    {"lw/buggy/can-am-maverick-r", "Can-Am Maverick R", "buggy", 568},
+    {"lw/buggy/can-am-maverick-sport", "Can-Am Maverick Sport", "buggy", 568},
+    {"lw/buggy/can-am-maverick-trail", "Can-Am Maverick Trail", "buggy", 568},
+    {"lw/buggy/can-am-maverick-x3", "Can-Am Maverick X3", "buggy", 568},
+    {"lw/buggy/can-am-maverick-x3-max", "Can-Am Maverick X3 MAX", "buggy", 0},
+    {"lw/buggy/cfmoto-uforce-1000", "CFMOTO UForce 1000", "buggy", 0},
+    {"lw/buggy/cfmoto-zforce-800", "CFMOTO ZForce 800 Trail", "buggy", 568},
+    {"lw/buggy/cfmoto-zforce-950", "CFMOTO ZForce 950 Sport", "buggy", 568},
+    {"lw/buggy/honda-pioneer-1000", "Honda Pioneer 1000", "buggy", 0},
+    {"lw/buggy/honda-talon-1000r", "Honda Talon 1000R", "buggy", 568},
+    {"lw/buggy/honda-talon-1000x", "Honda Talon 1000X", "buggy", 568},
+    {"lw/buggy/kawasaki-mule-pro-fxt", "Kawasaki Mule Pro-FXT", "buggy", 0},
+    {"lw/buggy/kawasaki-teryx-krx-1000", "Kawasaki Teryx KRX 1000", "buggy", 568},
+    {"lw/buggy/meyers-manx-original", "Meyers Manx Classic", "buggy", 424},
+    {"lw/buggy/polaris-general-xp", "Polaris General XP 1000", "buggy", 568},
+    {"lw/buggy/polaris-ranger-xp", "Polaris Ranger XP 1000", "buggy", 0},
+    {"lw/buggy/polaris-rzr-pro-r-4", "Polaris RZR Pro R 4", "buggy", 0},
+    {"lw/buggy/polaris-rzr-pro-xp", "Polaris RZR Pro XP", "buggy", 568},
+    {"lw/buggy/polaris-rzr-trail-s", "Polaris RZR Trail S 1000", "buggy", 568},
+    {"lw/buggy/polaris-rzr-turbo-r", "Polaris RZR Turbo R", "buggy", 568},
+    {"lw/buggy/polaris-rzr-xp-1000", "Polaris RZR XP 1000", "buggy", 568},
+    {"lw/buggy/yamaha-viking", "Yamaha Viking", "buggy", 0},
+    {"lw/buggy/yamaha-wolverine-rmax2", "Yamaha Wolverine RMAX2", "buggy", 568},
+    {"lw/buggy/yamaha-yxz1000r", "Yamaha YXZ1000R", "buggy", 568},
     {"vdb/bus/alexander-dennis/dart", "Alexander Dennis Dart", "bus", 0},
     {"vdb/bus/alexander-dennis/enviro", "Alexander Dennis Enviro", "bus", 0},
     {"vdb/bus/irizar/i3", "Irizar i3", "bus", 0},
@@ -1697,5 +1728,5 @@ constexpr std::size_t RequiredVehicleModelCapacity(std::size_t additions) noexce
     return additions <= static_cast<std::size_t>(-1) - OriginalVehicleModelCapacity
         ? OriginalVehicleModelCapacity + additions : static_cast<std::size_t>(-1);
 }
-static_assert(RequiredVehicleModelCapacity(ExpandedTransportCatalog.size()) == 1855);
+static_assert(RequiredVehicleModelCapacity(ExpandedTransportCatalog.size()) == 1886);
 } // namespace livingworld

@@ -21,6 +21,15 @@
       "status": "candidate"
     },
     {
+      "key": "lw/424/0",
+      "label": "Meyers Manx electric buggy",
+      "kind": "buggy",
+      "body": "beach",
+      "donor": 424,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
       "key": "lw/425/0",
       "label": "AH-64 Apache",
       "kind": "helicopter",
@@ -219,6 +228,15 @@
       "status": "candidate"
     },
     {
+      "key": "lw/504/0",
+      "label": "Modern rallycross buggy",
+      "kind": "buggy",
+      "body": "race-concept",
+      "donor": 504,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
       "key": "lw/509/0",
       "label": "Electric commuter bicycle",
       "kind": "bicycle",
@@ -345,6 +363,15 @@
       "status": "candidate"
     },
     {
+      "key": "lw/568/0",
+      "label": "Polaris RZR Pro R",
+      "kind": "buggy",
+      "body": "sport-ssv",
+      "donor": 568,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
       "key": "lw/577/0",
       "label": "Airbus A350-1000",
       "kind": "aircraft",
@@ -395,6 +422,258 @@
       "kind": "watercraft",
       "body": "",
       "donor": 595,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/buggy/arctic-cat-wildcat-trail",
+      "label": "Arctic Cat Wildcat Trail",
+      "kind": "buggy",
+      "body": "sport-ssv",
+      "donor": 568,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/buggy/arctic-cat-wildcat-xx",
+      "label": "Arctic Cat Wildcat XX",
+      "kind": "buggy",
+      "body": "sport-ssv",
+      "donor": 568,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/buggy/can-am-commander",
+      "label": "Can-Am Commander",
+      "kind": "buggy",
+      "body": "recreation-ssv",
+      "donor": 568,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/buggy/can-am-defender",
+      "label": "Can-Am Defender",
+      "kind": "buggy",
+      "body": "utility-ssv",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/buggy/can-am-maverick-r",
+      "label": "Can-Am Maverick R",
+      "kind": "buggy",
+      "body": "sport-ssv",
+      "donor": 568,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/buggy/can-am-maverick-sport",
+      "label": "Can-Am Maverick Sport",
+      "kind": "buggy",
+      "body": "sport-ssv",
+      "donor": 568,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/buggy/can-am-maverick-trail",
+      "label": "Can-Am Maverick Trail",
+      "kind": "buggy",
+      "body": "sport-ssv",
+      "donor": 568,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/buggy/can-am-maverick-x3",
+      "label": "Can-Am Maverick X3",
+      "kind": "buggy",
+      "body": "sport-ssv",
+      "donor": 568,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/buggy/can-am-maverick-x3-max",
+      "label": "Can-Am Maverick X3 MAX",
+      "kind": "buggy",
+      "body": "four-seat-ssv",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/buggy/cfmoto-uforce-1000",
+      "label": "CFMOTO UForce 1000",
+      "kind": "buggy",
+      "body": "utility-ssv",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/buggy/cfmoto-zforce-800",
+      "label": "CFMOTO ZForce 800 Trail",
+      "kind": "buggy",
+      "body": "sport-ssv",
+      "donor": 568,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/buggy/cfmoto-zforce-950",
+      "label": "CFMOTO ZForce 950 Sport",
+      "kind": "buggy",
+      "body": "sport-ssv",
+      "donor": 568,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/buggy/honda-pioneer-1000",
+      "label": "Honda Pioneer 1000",
+      "kind": "buggy",
+      "body": "utility-ssv",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/buggy/honda-talon-1000r",
+      "label": "Honda Talon 1000R",
+      "kind": "buggy",
+      "body": "sport-ssv",
+      "donor": 568,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/buggy/honda-talon-1000x",
+      "label": "Honda Talon 1000X",
+      "kind": "buggy",
+      "body": "sport-ssv",
+      "donor": 568,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/buggy/kawasaki-mule-pro-fxt",
+      "label": "Kawasaki Mule Pro-FXT",
+      "kind": "buggy",
+      "body": "utility-ssv",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/buggy/kawasaki-teryx-krx-1000",
+      "label": "Kawasaki Teryx KRX 1000",
+      "kind": "buggy",
+      "body": "sport-ssv",
+      "donor": 568,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/buggy/meyers-manx-original",
+      "label": "Meyers Manx Classic",
+      "kind": "buggy",
+      "body": "beach",
+      "donor": 424,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/buggy/polaris-general-xp",
+      "label": "Polaris General XP 1000",
+      "kind": "buggy",
+      "body": "recreation-ssv",
+      "donor": 568,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/buggy/polaris-ranger-xp",
+      "label": "Polaris Ranger XP 1000",
+      "kind": "buggy",
+      "body": "utility-ssv",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/buggy/polaris-rzr-pro-r-4",
+      "label": "Polaris RZR Pro R 4",
+      "kind": "buggy",
+      "body": "four-seat-ssv",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/buggy/polaris-rzr-pro-xp",
+      "label": "Polaris RZR Pro XP",
+      "kind": "buggy",
+      "body": "sport-ssv",
+      "donor": 568,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/buggy/polaris-rzr-trail-s",
+      "label": "Polaris RZR Trail S 1000",
+      "kind": "buggy",
+      "body": "sport-ssv",
+      "donor": 568,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/buggy/polaris-rzr-turbo-r",
+      "label": "Polaris RZR Turbo R",
+      "kind": "buggy",
+      "body": "sport-ssv",
+      "donor": 568,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/buggy/polaris-rzr-xp-1000",
+      "label": "Polaris RZR XP 1000",
+      "kind": "buggy",
+      "body": "sport-ssv",
+      "donor": 568,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/buggy/yamaha-viking",
+      "label": "Yamaha Viking",
+      "kind": "buggy",
+      "body": "utility-ssv",
+      "donor": 0,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/buggy/yamaha-wolverine-rmax2",
+      "label": "Yamaha Wolverine RMAX2",
+      "kind": "buggy",
+      "body": "recreation-ssv",
+      "donor": 568,
+      "source": "Living World",
+      "status": "candidate"
+    },
+    {
+      "key": "lw/buggy/yamaha-yxz1000r",
+      "label": "Yamaha YXZ1000R",
+      "kind": "buggy",
+      "body": "sport-ssv",
+      "donor": 568,
       "source": "Living World",
       "status": "candidate"
     },
@@ -14798,5 +15077,14 @@
       "source": "VehiclesDB",
       "status": "candidate"
     }
-  ]
+  ],
+  "buggySources": {
+    "note": "SSV model names are manually selected; donor hints are research starting points, not spawn permissions. Four-seat and utility SSV have no assigned donor. Rallycross is a fictional design candidate.",
+    "references": [
+      "https://www.polarisfrance.com/choose-a-model/",
+      "https://www.ssv.fr/modeles/comparatif-ssv-fiches-techniques",
+      "https://utvwholesaler.com/pages/ride-hub",
+      "https://www.motor1.com/news/603222/2023-meyers-manx-electric/"
+    ]
+  }
 }
