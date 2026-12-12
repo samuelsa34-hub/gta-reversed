@@ -1,0 +1,17 @@
+#pragma once
+#include <algorithm>
+struct CVector { float x{}, y{}, z{}; };
+struct MockAutoPilot {
+    unsigned char cruiseSpeed{};
+    int mission{1};
+    void SetCruiseSpeed(unsigned char v) { cruiseSpeed = v; }
+    void SetCarMission(int v) { mission = v; }
+};
+struct MockVehicleFlags { bool bEngineBroken{}; };
+struct CVehicle {
+    void* m_pDriver{};
+    MockVehicleFlags vehicleFlags{};
+    MockAutoPilot m_autoPilot{};
+};
+constexpr int MISSION_NONE = 0;
+constexpr int DRIVING_STYLE_STOP_FOR_CARS = 0;

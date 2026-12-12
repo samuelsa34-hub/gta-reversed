@@ -1,0 +1,23 @@
+name: Living World portable checks
+on:
+  push:
+    paths:
+      - 'source/extensions/LivingWorld/**'
+      - 'tests/living_world/**'
+      - '.github/workflows/living-world-safety.yml'
+  pull_request:
+    paths:
+      - 'source/extensions/LivingWorld/**'
+      - 'tests/living_world/**'
+      - '.github/workflows/living-world-safety.yml'
+jobs:
+  portable-safety:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure tests
+        run: cmake -S tests/living_world -B build/lw-tests -DCMAKE_BUILD_TYPE=Release
+      - name: Build tests
+        run: cmake --build build/lw-tests --parallel
+      - name: Run tests
+        run: ctest --test-dir build/lw-tests --output-on-failure
