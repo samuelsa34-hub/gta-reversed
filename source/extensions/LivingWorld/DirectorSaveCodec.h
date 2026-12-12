@@ -31,6 +31,9 @@ struct DirectorSaveCodec {
     static void Array(const J& v, std::size_t max) {
         if (!v.is_array() || v.size() > max) throw std::invalid_argument("invalid collection");
     }
+    static void Object(const J& v, std::size_t count) {
+        if (!v.is_object() || v.size() != count) throw std::invalid_argument("invalid object schema");
+    }
     template<class P>
     static J Point(P p) { return J::array({p.x,p.y,p.z,p.area}); }
     template<class P>
@@ -75,8 +78,11 @@ struct DirectorSaveCodec {
     static DirectorSaveData Decode(const J& v) {
         if (!v.is_object() || UInt(v.at("version"),1)!=1)
             throw std::invalid_argument("unsupported director version");
+        Object(v, v.contains("open") ? 9 : 8);
+        if (v.contains("open") && !v.at("open").is_boolean()) throw std::invalid_argument("invalid open flag");
         DirectorSaveData d;
         const auto& e=v.at("economy");
+        Object(e,7);
         if (!e.is_object() || !e.at("accounting").is_boolean()) throw std::invalid_argument("invalid economy");
         d.economy.balance=UInt(e.at("balance"),EstateEconomy::MaxBalance);
         d.economy.nextId=U32(e.at("nextId"));
@@ -84,19 +90,26 @@ struct DirectorSaveCodec {
         d.economy.cycles=U32(e.at("cycles"));
         if (!e.at("pending").is_null()) d.economy.pending=ReadStatement(e.at("pending"));
         Array(e.at("assets"),EstateEconomy::MaxAssets);
-        for (const auto& a:e.at("assets")) d.economy.assets.push_back({
-            U32(a.at("id")),static_cast<EstateAssetKind>(UInt(a.at("kind"),3)),
-            a.at("label").template get<std::string>(),
-            UInt(a.at("price"),EstateEconomy::MaxAssetPrice),UInt(a.at("upkeep"),EstateEconomy::MaxDailyUpkeep)});
+        for (const auto& a:e.at("assets")) {
+            Object(a,5);
+            d.economy.assets.push_back({
+                U32(a.at("id")),static_cast<EstateAssetKind>(UInt(a.at("kind"),3)),
+                a.at("label").template get<std::string>(),
+                UInt(a.at("price"),EstateEconomy::MaxAssetPrice),UInt(a.at("upkeep"),EstateEconomy::MaxDailyUpkeep)});
+        }
         const auto& j=e.at("journal");
         Array(j,d.economy.journal.size());
         if (j.size()!=d.economy.journal.size()) throw std::invalid_argument("invalid journal size");
-        for (std::size_t i=0;i<j.size();++i) d.economy.journal[i]={
-            U32(j.at(i).at("cycle")),ReadStatement(j.at(i).at("statement")),
-            UInt(j.at(i).at("close"),EstateEconomy::MaxBalance)};
+        for (std::size_t i=0;i<j.size();++i) {
+            Object(j.at(i),3);
+            d.economy.journal[i]={
+                U32(j.at(i).at("cycle")),ReadStatement(j.at(i).at("statement")),
+                UInt(j.at(i).at("close"),EstateEconomy::MaxBalance)};
+        }
         d.nextContactId=U32(v.at("nextContactId"));
         Array(v.at("contacts"),SocialRelations::MaxContacts);
         for (const auto& c:v.at("contacts")) {
+            Object(c,5);
             SocialContact contact{U32(c.at("id")),c.at("name").template get<std::string>(),
                 static_cast<SocialRole>(UInt(c.at("role"),4)),static_cast<unsigned>(UInt(c.at("trust"),100)),{}};
             if (!c.at("invitation").is_null())
@@ -105,11 +118,15 @@ struct DirectorSaveCodec {
         }
         if (!v.at("center").is_null()) d.center=ReadPoint<HeadquartersPosition>(v.at("center"));
         Array(v.at("offices"),HeadquartersPolicy::MaxOffices);
-        for (const auto& o:v.at("offices")) d.offices.push_back({
-            U32(o.at("id")),static_cast<HeadquartersDuty>(UInt(o.at("duty"),4)),
-            ReadPoint<HeadquartersPosition>(o.at("position"))});
+        for (const auto& o:v.at("offices")) {
+            Object(o,3);
+            d.offices.push_back({
+                U32(o.at("id")),static_cast<HeadquartersDuty>(UInt(o.at("duty"),4)),
+                ReadPoint<HeadquartersPosition>(o.at("position"))});
+        }
         Array(v.at("staff"),SocialRelations::MaxContacts);
         for (const auto& s:v.at("staff")) {
+            Object(s,7);
             SavedStaff item{U32(s.at("id")),static_cast<StaffRole>(UInt(s.at("role"),7)),
                 static_cast<unsigned>(UInt(s.at("start"),23)),static_cast<unsigned>(UInt(s.at("end"),23)),
                 ReadPoint<StaffPoint>(s.at("post")),{},UInt(s.at("salary"),10'000)};
