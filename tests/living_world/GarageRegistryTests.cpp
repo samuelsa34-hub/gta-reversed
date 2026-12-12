@@ -55,6 +55,18 @@ int main() {
     CHECK(!garage.Restore(std::move(corrupt)));
     CHECK(garage.Restore(snapshot));
     CHECK(garage.NextId() == 3);
+
+    GarageRegistry persisted;
+    CHECK(persisted.Restore(snapshot, 90)); // Persisted ID counter survives reload.
+    CHECK(persisted.NextId() == 90);
+    CHECK(!persisted.Restore(snapshot, 2)); // Must exceed all existing IDs.
+    CHECK(!persisted.Restore(snapshot, 1'000'002)); // Counter ceiling.
+    CHECK(persisted.NextId() == 90); // Invalid restore does not change state.
+    CHECK(persisted.Remove(2));
+    CHECK(persisted.Register(506, "New car", "LW-090", "Test", {0.f, 0.f, 0.f}) == 90);
+    CHECK(persisted.NextId() == 91);
+    CHECK(persisted.Restore(persisted.Records(), 91));
+    CHECK(persisted.NextId() == 91);
     CHECK(garage.Remove(1));
     CHECK(!garage.Remove(1));
     CHECK(garage.Records().size() == 1);

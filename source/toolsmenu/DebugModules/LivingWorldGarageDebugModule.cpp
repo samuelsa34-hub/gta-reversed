@@ -22,6 +22,10 @@ void LivingWorldGarageDebugModule::RenderWindow() {
     ImGui::SetNextWindowSize({540.0f, 400.0f}, ImGuiCond_FirstUseEver);
     if (ImGui::Begin("Living World - Vehicle Registry (experimental)", &m_IsOpen)) {
         ImGui::TextWrapped("Saves vehicle records only: it does not store or respawn actual GTA cars.");
+        if (m_GarageReadOnly) {
+            ImGui::TextWrapped("GARAGE RECOVERY: invalid saved data detected. Original records are preserved verbatim on save. Editing is disabled. Make a backup and repair DebugModules.json.");
+        }
+        ImGui::BeginDisabled(m_GarageReadOnly);
         ImGui::Text("Registered vehicles: %zu / %zu",
                     m_Garage.Records().size(), livingworld::GarageRegistry::MaxRecords);
         ImGui::InputText("Nickname", m_Nickname, sizeof(m_Nickname));
@@ -127,6 +131,7 @@ void LivingWorldGarageDebugModule::RenderWindow() {
                 ImGui::BulletText("%s : %u", item.name.c_str(), static_cast<unsigned>(item.quantity));
             }
         }
+        ImGui::EndDisabled();
         ImGui::Separator();
         ImGui::TextWrapped("%s", m_Status.c_str());
         ImGui::TextDisabled("Metadata is auto-saved by GTA Reversed DebugModules.json.");
@@ -135,6 +140,10 @@ void LivingWorldGarageDebugModule::RenderWindow() {
 }
 
 json LivingWorldGarageDebugModule::Serialize() const {
+    if (m_GarageReadOnly) {
+        // Never overwrite unreadable garage data with an empty registry.
+        return m_UnreadableGarageState;
+    }
     json records = json::array();
     for (const auto& record : m_Garage.Records()) {
         json cargo = json::array();
@@ -152,17 +161,57 @@ json LivingWorldGarageDebugModule::Serialize() const {
             {"parked", record.parkedAtSavedSpot}
         });
     }
-    return json{{"open", m_IsOpen}, {"vehicles", std::move(records)}};
+    return json{{"open", m_IsOpen}, {"nextId", m_Garage.NextId()},
+                {"vehicles", std::move(records)}};
 }
 
 void LivingWorldGarageDebugModule::Deserialize(const json& state) {
-    if (!state.is_object()) return;
-    if (const auto recordsIt = state.find("vehicles"); recordsIt != state.end()) {
-        if (!recordsIt->is_array() || recordsIt->size() > livingworld::GarageRegistry::MaxRecords) return;
-        std::vector<livingworld::GarageVehicle> records;
-        try {
+    // Restore UI visibility independently from vehicle record validation.
+    if (state.is_object()) {
+        if (const auto it = state.find("open"); it != state.end() && it->is_boolean()) {
+            m_IsOpen = it->get<bool>();
+        }
+    }
+
+    auto reject = [this, &state]() {
+        // Preserve the full original object, including future schema fields.
+        // On the next DoSerializeModules() call, return these exact records.
+        m_GarageReadOnly = true;
+        m_UnreadableGarageState = state;
+        m_Status = "Invalid garage save: raw data preserved, editing disabled. Back up DebugModules.json.";
+    };
+
+    if (!state.is_object()) {
+        reject();
+        return;
+    }
+
+    std::vector<livingworld::GarageVehicle> records;
+    std::uint32_t nextId = 0; // 0 is only used for legacy saves without nextId.
+    try {
+        if (const auto nextIt = state.find("nextId"); nextIt != state.end()) {
+            if (!nextIt->is_number_integer()) {
+                reject();
+                return;
+            }
+            const auto v = nextIt->get<std::int64_t>();
+            if (v <= 0 || v > 1'000'001) {
+                reject();
+                return;
+            }
+            nextId = static_cast<std::uint32_t>(v);
+        }
+        if (const auto recordsIt = state.find("vehicles"); recordsIt != state.end()) {
+            if (!recordsIt->is_array() ||
+                recordsIt->size() > livingworld::GarageRegistry::MaxRecords) {
+                reject();
+                return;
+            }
             for (const auto& data : *recordsIt) {
-                if (!data.is_object()) return;
+                if (!data.is_object()) {
+                    reject();
+                    return;
+                }
                 records.push_back(livingworld::GarageVehicle{
                     data.at("id").get<std::uint32_t>(),
                     data.at("model").get<int>(),
@@ -172,28 +221,58 @@ void LivingWorldGarageDebugModule::Deserialize(const json& state) {
                     data.at("position").get<std::array<float, 3>>()
                 });
                 if (const auto parkedIt = data.find("parked"); parkedIt != data.end()) {
-                    if (!parkedIt->is_boolean()) return;
+                    if (!parkedIt->is_boolean()) {
+                        reject();
+                        return;
+                    }
                     records.back().parkedAtSavedSpot = parkedIt->get<bool>();
                 }
-                // Missing cargo is accepted for backwards compatibility with step 8.
+                // Backwards compatible with older entries without cargo.
                 if (const auto cargoIt = data.find("cargo"); cargoIt != data.end()) {
                     if (!cargoIt->is_array() ||
-                        cargoIt->size() > livingworld::GarageRegistry::MaxTrunkItemTypes) return;
+                        cargoIt->size() > livingworld::GarageRegistry::MaxTrunkItemTypes) {
+                        reject();
+                        return;
+                    }
                     for (const auto& item : *cargoIt) {
-                        if (!item.is_object()) return;
+                        if (!item.is_object()) {
+                            reject();
+                            return;
+                        }
+                        const auto& amount = item.at("quantity");
+                        if (!amount.is_number_integer()) {
+                            reject();
+                            return;
+                        }
+                        const auto amountValue = amount.get<std::int64_t>();
+                        if (amountValue <= 0 ||
+                            amountValue > livingworld::GarageRegistry::MaxTrunkQuantity) {
+                            reject();
+                            return;
+                        }
                         records.back().trunk.push_back(livingworld::TrunkItem{
                             item.at("name").get<std::string>(),
-                            item.at("quantity").get<std::uint16_t>()
+                            static_cast<std::uint16_t>(amountValue)
                         });
                     }
                 }
             }
-        } catch (const json::exception&) {
+        } else if (nextId != 0) {
+            // A persisted counter without a vehicle collection is unexpected.
+            reject();
             return;
         }
-        if (!m_Garage.Restore(std::move(records))) return;
+    } catch (const json::exception&) {
+        reject();
+        return;
     }
-    if (const auto openIt = state.find("open"); openIt != state.end() && openIt->is_boolean()) {
-        m_IsOpen = openIt->get<bool>();
+
+    // One bad record must not cause an empty save to replace the original.
+    if (!m_Garage.Restore(std::move(records), nextId)) {
+        reject();
+        return;
     }
+    m_GarageReadOnly = false;
+    m_UnreadableGarageState = json{};
+    m_Status = "Garage data validated and loaded.";
 }
