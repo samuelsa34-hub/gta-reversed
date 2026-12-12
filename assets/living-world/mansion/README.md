@@ -1,6 +1,6 @@
 # Living World — large estate 3D blockout V0.1
 
-Original procedural geometry: no extracted Rockstar models or external textures. Asset files and generator dedicated under CC0-1.0 (see LICENSE.txt). This is a **real 3D blockout**, not an installed GTA map or a photorealistic finished mansion.
+Original procedural geometry: no extracted Rockstar models or external textures. No separate redistribution license has been selected; see LICENSE.txt for provenance. This is a **real 3D blockout**, not an installed GTA map or a photorealistic finished mansion.
 
 ## Open the model
 - `generated/estate.glb`: complete binary glTF 2.0 scene, six named zone meshes, 17 materials, 9,216 triangles. glTF uses Y-up; the OBJ and manifest use Z-up metres. Import in Blender, or use a glTF viewer.

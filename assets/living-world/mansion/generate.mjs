@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: CC0-1.0
 // Original procedural geometry, no third-party assets. Node.js >=18.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -245,7 +244,7 @@ function glb(result){
   }
   nodes.push({name:zone,mesh:meshes.length});meshes.push({name:zone,primitives});
  }
- const doc={asset:{version:"2.0",generator:"Living World mansion procedural blockout",copyright:"CC0-1.0"},scene:0,scenes:[{nodes:nodes.map((_,i)=>i)}],nodes,meshes,materials:mats.map(name=>({name,pbrMetallicRoughness:{baseColorFactor:[...materials[name],name==="water"?.7:name==="glass"?.48:1],metallicFactor:name==="metal"?.4:0,roughnessFactor:.8},...(["water","glass"].includes(name)?{alphaMode:"BLEND",doubleSided:true}:{})})),buffers:[{byteLength:offset}],bufferViews:views,accessors};
+ const doc={asset:{version:"2.0",generator:"Living World mansion procedural blockout",copyright:"Original Living World estate assets"},scene:0,scenes:[{nodes:nodes.map((_,i)=>i)}],nodes,meshes,materials:mats.map(name=>({name,pbrMetallicRoughness:{baseColorFactor:[...materials[name],name==="water"?.7:name==="glass"?.48:1],metallicFactor:name==="metal"?.4:0,roughnessFactor:.8},...(["water","glass"].includes(name)?{alphaMode:"BLEND",doubleSided:true}:{})})),buffers:[{byteLength:offset}],bufferViews:views,accessors};
  const json=JSON.stringify(doc),jsonSize=Math.ceil(json.length/4)*4,total=12+8+jsonSize+8+offset,output=new Uint8Array(total),view=new DataView(output.buffer);
  view.setUint32(0,0x46546c67,true);view.setUint32(4,2,true);view.setUint32(8,total,true);view.setUint32(12,jsonSize,true);view.setUint32(16,0x4e4f534a,true);
  output.fill(32,20,20+jsonSize);for(let i=0;i<json.length;i++){if(json.charCodeAt(i)>127)throw Error("non-ASCII GLB JSON");output[20+i]=json.charCodeAt(i);}

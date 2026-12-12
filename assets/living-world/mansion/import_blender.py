@@ -1,4 +1,3 @@
-# SPDX-License-Identifier: CC0-1.0
 # Run with Blender in a new or disposable project. Does not delete existing objects.
 # blender --background --python import_blender.py -- /absolute/path/estate.blend
 import bpy
