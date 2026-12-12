@@ -46,7 +46,7 @@ bool ConvoyRuntime::DriveToWaypoint(CVehicle* vehicle, const CVector& point, std
 }
 
 bool ConvoyRuntime::HoldVehicle(CVehicle* vehicle) {
-    if (!vehicle || !vehicle->m_pDriver) {
+    if (!HasNpcDriver(vehicle)) {
         return false;
     }
     // Same pattern the game uses to stop a car in place (see CCarAI::UpdateCarAI).
