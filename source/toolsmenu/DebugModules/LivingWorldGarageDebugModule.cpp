@@ -3,6 +3,9 @@
 #include "LivingWorldGarageDebugModule.h"
 #include "Entity.h"
 #include "PlayerPed.h"
+#include "Automobile.h"
+#include "extensions/LivingWorld/ChauffeurService.h"
+#include "extensions/LivingWorld/HqConvoyOrder.h"
 
 #include <imgui.h>
 
@@ -31,24 +34,28 @@ LivingWorldGarageDebugModule::LivingWorldGarageDebugModule() {
 LivingWorldGarageDebugModule::~LivingWorldGarageDebugModule() {
     if (s_Fleet == &m_Fleet) s_Fleet = nullptr;
     m_Fleet.ClearAll(ReleaseFleetRef);
-    ClearSessionCar();
+    m_Cars.ClearAll(ReleaseFleetRef);
 }
 
-void LivingWorldGarageDebugModule::ClearSessionCar() {
-    if (m_SessionCar) ReleaseFleetRef(m_SessionCar);
-    m_SessionCar = nullptr;
-    m_SessionCarId = 0;
+CVehicle* LivingWorldGarageDebugModule::SelectedCar() const noexcept {
+    auto* car = m_Cars.Find(m_SelectedId);
+    const auto* fleet = m_Fleet.Find(m_SelectedId);
+    if (fleet && fleet->car && car && fleet->car != car) return nullptr;
+    return car ? car : fleet ? fleet->car : nullptr;
 }
 
-void LivingWorldGarageDebugModule::BindSessionCar(CVehicle* car, std::uint32_t id) {
-    ClearSessionCar();
-    m_SessionCar = car;
-    RegisterFleetRef(m_SessionCar);
-    if (m_SessionCar) m_SessionCarId = id;
+bool LivingWorldGarageDebugModule::BindSessionCar(CVehicle* car, std::uint32_t id) {
+    const auto* record = m_Garage.Find(id);
+    if (!car || !record || record->modelId != static_cast<int>(car->GetModelIndex())) return false;
+    for (const auto& e : m_Fleet.Entries())
+        if (e.car && ((e.id == id && e.car != car) || (e.car == car && e.id != id))) return false;
+    if (m_Cars.Find(id) == car) return true;
+    return m_Cars.Bind(id, car, RegisterFleetRef);
 }
 
 void LivingWorldGarageDebugModule::Update() {
     m_Fleet.Prune(ReleaseFleetRef);
+    m_Cars.Prune();
 }
 
 void LivingWorldGarageDebugModule::RenderMenuEntry() {
@@ -78,6 +85,10 @@ void LivingWorldGarageDebugModule::RenderWindow() {
             if (CTheScripts::IsPlayerOnAMission()) {
                 m_Status = "Registration disabled during missions.";
             } else if (auto* vehicle = FindPlayerVehicle(0, true)) {
+                if (m_Cars.IdOf(vehicle) || std::any_of(m_Fleet.Entries().begin(), m_Fleet.Entries().end(),
+                    [vehicle](const auto& e) { return e.car == vehicle; })) {
+                    m_Status = "This exact live car is already registered.";
+                } else {
                 const auto& position = vehicle->GetPosition();
                 const auto registered = m_Garage.Register(
                     static_cast<int>(vehicle->GetModelIndex()),
@@ -88,10 +99,12 @@ void LivingWorldGarageDebugModule::RenderWindow() {
                 );
                 if (registered) {
                     m_SelectedId = *registered;
-                    BindSessionCar(vehicle, *registered);
-                    m_Status = "Metadata recorded; parking identity tracked for this session only if reference registered.";
+                    m_Status = BindSessionCar(vehicle, *registered)
+                        ? "Record and live vehicle linked."
+                        : "Record saved; no live reference available, physical access disabled.";
                 } else {
                     m_Status = "Invalid name/plate/garage, duplicate plate or garage registry full.";
+                }
                 }
             } else {
                 m_Status = "CJ must be in a vehicle.";
@@ -128,12 +141,30 @@ void LivingWorldGarageDebugModule::RenderWindow() {
         }
         if (toRemove) {
             m_Fleet.Clear(toRemove, ReleaseFleetRef);
-            if (m_SessionCarId == toRemove) ClearSessionCar();
+            m_Cars.Clear(toRemove, ReleaseFleetRef);
             m_Garage.Remove(toRemove);
             if (m_SelectedId == toRemove) m_SelectedId = 0;
             m_Status = "Registration removed; no live GTA vehicle was deleted.";
         }
         ImGui::Separator();
+        if (ImGui::Button("Relink selected record to CJ's current car")) {
+            auto* p = FindPlayerPed();
+            auto* car = FindPlayerVehicle(0, true);
+            m_Status = p && p->IsAlive() && p->bInVehicle && p->m_pVehicle == car &&
+                car && !CTheScripts::IsPlayerOnAMission() && p->GetWantedLevel() == 0 &&
+                car->GetMoveSpeed().SquaredMagnitude2D() <= sq(0.02f) &&
+                BindSessionCar(car, m_SelectedId)
+                ? "Live identity explicitly confirmed for this session (model match, not plate proof)."
+                : "Stop in the matching car; record/car must not already have another identity.";
+        }
+        if (ImGui::Button("Unlink selected physical identity")) {
+            m_Status = m_Cars.Clear(m_SelectedId, ReleaseFleetRef)
+                ? "Car identity released; fleet link, if any, remains." : "No live identity to release.";
+        }
+        if (ImGui::Button("Rename / change metadata plate")) {
+            m_Status = m_Garage.Rename(m_SelectedId, m_Nickname, m_Plate)
+                ? "Record nickname and plate updated (not native plate texture)." : "Invalid name or duplicate plate.";
+        }
         ImGui::TextWrapped("Session fleet: explicitly link the selected record to CJ's current car and its recruited driver. Model match is required; the saved plate is metadata, not proof of identity.");
         if (ImGui::Button("Link current car and chauffeur to selected record")) {
             auto* player = FindPlayerPed();
@@ -151,6 +182,7 @@ void LivingWorldGarageDebugModule::RenderWindow() {
                 static_cast<int>(car->GetAreaCode()) == 0 && !car->vehicleFlags.bEngineBroken &&
                 car->GetMoveSpeed().SquaredMagnitude2D() <= sq(0.02f) &&
                 record && record->modelId == static_cast<int>(car->GetModelIndex()) &&
+                BindSessionCar(car, record->id) &&
                 m_Fleet.Bind(record->id, car, car->m_pDriver, RegisterFleetRef, ReleaseFleetRef)) {
                 m_Status = "Session fleet binding recorded. Exit the car before requesting service.";
             } else m_Status = "Select a matching unlinked record, then sit as passenger of a stopped car with a live recruited driver. No duplicate driver or car.";
@@ -163,9 +195,7 @@ void LivingWorldGarageDebugModule::RenderWindow() {
         ImGui::Separator();
         if (ImGui::Button("Mark this session's linked car parked")) {
             auto* car = FindPlayerVehicle(0, true);
-            const auto* binding = m_Fleet.Find(m_SelectedId);
-            const bool same = car && ((car == m_SessionCar && m_SelectedId == m_SessionCarId) ||
-                (binding && binding->car == car));
+            const bool same = car && car == SelectedCar();
             if (same) {
                 const auto p = car->GetPosition();
                 const bool stationary = car->GetMoveSpeed().SquaredMagnitude2D() <= sq(0.02f);
@@ -188,38 +218,143 @@ void LivingWorldGarageDebugModule::RenderWindow() {
                 : "Select a registered vehicle and enter a valid garage label.";
         }
         ImGui::Separator();
-        ImGui::TextDisabled("Trunk manifest: records only, no game-world item transfers.");
-        ImGui::InputText("Trunk item", m_TrunkItem, sizeof(m_TrunkItem));
-        ImGui::InputInt("Trunk quantity", &m_TrunkQuantity);
-        if (ImGui::Button("Record trunk items")) {
-            if (m_TrunkQuantity > 0 && m_TrunkQuantity <= livingworld::GarageRegistry::MaxTrunkQuantity &&
-                m_Garage.AddTrunkItem(m_SelectedId, m_TrunkItem, static_cast<std::uint16_t>(m_TrunkQuantity))) {
-                m_Status = "Cargo metadata saved for the selected vehicle.";
-            } else {
-                m_Status = "Select vehicle; enter a valid item and quantity (1-99).";
-            }
-        }
-        ImGui::SameLine();
-        if (ImGui::Button("Remove trunk items")) {
-            if (m_TrunkQuantity > 0 && m_TrunkQuantity <= livingworld::GarageRegistry::MaxTrunkQuantity &&
-                m_Garage.RemoveTrunkItem(m_SelectedId, m_TrunkItem, static_cast<std::uint16_t>(m_TrunkQuantity))) {
-                m_Status = "Cargo metadata reduced for the selected vehicle.";
-            } else {
-                m_Status = "Selected cargo item or amount is unavailable.";
-            }
-        }
-        for (const auto& vehicle : m_Garage.Records()) {
-            if (vehicle.id != m_SelectedId) continue;
-            for (const auto& item : vehicle.trunk) {
-                ImGui::BulletText("%s : %u", item.name.c_str(), static_cast<unsigned>(item.quantity));
-            }
-        }
+        RenderVehicleInteractions();
         ImGui::EndDisabled();
         ImGui::Separator();
         ImGui::TextWrapped("%s", m_Status.c_str());
         ImGui::TextDisabled("Metadata is auto-saved by GTA Reversed DebugModules.json.");
     }
     ImGui::End();
+}
+
+namespace {
+struct VehicleComponent {
+    const char* label;
+    eCarNodes node;
+    eDoors door;
+};
+constexpr VehicleComponent Components[] = {
+    {"Trunk", CAR_BOOT, DOOR_BOOT}, {"Hood", CAR_BONNET, DOOR_BONNET},
+    {"Front left", CAR_DOOR_LF, DOOR_LEFT_FRONT}, {"Front right", CAR_DOOR_RF, DOOR_RIGHT_FRONT},
+    {"Rear left", CAR_DOOR_LR, DOOR_LEFT_REAR}, {"Rear right", CAR_DOOR_RR, DOOR_RIGHT_REAR}
+};
+
+bool OrdinaryLock(CVehicle* car) {
+    return car && (car->m_nDoorLock == CARLOCK_UNLOCKED ||
+        car->m_nDoorLock == CARLOCK_NOT_USED || car->m_nDoorLock == CARLOCK_LOCKED);
+}
+bool Unlocked(CVehicle* car) {
+    return car && (car->m_nDoorLock == CARLOCK_UNLOCKED || car->m_nDoorLock == CARLOCK_NOT_USED);
+}
+
+livingworld::VehicleAccessReading ReadAccess(CPlayerPed* player, CVehicle* car, const VehicleComponent& part) {
+    livingworld::VehicleAccessReading reading{};
+    if (!player || !car || !car->IsAutomobile()) return reading;
+    auto* autoCar = static_cast<CAutomobile*>(car);
+    const auto& transport = livingworld::SharedChauffeurService();
+    const auto& order = livingworld::SharedHqConvoyOrder();
+    reading.exactIdentity = true; // Caller resolves registered native reference.
+    reading.safePlayer = player->IsAlive() && !player->bInVehicle &&
+        player->GetWantedLevel() == 0 && !CTheScripts::IsPlayerOnAMission();
+    reading.safeCar = !car->IsMissionVehicle() && car->GetStatus() != STATUS_WRECKED &&
+        !car->vehicleFlags.bIsDrowning && !car->vehicleFlags.bIsRCVehicle &&
+        !car->vehicleFlags.bIsLawEnforcer && !car->vehicleFlags.bIsAmbulanceOnDuty &&
+        !car->vehicleFlags.bIsFireTruckOnDuty && car->GetHealth() > 250.f;
+    reading.sameArea = player->GetAreaCode() == car->GetAreaCode();
+    const auto speed = car->GetMoveSpeed();
+    reading.stopped = speed.SquaredMagnitude2D() <= sq(0.02f) && std::fabs(speed.z) <= 0.02f;
+    reading.empty = !car->m_pDriver && car->m_nNumPassengers == 0 && car->m_nNumGettingIn == 0;
+    reading.transportIdle = !transport.convoyRegistered && !transport.service.Active() &&
+        !transport.directorBusy && !order.Pending() && !order.Dispatched();
+    reading.ordinaryLock = OrdinaryLock(car);
+    reading.componentPresent = autoCar->IsComponentPresent(part.node);
+    reading.componentIntact = reading.componentPresent && !autoCar->IsDoorMissing(part.door);
+    if (reading.componentPresent) {
+        CVector position{};
+        autoCar->GetComponentWorldPosition(part.node, position);
+        const auto delta = player->GetPosition() - position;
+        reading.distanceSquared = delta.SquaredMagnitude2D();
+        reading.heightDifference = delta.z;
+    }
+    return reading;
+}
+}
+
+void LivingWorldGarageDebugModule::RenderVehicleInteractions() {
+    auto* player = FindPlayerPed();
+    auto* car = SelectedCar();
+    const auto* record = m_Garage.Find(m_SelectedId);
+    if (!record || !car || record->modelId != static_cast<int>(car->GetModelIndex())) car = nullptr;
+    const char* labels[] = {"Trunk", "Hood", "Front left", "Front right", "Rear left", "Rear right"};
+    ImGui::Combo("Vehicle component", &m_Component, labels, 6);
+    const auto& part = Components[m_Component];
+    const auto access = ReadAccess(player, car, part);
+    const bool ready = livingworld::CanAccessVehicle(access);
+    ImGui::TextWrapped("Physical controls: on foot, next to the selected part of the exact linked empty car, stopped and off mission/transport. Unlock first.");
+    if (car) ImGui::Text("Observed health %.0f / 1000 | Engine %s | Lock %s", car->GetHealth(),
+        car->vehicleFlags.bEngineBroken ? "broken" : "not broken", Unlocked(car) ? "unlocked" : "locked / restricted");
+    ImGui::BeginDisabled(!ready);
+    if (ImGui::Button("Unlock normal vehicle lock")) {
+        car->m_nDoorLock = CARLOCK_UNLOCKED;
+        m_Status = "Native door lock unlocked.";
+    }
+    ImGui::SameLine();
+    if (ImGui::Button("Lock normal vehicle lock")) {
+        car->m_nDoorLock = CARLOCK_LOCKED;
+        m_Status = "Native door lock set (GTA may override).";
+    }
+    ImGui::EndDisabled();
+    ImGui::BeginDisabled(!ready || !Unlocked(car));
+    if (ImGui::Button("Open selected physical component")) {
+        car->OpenDoor(player, part.node, part.door, 1.f, true);
+        m_Status = "Native open request sent; observed angle determines cargo access.";
+    }
+    ImGui::SameLine();
+    if (ImGui::Button("Close selected physical component")) {
+        car->OpenDoor(player, part.node, part.door, 0.f, true);
+        m_Status = "Native close request sent.";
+    }
+    ImGui::SliderInt("Primary paint index", &m_PrimaryColor, 0, 63);
+    ImGui::SliderInt("Secondary paint index", &m_SecondaryColor, 0, 63);
+    if (ImGui::Button("Apply native paint colors")) {
+        car->m_nPrimaryColor = static_cast<std::uint8_t>(m_PrimaryColor);
+        car->m_nSecondaryColor = static_cast<std::uint8_t>(m_SecondaryColor);
+        m_Status = "Live paint changed; not saved as physical vehicle state.";
+    }
+    ImGui::EndDisabled();
+
+    const auto boot = ReadAccess(player, car, Components[0]);
+    const float opening = boot.componentIntact ? car->GetDooorAngleOpenRatio(DOOR_BOOT) : 0.f;
+    const bool cargoReady = livingworld::CanAccessCargo(boot, Unlocked(car), opening);
+    ImGui::Separator();
+    ImGui::Text("Trunk access: %s", cargoReady ? "open and accessible" : "closed / unavailable");
+    ImGui::TextWrapped("Virtual cargo only. No GTA cash, weapons, ammunition or world objects are created or removed.");
+    ImGui::InputText("Cargo item", m_TrunkItem, sizeof(m_TrunkItem));
+    ImGui::InputInt("Cargo quantity", &m_TrunkQuantity);
+    const bool quantity = m_TrunkQuantity > 0 && m_TrunkQuantity <= livingworld::GarageRegistry::MaxTrunkQuantity;
+    ImGui::BeginDisabled(!quantity);
+    if (ImGui::Button("Provision virtual carried items (sandbox)")) {
+        m_Status = m_Garage.ProvisionCarried(m_TrunkItem, static_cast<std::uint16_t>(m_TrunkQuantity))
+            ? "Virtual inventory provisioned; no native inventory change." : "Invalid or full carried inventory.";
+    }
+    ImGui::EndDisabled();
+    ImGui::BeginDisabled(!quantity || !cargoReady);
+    if (ImGui::Button("Deposit carried items into trunk")) {
+        m_Status = m_Garage.TransferCargo(m_SelectedId, m_TrunkItem, static_cast<std::uint16_t>(m_TrunkQuantity), true)
+            ? "Virtual cargo transferred to trunk." : "Insufficient carried cargo or trunk capacity.";
+    }
+    ImGui::SameLine();
+    if (ImGui::Button("Withdraw trunk items")) {
+        m_Status = m_Garage.TransferCargo(m_SelectedId, m_TrunkItem, static_cast<std::uint16_t>(m_TrunkQuantity), false)
+            ? "Virtual cargo transferred to carried inventory." : "Insufficient trunk cargo or carried capacity.";
+    }
+    ImGui::EndDisabled();
+    ImGui::Text("Carried virtual items:");
+    for (const auto& item : m_Garage.CarriedItems())
+        ImGui::BulletText("%s : %u", item.name.c_str(), static_cast<unsigned>(item.quantity));
+    ImGui::Text("Selected trunk:");
+    if (record) for (const auto& item : record->trunk)
+        ImGui::BulletText("%s : %u", item.name.c_str(), static_cast<unsigned>(item.quantity));
 }
 
 json LivingWorldGarageDebugModule::Serialize() const {
@@ -244,12 +379,15 @@ json LivingWorldGarageDebugModule::Serialize() const {
             {"parked", record.parkedAtSavedSpot}
         });
     }
+    json carried = json::array();
+    for (const auto& item : m_Garage.CarriedItems())
+        carried.push_back({{"name", item.name}, {"quantity", item.quantity}});
     return json{{"open", m_IsOpen}, {"nextId", m_Garage.NextId()},
-                {"vehicles", std::move(records)}};
+                {"vehicles", std::move(records)}, {"carried", std::move(carried)}};
 }
 
 void LivingWorldGarageDebugModule::Deserialize(const json& state) {
-    ClearSessionCar();
+    m_Cars.ClearAll(ReleaseFleetRef);
     m_Fleet.ClearAll(ReleaseFleetRef);
     // Restore UI visibility independently from vehicle record validation.
     if (state.is_object()) {
@@ -272,8 +410,26 @@ void LivingWorldGarageDebugModule::Deserialize(const json& state) {
     }
 
     std::vector<livingworld::GarageVehicle> records;
+    std::vector<livingworld::TrunkItem> carried;
     std::uint32_t nextId = 0; // 0 is only used for legacy saves without nextId.
     try {
+        if (const auto it = state.find("carried"); it != state.end()) {
+            if (!it->is_array() || it->size() > livingworld::GarageRegistry::MaxCarriedTypes) {
+                reject(); return;
+            }
+            for (const auto& item : *it) {
+                const auto& q = item.at("quantity");
+                if (!q.is_number_integer() ||
+                    (q.is_number_unsigned() && q.get<std::uint64_t>() > livingworld::GarageRegistry::MaxTrunkQuantity)) {
+                    reject(); return;
+                }
+                const auto amount = q.get<std::int64_t>();
+                if (amount <= 0 || amount > livingworld::GarageRegistry::MaxTrunkQuantity) {
+                    reject(); return;
+                }
+                carried.push_back({item.at("name").get<std::string>(), static_cast<std::uint16_t>(amount)});
+            }
+        }
         if (const auto nextIt = state.find("nextId"); nextIt != state.end()) {
             if (!nextIt->is_number_integer()) {
                 reject();
@@ -353,7 +509,7 @@ void LivingWorldGarageDebugModule::Deserialize(const json& state) {
     }
 
     // One bad record must not cause an empty save to replace the original.
-    if (!m_Garage.Restore(std::move(records), nextId)) {
+    if (!m_Garage.Restore(std::move(records), nextId, std::move(carried))) {
         reject();
         return;
     }

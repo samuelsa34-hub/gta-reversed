@@ -3,6 +3,7 @@
 #include "DebugModule.h"
 #include "extensions/LivingWorld/GarageRegistry.h"
 #include "extensions/LivingWorld/FleetBindings.h"
+#include "extensions/LivingWorld/VehicleInteractionPolicy.h"
 
 #include <cstdint>
 #include <string_view>
@@ -33,10 +34,13 @@ private:
     bool m_GarageReadOnly{};
     json m_UnreadableGarageState{};
     std::uint32_t m_SelectedId{};
-    CVehicle* m_SessionCar{};
-    std::uint32_t m_SessionCarId{};
-    void BindSessionCar(CVehicle* car, std::uint32_t id);
-    void ClearSessionCar();
+    livingworld::VehicleSessionBindings<CVehicle> m_Cars{};
+    CVehicle* SelectedCar() const noexcept;
+    bool BindSessionCar(CVehicle* car, std::uint32_t id);
+    void RenderVehicleInteractions();
+    int m_Component{};
+    int m_PrimaryColor{};
+    int m_SecondaryColor{};
     char m_Nickname[49]{"My car"};
     char m_Plate[13]{"LW-001"};
     char m_GarageName[33]{"Grove Street"};

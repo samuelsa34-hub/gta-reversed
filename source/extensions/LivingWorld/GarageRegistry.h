@@ -41,6 +41,44 @@ public:
 
     [[nodiscard]] const std::vector<GarageVehicle>& Records() const noexcept { return m_Records; }
     [[nodiscard]] std::uint32_t NextId() const noexcept { return m_NextId; }
+    const auto& CarriedItems() const noexcept { return m_Carried; }
+    static constexpr std::size_t MaxCarriedTypes = 24;
+    const GarageVehicle* Find(std::uint32_t id) const noexcept {
+        for (const auto& v : m_Records) if (v.id == id) return &v;
+        return nullptr;
+    }
+    // Explicit sandbox provisioning, not a transfer from GTA's native inventory.
+    bool ProvisionCarried(std::string name, std::uint16_t amount) {
+        return AddCargo(m_Carried, MaxCarriedTypes, std::move(name), amount);
+    }
+    bool TransferCargo(std::uint32_t id, std::string_view name, std::uint16_t amount, bool deposit) {
+        if (!amount || amount > MaxTrunkQuantity) return false;
+        for (auto& v : m_Records) {
+            if (v.id != id) continue;
+            // Prepare both sides before committing; no partial removal or duplication.
+            auto from = deposit ? m_Carried : v.trunk;
+            auto to = deposit ? v.trunk : m_Carried;
+            const auto it = std::find_if(from.begin(), from.end(),
+                [&](const auto& item) { return SameLabel(item.name, name); });
+            if (it == from.end() || it->quantity < amount) return false;
+            if (!AddCargo(to, deposit ? MaxTrunkItemTypes : MaxCarriedTypes, it->name, amount)) return false;
+            it->quantity = static_cast<std::uint16_t>(it->quantity - amount);
+            if (!it->quantity) from.erase(it);
+            if (deposit) { m_Carried.swap(from); v.trunk.swap(to); }
+            else { v.trunk.swap(from); m_Carried.swap(to); }
+            return true;
+        }
+        return false;
+    }
+    bool Rename(std::uint32_t id, std::string nickname, std::string plate) {
+        plate = NormalizePlate(plate);
+        if (!ValidLabel(nickname, 48) || !ValidPlate(plate)) return false;
+        for (const auto& v : m_Records) if (v.id != id && v.plate == plate) return false;
+        for (auto& v : m_Records) if (v.id == id) {
+            v.nickname.swap(nickname); v.plate.swap(plate); return true;
+        }
+        return false;
+    }
 
     [[nodiscard]] std::optional<std::uint32_t> Register(int modelId,
                                                         std::string nickname,
@@ -141,9 +179,16 @@ public:
     }
 
     // Transactional restore: invalid JSON records cannot erase a valid garage.
-    bool Restore(std::vector<GarageVehicle> records, std::uint32_t persistedNextId = 0) {
+    bool Restore(std::vector<GarageVehicle> records, std::uint32_t persistedNextId = 0,
+                 std::vector<TrunkItem> carried = {}) {
         if (records.size() > MaxRecords) return false;
         GarageRegistry replacement;
+        if (carried.size() > MaxCarriedTypes) return false;
+        for (const auto& item : carried) {
+            if (std::any_of(replacement.m_Carried.begin(), replacement.m_Carried.end(),
+                [&](const auto& existing) { return SameLabel(existing.name, item.name); }) ||
+                !AddCargo(replacement.m_Carried, MaxCarriedTypes, item.name, item.quantity)) return false;
+        }
         std::uint32_t highestId = 0;
         for (auto& record : records) {
             record.plate = NormalizePlate(record.plate);
@@ -167,6 +212,18 @@ public:
     }
 
 private:
+    static bool AddCargo(std::vector<TrunkItem>& items, std::size_t capacity,
+                         std::string name, std::uint16_t quantity) {
+        if (!ValidLabel(name, 32) || !quantity || quantity > MaxTrunkQuantity) return false;
+        for (auto& item : items) if (SameLabel(item.name, name)) {
+            if (item.quantity > MaxTrunkQuantity - quantity) return false;
+            item.quantity = static_cast<std::uint16_t>(item.quantity + quantity);
+            return true;
+        }
+        if (items.size() >= capacity) return false;
+        items.push_back({std::move(name), quantity});
+        return true;
+    }
     static bool ValidLabel(std::string_view s, std::size_t max) {
         if (s.empty() || s.size() > max) return false;
         for (const unsigned char c : s) {
@@ -224,6 +281,7 @@ private:
     }
 
     std::vector<GarageVehicle> m_Records{};
+    std::vector<TrunkItem> m_Carried{};
     std::uint32_t m_NextId{1};
 };
 
