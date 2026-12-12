@@ -13,6 +13,8 @@ enum eVehicleCreatedBy : std::uint8_t { RANDOM_VEHICLE = 1, MISSION_VEHICLE = 2,
 
 struct CPed {
     bool isPlayer{};
+    bool alive{true};
+    bool IsAlive() const { return alive; }
     bool IsPlayer() const { return isPlayer; }
 };
 

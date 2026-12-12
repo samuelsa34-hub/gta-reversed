@@ -127,6 +127,11 @@ void LivingWorldDebugModule::RenderWindow() {
         ImGui::Text("Vehicles: %zu / %zu", m_Convoy.GetVehicleCount(), livingworld::ConvoyManager::MaxVehicles);
         ImGui::Text("Trip: %s", livingworld::TripStateLabel(m_Convoy.GetTripState()));
         ImGui::Text("Automatic escort recovery commands: %zu", m_Convoy.GetAutoRecoveryCount());
+        const auto coverage = m_Convoy.GetSecurityReport();
+        ImGui::Text("Escort coverage: %zu near / %zu distant / %zu unavailable", coverage.close, coverage.distant, coverage.missing);
+        if (coverage.total && !coverage.HasCoverage()) {
+            ImGui::TextDisabled("No escort within 75m: perimeter uncovered.");
+        }
         if (ImGui::Button("Assign group follower as chauffeur (empty car)")) {
             if (m_Convoy.GetVehicleCount() != 0) {
                 m_Status = "Clear the existing convoy first.";
