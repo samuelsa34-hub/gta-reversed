@@ -137,3 +137,8 @@ else()
     target_compile_options(living_world_city_life_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
 endif()
 add_test(NAME living_world_city_life_tests COMMAND living_world_city_life_tests)
+
+add_executable(living_world_emergency_tests EmergencyServiceTests.cpp)
+target_include_directories(living_world_emergency_tests PRIVATE ../../source/extensions/LivingWorld)
+target_compile_features(living_world_emergency_tests PRIVATE cxx_std_20)
+add_test(NAME living_world_emergency_tests COMMAND living_world_emergency_tests)
