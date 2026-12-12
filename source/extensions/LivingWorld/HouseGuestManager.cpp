@@ -114,7 +114,8 @@ std::size_t HouseGuestManager::PopulateTo(
     if (!player || !player->IsAlive() || player->bInVehicle
         || !home.HasHome() || home.Spots().empty()
         || !PlayerNearHome(player, home) || CTheScripts::IsPlayerOnAMission()
-        || (m_Active && GuestSessionExpired(now, m_StartedAt))) return 0;
+        || (m_Active && (GuestSessionExpired(now, m_StartedAt) ||
+                         m_HomeArea != static_cast<int>(player->GetAreaCode())))) return 0;
     auto* const pool = GetPedPool();
     if (!pool) return 0;
     const auto needed = GuestsNeeded(m_Allocated, target, home.Spots().size(),

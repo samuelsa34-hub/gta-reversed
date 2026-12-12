@@ -10,6 +10,7 @@
 
 #include <imgui.h>
 #include <array>
+#include <iterator>
 #include <cstdint>
 #include <cmath>
 #include <utility>
