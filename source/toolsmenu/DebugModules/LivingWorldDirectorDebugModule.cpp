@@ -14,6 +14,11 @@
 #include "TaskComplexGoToPointAndStandStill.h"
 #include "TaskSimpleStandStill.h"
 #include "Entity.h"
+#include "EntryExit.h"
+#include "EntryExitManager.h"
+#include "Pools/Pools.h"
+#include "Pools/PedPool.h"
+#include "extensions/LivingWorld/CityLifePolicy.h"
 
 #include <imgui.h>
 #include <cstdint>
@@ -124,6 +129,92 @@ bool HqTasksFree(CTaskManager& tasks) {
         !tasks.GetTaskPrimary(TASK_PRIMARY_PRIMARY) &&
         !tasks.GetTaskSecondary(TASK_SECONDARY_ATTACK) &&
         !tasks.GetTaskSecondary(TASK_SECONDARY_DUCK);
+}
+
+
+void RenderCityLife() {
+    namespace city = livingworld::city;
+    auto* player = FindPlayerPed();
+    if (!player) { ImGui::TextUnformatted("No player loaded."); return; }
+    const auto p = player->GetPosition();
+    const city::Point here{p.x,p.y,p.z,static_cast<int>(player->GetAreaCode())};
+    const auto hour = static_cast<unsigned>(CClock::GetGameClockHours());
+    ImGui::Text("GTA clock: %02u:00 | area %d", hour, here.area);
+    ImGui::TextWrapped("Native portals are discovered, not unlocked or modified. Counts are portal records, not unique buildings.");
+    if (auto* pool = CEntryExitManager::GetPool()) {
+        unsigned total=0, enabled=0, nearby=0;
+        for (auto& door : pool->GetAllValid()) {
+            ++total;
+            if (door.bEnableAccess && !door.bDeleteEnex && door.IsVisibleByTime()) ++enabled;
+            const auto v=door.GetPosition();
+            if (city::Near(here,{v.x,v.y,v.z,here.area},80.f,5.f)) ++nearby;
+        }
+        ImGui::Text("Native portals: %u | enabled/time-visible: %u | nearby coordinates: %u",total,enabled,nearby);
+        ImGui::TextWrapped("Nearby coordinates are not proof of access: stacked interiors, scripts and locks may prevent entry. Use the normal GTA marker.");
+        unsigned shown=0;
+        for (auto& door : pool->GetAllValid()) {
+            const auto v=door.GetPosition();
+            if (!city::Near(here,{v.x,v.y,v.z,here.area},80.f,5.f) || shown>=20) continue;
+            ++shown;
+            ImGui::Text("%.8s (%.1f, %.1f, %.1f) -> area %u | %s",door.m_Name,v.x,v.y,v.z,
+                static_cast<unsigned>(door.GetMyOrLinkedArea()),
+                door.bEnableAccess && !door.bDeleteEnex && door.IsVisibleByTime() ? "candidate" : "closed");
+        }
+    }
+    ImGui::Separator();
+    ImGui::TextUnformatted("Nearby native civilians");
+    const bool transitioning=CEntryExitManager::WeAreInInteriorTransition();
+    const bool safe=player->IsAlive()&&!player->bInVehicle&&player->GetWantedLevel()==0&&
+        !CTheScripts::IsPlayerOnAMission()&&!transitioning&&
+        LivingWorldDirectorDebugModule::HouseContextReady();
+    unsigned local=0;
+    CPed* closest=nullptr;
+    float best=10.f;
+    if (auto* pool=GetPedPool()) {
+        for (auto& ped:pool->GetAllValid()) {
+            if (&ped==player || !ped.IsCivilian() || !ped.IsAlive()) continue;
+            const auto q=ped.GetPosition();
+            const city::Point there{q.x,q.y,q.z,static_cast<int>(ped.GetAreaCode())};
+            if (city::Near(here,there,25.f,3.f)) ++local;
+            if (!safe || !city::Near(here,there,3.f,1.5f) ||
+                ped.bInVehicle || !ped.IsCreatedBy(PED_GAME) || ped.GetGroup() ||
+                LivingWorldDirectorDebugModule::IsHouseActorReserved(&ped) ||
+                !HqTasksFree(ped.GetTaskManager())) continue;
+            const float dx=p.x-q.x,dy=p.y-q.y,d=dx*dx+dy*dy;
+            if (d<best) {best=d;closest=&ped;}
+        }
+    }
+    ImGui::Text("Living civilians within 25m on same area/floor: %u",local);
+    ImGui::BeginDisabled(!closest);
+    if (ImGui::Button("Greet nearest available civilian")) {
+        // A short native animation only; no lasting pointer, dialogue audio or identity assignment.
+        if (closest) closest->GetTaskManager().SetTask(new CTaskSimpleChat{3'000u},TASK_PRIMARY_PRIMARY);
+    }
+    ImGui::EndDisabled();
+    ImGui::TextWrapped("Greeting is an animation request, not generated speech. Busy, grouped, mission and reserved actors are excluded.");
+    ImGui::Separator();
+    ImGui::TextUnformatted("City simulation preview (virtual, not spawned)");
+    static int selected=0;
+    if (ImGui::BeginCombo("Venue template",city::Venues[static_cast<unsigned>(selected)].name.data())) {
+        for (unsigned i=0;i<city::Venues.size();++i) {
+            if (ImGui::Selectable(city::Venues[i].name.data(),selected==static_cast<int>(i))) selected=static_cast<int>(i);
+        }
+        ImGui::EndCombo();
+    }
+    const auto v=static_cast<city::Venue>(selected);
+    const auto& spec=city::Venues[static_cast<unsigned>(selected)];
+    static bool invited=false,appointment=false,permission=false;
+    ImGui::Checkbox("Invitation (preview)",&invited);
+    ImGui::Checkbox("Appointment (preview)",&appointment);
+    ImGui::Checkbox("Permission (preview)",&permission);
+    ImGui::Text("Opening hours %02u-%02u | simulated occupants %u / %u",spec.opens,spec.closes,city::Occupancy(v,hour),spec.capacity);
+    ImGui::Text("Simulated access: %s",city::CanEnter(v,hour,invited,appointment,permission)?"allowed":"denied");
+    constexpr const char* roles[]{"Resident","Worker","Student","Visitor","Fisher","Service"};
+    for (unsigned i=0;i<6;++i) {
+        const auto activity=city::Routine(static_cast<city::Role>(i),hour);
+        ImGui::Text("%s: %s",roles[i],city::ActivityNames[static_cast<unsigned>(activity)].data());
+    }
+    ImGui::TextWrapped("Future authored building scenes will use these policies. No building model, child model, physical household or new entrance is created by this preview.");
 }
 
 const char* MeetingStateName(HqMeetingState state) {
@@ -505,6 +596,10 @@ void LivingWorldDirectorDebugModule::RenderWindow() {
         }
         ImGui::TextWrapped("Independent GPS contracts for recruited lieutenants; police, social and budget are simulated.");
         if (ImGui::BeginTabBar("WorldDirectorTabs")) {
+            if (ImGui::BeginTabItem("City life")) {
+                RenderCityLife();
+                ImGui::EndTabItem();
+            }
             if (ImGui::BeginTabItem("GPS contract")) {
                 RenderContracts();
                 ImGui::EndTabItem();
