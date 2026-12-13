@@ -211,7 +211,7 @@ void LivingWorldDirectorDebugModule::UpdateHeadquartersRoutine(
     if (SharedChauffeurService().service.Active() || m_Meeting.Active() || SharedHqConvoyOrder().Pending() ||
         SharedHqConvoyOrder().Dispatched() || !m_HqRoutine.Poll(now)) return;
     if (!playerAlive || scriptedMission || player->bInVehicle ||
-        player->GetWantedLevel() != 0 || !m_Headquarters.HasCenter() ||
+        player->GetWantedLevel() != eWantedLevel::WANTED_CLEAN || !m_Headquarters.HasCenter() ||
         m_World.Missions().State() == WorldMissionState::Active) return;
     // Do not interfere with any contract already accepted by CJ.
     for (const auto& entry : m_Lieutenants.Entries()) {
@@ -255,7 +255,7 @@ void LivingWorldDirectorDebugModule::UpdateHeadquartersRoutine(
 bool LivingWorldDirectorDebugModule::MeetingContextSafe(CPlayerPed* player) const {
     if (SharedChauffeurService().service.Active() || SharedHqConvoyOrder().Pending() || SharedHqConvoyOrder().Dispatched()) return false;
     if (!player || !player->IsAlive() || player->bInVehicle ||
-        CTheScripts::IsPlayerOnAMission() || player->GetWantedLevel() != 0 ||
+        CTheScripts::IsPlayerOnAMission() || player->GetWantedLevel() != eWantedLevel::WANTED_CLEAN ||
         !m_HasMeetingRoom || !m_Headquarters.HasCenter() ||
         !HeadquartersWithin(m_MeetingRoom, m_Headquarters.Center(), 120.f, 25.f) ||
         !HeadquartersWithin(ReadHeadquartersPosition(player), m_MeetingRoom, 35.f, 2.5f) ||
@@ -327,7 +327,7 @@ void LivingWorldDirectorDebugModule::UpdateTransportOrder(CPlayerPed* player, st
     const auto* office = m_Headquarters.Find(id);
     const auto* entry = m_Lieutenants.Find(id);
     bool safe = player && player->IsAlive() && !CTheScripts::IsPlayerOnAMission() &&
-        player->GetWantedLevel() == 0 && !m_Meeting.Active() &&
+        player->GetWantedLevel() == eWantedLevel::WANTED_CLEAN && !m_Meeting.Active() &&
         m_World.Missions().State() != WorldMissionState::Active &&
         office && office->duty == HeadquartersDuty::Transport && entry && entry->actor &&
         entry->actor->IsAlive() && player->GetPlayerGroup().GetMembership().IsFollower(entry->actor);
@@ -834,7 +834,7 @@ void LivingWorldDirectorDebugModule::RenderTransportOrders() {
         const auto* office = m_Headquarters.Find(id);
         const auto* entry = m_Lieutenants.Find(id);
         bool authorized = !SharedChauffeurService().service.Active() && office && office->duty == HeadquartersDuty::Transport &&
-            entry && entry->actor && player && player->GetWantedLevel() == 0 &&
+            entry && entry->actor && player && player->GetWantedLevel() == eWantedLevel::WANTED_CLEAN &&
             !m_Meeting.Active() && m_World.Missions().State() != WorldMissionState::Active &&
             IsBoundLieutenantReady(player, id) &&
             m_Headquarters.CanBriefAtOffice(id, ReadHeadquartersPosition(player),
