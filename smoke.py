@@ -1,0 +1,40 @@
+from playwright.sync_api import sync_playwright
+from pathlib import Path
+import os
+errors=[]
+with sync_playwright() as pw:
+ b=pw.chromium.launch(executable_path=os.getenv('CHROMIUM'),args=['--no-sandbox','--enable-unsafe-swiftshader','--use-angle=swiftshader'])
+ p=b.new_page(viewport={'width':960,'height':560})
+ p.on('pageerror',lambda e: errors.append(str(e.stack)[:500]))
+ p.on('console',lambda m: print(m.text[:340]) if m.type=='error' else None)
+ p.add_init_script("window.requestAnimationFrame=fn=>{window.frame=fn;return 1}")
+ p.goto(Path('LivingWorld.html').absolute().as_uri())
+ p.wait_for_function("window.fleet?.length===5",polling=100)
+ ev=p.evaluate
+ ev('''()=>{window.step=(n)=>{for(let i=0;i<n;i++)world.update(1/60,1/60)};step(150)}''')
+ print(ev('[player.position,...fleet.map(a=>a.v.position)]'))
+ print(ev('world.characters.length'))
+ def key(k):p.keyboard.press(k);ev('step(3)')
+ def click(t):p.get_by_text(t,exact=True).first.evaluate('b=>b.click()');ev('step(5)')
+ assert ev('fleet.every(a=>Math.abs(a.v.position.x-a.x)<.2&&a.v.position.y<1)')
+ print(ev('player.materials.map(m=>m.name)'),ev('fleet[0].v.materials.map(m=>m.name)'))
+ p.keyboard.down('w');ev('step(150)');p.keyboard.up('w');ev('step(35)')
+ assert ev('player.position.z<28')
+ print('walk',ev('player.position'))
+ ev('player.setPosition(0,1,19.5);step(60)')
+ print('door',ev('document.querySelector("#prompt").innerText'));key('e')
+ assert ev('!doors[11].visible')
+ key('m');click('Activités');click('Entraînement · 3');ev('step(60)')
+ print('gym',ev('document.querySelector("#prompt").innerText'));key('e')
+ print(ev('JSON.parse(localStorage.capAzur01).fitness'))
+ key('m');click('Voyage rapide');click('Garage');ev('step(45)')
+ print('garage',ev('player.position'));key('f');ev('step(300)')
+ assert ev('!!player.controlledObject')
+ print('board',ev('!!player.controlledObject'))
+ p.keyboard.down('w');ev('step(60)');p.keyboard.up('w')
+ print('drive',ev('fleet[1].v.position'))
+ assert ev('fleet[1].v.position.z>11')
+ p.reload();p.wait_for_function('window.fleet?.length===5',polling=100)
+ print('reload',ev('[doors[11].visible,JSON.parse(localStorage.capAzur01).fitness]'))
+ assert ev('!doors[11].visible && JSON.parse(localStorage.capAzur01).fitness===1')
+ assert not errors,errors[:2]

@@ -1,0 +1,17 @@
+{
+  "name": "living-world-3d",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "build": "python3 build.py",
+    "test": "python3 smoke.py"
+  },
+  "dependencies": {
+    "esbuild": "^0.28.2",
+    "jquery": "^3.8.0",
+    "lodash": "^4.18.1",
+    "sweetalert2": "^9.17.2",
+    "three": "^0.113.0",
+    "three-csm": "^1.0.2"
+  }
+}

@@ -1,0 +1,26 @@
+name: Cap Azur offline
+on:
+  push:
+    branches: [living-world-3d]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci && npm run build
+      - run: python3 -m pip install playwright && python3 -m playwright install --with-deps chromium
+      - run: python3 smoke.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LivingWorld-CapAzur
+          path: LivingWorld.html
+          if-no-files-found: error

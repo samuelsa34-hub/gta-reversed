@@ -1,0 +1,9 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><title>Living World • Cap Azur</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#112128;color:white;font:15px system-ui;overflow:hidden}#canvas{display:block}#loading-screen,#ui-container,.dg,#statsBox,#dat-gui-container{display:none!important}
+#hud{position:fixed;inset:0;pointer-events:none;z-index:5;background:linear-gradient(#00152075,transparent 23%,transparent 78%,#001520ac);text-shadow:0 2px 6px #0008}
+header,footer{position:absolute;left:3%;right:3%;display:flex;align-items:center;justify-content:space-between}header{top:5%}footer{bottom:4%;font-size:13px;font-weight:600}
+b,small{display:block;letter-spacing:3px;font-size:11px;color:#95ffdb;text-transform:uppercase}h1{font-size:27px;margin:3px 0;letter-spacing:-1px}#status{text-align:right;font-weight:650}#prompt,#msg{position:absolute;left:50%;transform:translateX(-50%);padding:11px 20px;background:#0a1c24e8;border-radius:9px;white-space:nowrap}#prompt{bottom:13%}#msg{top:19%;color:#96ffda}#msg:empty,#prompt:empty{display:none}
+#panel{position:fixed;z-index:8;inset:6% auto 6% 4%;width:min(510px,92%);background:#091e29f5;padding:26px;border-radius:18px;overflow:auto}button,input{font:inherit;background:#203943;color:white;border:0;border-radius:7px;margin:3px;padding:10px;cursor:pointer}button:hover,button.active{background:#96ffda;color:#092031}input{width:98%}p{line-height:1.55;color:#d2e0e6}#exit{float:right}#list button{display:block;width:98%;text-align:left}#list{max-height:40vh;overflow:auto}a{color:#96ffda}
+</style><body><div id="hud"><header><div><b>Living World　/　01</b><h1 id="area">Cap Azur</h1></div><div id="status"></div></header>
+<div id="msg">Chargement du domaine…</div><div id="prompt"></div><footer><span id="hint">ZQSD　Marcher　 ·　Maj　Courir　 ·　F　Monter　 ·　E　Action</span><span>M　Carte et activités　　H　Aide</span></footer></div><section id="panel" hidden></section>
