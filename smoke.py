@@ -38,3 +38,19 @@ with sync_playwright() as pw:
  print('reload',ev('[doors[11].visible,JSON.parse(localStorage.capAzur01).fitness]'))
  assert ev('!doors[11].visible && JSON.parse(localStorage.capAzur01).fitness===1')
  assert not errors,errors[:2]
+ ev('window.step=n=>{for(let i=0;i<n;i++)world.update(1/60,1/60)};step(100)')
+ key('m');click('Invités')
+ p.wait_for_function('world.characters.length===21',polling=100)
+ ev('step(60)')
+ key('m');click('Invités')
+ assert ev('world.characters.length===9')
+ for i,t in [(3,'Hélicoptère'),(4,'Avion')]:
+  key('m');click('Voyage rapide');click(t);ev('step(70)');key('f');ev('step(380)')
+  assert ev(f'player.controlledObject===fleet[{i}].v')
+  p.keyboard.down('Shift');ev('step(120)');p.keyboard.up('Shift')
+  assert ev('fleet[3].v.position.y>3' if i==3 else 'fleet[4].v.position.z>-56')
+  if i==3:
+   p.reload();p.wait_for_function('window.fleet?.length===5',polling=100)
+   ev('window.step=n=>{for(let i=0;i<n;i++)world.update(1/60,1/60)};step(100)')
+ assert not errors,errors[:2]
+ print('OK: doors, gym, car, persistence, guests, helicopter and airplane taxi')
