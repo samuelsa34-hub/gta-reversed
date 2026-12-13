@@ -65,7 +65,7 @@ bool IntegratedHouseTaskAllowed(CPed* actor, CPlayerPed* player, bool follower) 
     const auto& order = SharedHqConvoyOrder();
     return CanRequestIntegratedHouseTask({
         .safePlayer = player->IsAlive() && !player->bInVehicle &&
-            player->GetWantedLevel() == 0 && !CTheScripts::IsPlayerOnAMission(),
+            player->GetWantedLevel() == eWantedLevel::WANTED_CLEAN && !CTheScripts::IsPlayerOnAMission(),
         .directorReady = !follower || LivingWorldDirectorDebugModule::HouseContextReady(),
         .transportBusy = follower && (bridge.convoyRegistered || bridge.service.Active() ||
             order.Pending() || order.Dispatched()),
