@@ -207,7 +207,7 @@ void LivingWorldDirectorDebugModule::UpdateHeadquartersRoutine(
 ) {
     if (m_Meeting.Active() || !m_HqRoutine.Poll(now)) return;
     if (!playerAlive || scriptedMission || player->bInVehicle ||
-        player->GetWantedLevel() != 0 || !m_Headquarters.HasCenter() ||
+        player->GetWantedLevel() != eWantedLevel::WANTED_CLEAN || !m_Headquarters.HasCenter() ||
         m_World.Missions().State() == WorldMissionState::Active) return;
     // Do not interfere with any contract already accepted by CJ.
     for (const auto& entry : m_Lieutenants.Entries()) {
@@ -250,7 +250,7 @@ void LivingWorldDirectorDebugModule::UpdateHeadquartersRoutine(
 
 bool LivingWorldDirectorDebugModule::MeetingContextSafe(CPlayerPed* player) const {
     if (!player || !player->IsAlive() || player->bInVehicle ||
-        CTheScripts::IsPlayerOnAMission() || player->GetWantedLevel() != 0 ||
+        CTheScripts::IsPlayerOnAMission() || player->GetWantedLevel() != eWantedLevel::WANTED_CLEAN ||
         !m_HasMeetingRoom || !m_Headquarters.HasCenter() ||
         !HeadquartersWithin(m_MeetingRoom, m_Headquarters.Center(), 120.f, 25.f) ||
         !HeadquartersWithin(ReadHeadquartersPosition(player), m_MeetingRoom, 35.f, 2.5f) ||
