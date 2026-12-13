@@ -165,7 +165,7 @@ void LivingWorldGarageDebugModule::RenderWindow() {
             auto* p = FindPlayerPed();
             auto* car = FindPlayerVehicle(0, true);
             m_Status = p && p->IsAlive() && p->bInVehicle && p->m_pVehicle == car &&
-                car && !CTheScripts::IsPlayerOnAMission() && p->GetWantedLevel() == 0 &&
+                car && !CTheScripts::IsPlayerOnAMission() && p->GetWantedLevel() == eWantedLevel::WANTED_CLEAN &&
                 car->GetMoveSpeed().SquaredMagnitude2D() <= sq(0.02f) &&
                 BindSessionCar(car, m_SelectedId)
                 ? "Live identity explicitly confirmed for this session (model match, not plate proof)."
@@ -192,7 +192,7 @@ void LivingWorldGarageDebugModule::RenderWindow() {
                 player->m_pVehicle == car && car->IsAutomobile() && car->m_pDriver &&
                 car->m_pDriver != player && car->m_pDriver->IsAlive() &&
                 player->GetPlayerGroup().GetMembership().IsFollower(car->m_pDriver) &&
-                !CTheScripts::IsPlayerOnAMission() && player->GetWantedLevel() == 0 &&
+                !CTheScripts::IsPlayerOnAMission() && player->GetWantedLevel() == eWantedLevel::WANTED_CLEAN &&
                 static_cast<int>(player->GetAreaCode()) == 0 &&
                 static_cast<int>(car->GetAreaCode()) == 0 && !car->vehicleFlags.bEngineBroken &&
                 car->GetMoveSpeed().SquaredMagnitude2D() <= sq(0.02f) &&
@@ -258,7 +258,7 @@ void LivingWorldGarageDebugModule::RenderWindow() {
             !tradeCar->vehicleFlags.bIsRCVehicle && tradeCar->IsAutomobile() &&
             tradeCar->GetMoveSpeed().SquaredMagnitude2D() <= sq(0.02f) &&
             std::fabs(tradeCar->GetMoveSpeed().z) <= 0.02f &&
-            tradePlayer->GetWantedLevel() == 0 && !CTheScripts::IsPlayerOnAMission() &&
+            tradePlayer->GetWantedLevel() == eWantedLevel::WANTED_CLEAN && !CTheScripts::IsPlayerOnAMission() &&
             !tradeBridge.convoyRegistered && !tradeBridge.service.Active() && !tradeBridge.directorBusy &&
             !tradeOrder.Pending() && !tradeOrder.Dispatched() && !m_Fleet.Find(m_SelectedId) &&
             m_TradePrice > 0;
@@ -317,7 +317,7 @@ livingworld::VehicleAccessReading ReadAccess(CPlayerPed* player, CVehicle* car, 
     const auto& order = livingworld::SharedHqConvoyOrder();
     reading.exactIdentity = true; // Caller resolves registered native reference.
     reading.safePlayer = player->IsAlive() && !player->bInVehicle &&
-        player->GetWantedLevel() == 0 && !CTheScripts::IsPlayerOnAMission();
+        player->GetWantedLevel() == eWantedLevel::WANTED_CLEAN && !CTheScripts::IsPlayerOnAMission();
     reading.safeCar = !car->IsMissionVehicle() && car->GetStatus() != STATUS_WRECKED &&
         !car->vehicleFlags.bIsDrowning && !car->vehicleFlags.bIsRCVehicle &&
         !car->vehicleFlags.bIsLawEnforcer && !car->vehicleFlags.bIsAmbulanceOnDuty &&
@@ -507,7 +507,7 @@ bool LifeCarSafe(CVehicle* car) {
 bool LifeContextSafe(CPlayerPed* p) {
     const auto& bridge=livingworld::SharedChauffeurService();
     const auto& order=livingworld::SharedHqConvoyOrder();
-    return p && p->IsAlive() && p->GetWantedLevel()==0 && !CTheScripts::IsPlayerOnAMission() &&
+    return p && p->IsAlive() && p->GetWantedLevel()==eWantedLevel::WANTED_CLEAN && !CTheScripts::IsPlayerOnAMission() &&
         !bridge.convoyRegistered && !bridge.service.Active() && !bridge.directorBusy &&
         !order.Pending() && !order.Dispatched();
 }
