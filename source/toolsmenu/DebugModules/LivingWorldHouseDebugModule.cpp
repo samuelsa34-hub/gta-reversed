@@ -85,7 +85,7 @@ bool LivingWorldHouseDebugModule::ValidHouseholdBinding(const HouseholdBinding& 
     auto* player = FindPlayerPed();
     if (!item || !spot || !b.object || !player || m_ReadOnly ||
         !NearHouse(player, m_House) || !player->IsAlive() ||
-        player->GetWantedLevel() != 0 || CTheScripts::IsPlayerOnAMission() ||
+        player->GetWantedLevel() != eWantedLevel::WANTED_CLEAN || CTheScripts::IsPlayerOnAMission() ||
         static_cast<unsigned>(player->GetAreaCode()) != item->area ||
         static_cast<unsigned>(b.object->GetAreaCode()) != item->area ||
         static_cast<unsigned>(b.object->GetModelIndex()) != b.model ||
@@ -386,7 +386,7 @@ void LivingWorldHouseDebugModule::RenderHousehold() {
     const auto* itemSpot = m_House.Find(item->station);
     ImGui::BeginDisabled(bound || !freeSlot || m_ExpectedModel < 0 ||
         m_ExpectedModel > 65535 || !itemSpot || hh::Has(*item, hh::Pet) ||
-        !player || player->GetWantedLevel() != 0);
+        !player || player->GetWantedLevel() != eWantedLevel::WANTED_CLEAN);
     if (ImGui::Button("Bind selected item to matching loaded object")) {
         auto* obj = FindNearestObject(player, *itemSpot, m_ExpectedModel);
         bool duplicate = false;
