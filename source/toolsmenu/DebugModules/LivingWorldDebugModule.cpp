@@ -97,7 +97,7 @@ livingworld::ServicePoint ServicePosition(const CEntity* entity) {
 bool ServicePlayerSafe(const CPlayerPed* player) {
     return player && player->IsAlive() && !player->bInVehicle &&
         static_cast<int>(player->GetAreaCode()) == 0 &&
-        player->GetWantedLevel() == 0 && !CTheScripts::IsPlayerOnAMission();
+        player->GetWantedLevel() == eWantedLevel::WANTED_CLEAN && !CTheScripts::IsPlayerOnAMission();
 }
 
 bool ServiceCarReady(CVehicle* car, CPlayerPed* player) {
@@ -256,7 +256,7 @@ void LivingWorldDebugModule::Update() {
         const auto* cj = FindPlayerPed();
         const auto* car = m_Convoy.GetLeader();
         if (!cj || !cj->IsAlive() || CTheScripts::IsPlayerOnAMission() ||
-            cj->GetWantedLevel() != 0 || !car || !cj->bInVehicle || cj->m_pVehicle != car ||
+            cj->GetWantedLevel() != eWantedLevel::WANTED_CLEAN || !car || !cj->bInVehicle || cj->m_pVehicle != car ||
             !car->m_pDriver || car->m_pDriver == cj || !car->m_pDriver->IsAlive()) {
             m_Convoy.Hold();
             order.Finish(false);
@@ -389,7 +389,7 @@ void LivingWorldDebugModule::RenderWindow() {
                 dest.x, dest.y, dest.z, static_cast<unsigned>(order.Speed()));
             if (ImGui::Button("Confirm HQ order and dispatch")) {
                 const bool ready = !service.Active() && driverReady && cjReady && player && player->IsAlive() &&
-                    player->GetWantedLevel() == 0 && !CTheScripts::IsPlayerOnAMission() &&
+                    player->GetWantedLevel() == eWantedLevel::WANTED_CLEAN && !CTheScripts::IsPlayerOnAMission() &&
                     !m_Convoy.IsMoving();
                 if (order.CanDispatch(now, ready) && m_Convoy.DriveToWaypoint(
                     CVector{dest.x, dest.y, dest.z}, order.Speed())) {
