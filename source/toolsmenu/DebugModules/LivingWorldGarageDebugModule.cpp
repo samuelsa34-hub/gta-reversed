@@ -146,7 +146,7 @@ void LivingWorldGarageDebugModule::RenderWindow() {
                 player->m_pVehicle == car && car->IsAutomobile() && car->m_pDriver &&
                 car->m_pDriver != player && car->m_pDriver->IsAlive() &&
                 player->GetPlayerGroup().GetMembership().IsFollower(car->m_pDriver) &&
-                !CTheScripts::IsPlayerOnAMission() && player->GetWantedLevel() == 0 &&
+                !CTheScripts::IsPlayerOnAMission() && player->GetWantedLevel() == eWantedLevel::WANTED_CLEAN &&
                 static_cast<int>(player->GetAreaCode()) == 0 &&
                 static_cast<int>(car->GetAreaCode()) == 0 && !car->vehicleFlags.bEngineBroken &&
                 car->GetMoveSpeed().SquaredMagnitude2D() <= sq(0.02f) &&
