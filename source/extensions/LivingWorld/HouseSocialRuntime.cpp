@@ -70,7 +70,7 @@ HouseTaskBlock ClassifyHouseTask(CPed* actor, CPlayerPed* player, GateScope scop
     const bool shared = scope != GateScope::Guest;
     return ClassifyIntegratedHouseTask({
         .safePlayer = player->IsAlive() && !player->bInVehicle &&
-            player->GetWantedLevel() == 0 && !CTheScripts::IsPlayerOnAMission(),
+            player->GetWantedLevel() == eWantedLevel::WANTED_CLEAN && !CTheScripts::IsPlayerOnAMission(),
         .directorReady = !shared || LivingWorldDirectorDebugModule::HouseContextReady(),
         .transportBusy = shared && (bridge.convoyActive || bridge.service.Active() ||
             order.Pending() || order.Dispatched()),
