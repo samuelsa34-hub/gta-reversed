@@ -62,7 +62,7 @@ void LivingWorldGarageDebugModule::UpdateCrewPreview() {
     if (!m_CrewPreview.Active()) return;
     auto* player = FindPlayerPed();
     if (!player || !player->IsAlive() || player->bInVehicle ||
-        player->GetWantedLevel() != 0 || CTheScripts::IsPlayerOnAMission() ||
+        player->GetWantedLevel() != eWantedLevel::WANTED_CLEAN || CTheScripts::IsPlayerOnAMission() ||
         static_cast<int>(player->GetAreaCode()) != m_CrewPreviewArea) {
         ClearCrewPreview();
         return;
@@ -85,7 +85,7 @@ void LivingWorldGarageDebugModule::StartCrewPreview() {
         m_FacilityInterior.AmphibiousActive(m_FacilitySandbox)) return;
     auto* player = FindPlayerPed();
     if (!player || !player->IsAlive() || player->bInVehicle ||
-        player->GetWantedLevel() != 0 || CTheScripts::IsPlayerOnAMission()) return;
+        player->GetWantedLevel() != eWantedLevel::WANTED_CLEAN || CTheScripts::IsPlayerOnAMission()) return;
     const auto room = m_FacilityInterior.Room(m_FacilitySandbox);
     // Only ordinary indoor-style social spaces are previewable. No military actors.
     HouseStation station{};
@@ -338,7 +338,7 @@ void LivingWorldGarageDebugModule::RenderWindow() {
                 player->m_pVehicle == car && car->IsAutomobile() && car->m_pDriver &&
                 car->m_pDriver != player && car->m_pDriver->IsAlive() &&
                 player->GetPlayerGroup().GetMembership().IsFollower(car->m_pDriver) &&
-                !CTheScripts::IsPlayerOnAMission() && player->GetWantedLevel() == 0 &&
+                !CTheScripts::IsPlayerOnAMission() && player->GetWantedLevel() == eWantedLevel::WANTED_CLEAN &&
                 static_cast<int>(player->GetAreaCode()) == 0 &&
                 static_cast<int>(car->GetAreaCode()) == 0 && !car->vehicleFlags.bEngineBroken &&
                 car->GetMoveSpeed().SquaredMagnitude2D() <= sq(0.02f) &&

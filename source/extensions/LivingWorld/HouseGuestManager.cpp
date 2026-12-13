@@ -68,7 +68,7 @@ std::size_t HouseGuestManager::VisitorCount() const noexcept {
 
 std::size_t HouseGuestManager::Start(CPlayerPed* player, const HouseActivityPolicy& home,
                                     std::uint32_t now) {
-    if (!player || !player->IsAlive() || player->GetWantedLevel() != 0 || !home.HasHome()
+    if (!player || !player->IsAlive() || player->GetWantedLevel() != eWantedLevel::WANTED_CLEAN || !home.HasHome()
         || home.Spots().empty() || !PlayerNearHome(player, home)
         || CTheScripts::IsPlayerOnAMission() || m_Allocated >= MaxGuests
         || (m_Active && (GuestSessionExpired(now, m_StartedAt) ||
@@ -121,7 +121,7 @@ std::size_t HouseGuestManager::PopulateTo(
     CPlayerPed* player, const HouseActivityPolicy& home,
     std::uint32_t now, std::size_t target
 ) {
-    if (!player || !player->IsAlive() || player->bInVehicle || player->GetWantedLevel() != 0
+    if (!player || !player->IsAlive() || player->bInVehicle || player->GetWantedLevel() != eWantedLevel::WANTED_CLEAN
         || !home.HasHome() || home.Spots().empty()
         || !PlayerNearHome(player, home) || CTheScripts::IsPlayerOnAMission()
         || (m_Active && (GuestSessionExpired(now, m_StartedAt) ||
@@ -192,7 +192,7 @@ std::size_t HouseGuestManager::Dispatch(const HouseActivityPolicy& home) {
     auto* player = FindPlayerPed();
     if (!PlayerNearHome(player, home) || !player->IsAlive() ||
         static_cast<int>(player->GetAreaCode()) != m_HomeArea ||
-        player->GetWantedLevel() != 0) return 0;
+        player->GetWantedLevel() != eWantedLevel::WANTED_CLEAN) return 0;
     for (std::size_t i = 0; i < m_Allocated; ++i) {
         auto* guest = m_Guests[i];
         if (!guest) continue;
