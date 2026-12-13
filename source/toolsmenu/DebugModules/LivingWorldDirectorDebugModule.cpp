@@ -186,7 +186,7 @@ void LivingWorldDirectorDebugModule::UpdateHeadquartersRoutine(
 ) {
     if (!m_HqRoutine.Poll(now)) return;
     if (!playerAlive || scriptedMission || player->bInVehicle ||
-        player->GetWantedLevel() != 0 || !m_Headquarters.HasCenter() ||
+        player->GetWantedLevel() != eWantedLevel::WANTED_CLEAN || !m_Headquarters.HasCenter() ||
         m_World.Missions().State() == WorldMissionState::Active) return;
     // Do not interfere with any contract already accepted by CJ.
     for (const auto& entry : m_Lieutenants.Entries()) {
