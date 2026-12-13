@@ -128,7 +128,7 @@ bool LivingWorldHouseDebugModule::ValidHouseholdBinding(const HouseholdBinding& 
     auto* player = FindPlayerPed();
     if (!item || !spot || !b.object || !player || m_ReadOnly ||
         !NearHouse(player, m_House) || !player->IsAlive() ||
-        player->GetWantedLevel() != 0 || CTheScripts::IsPlayerOnAMission() ||
+        player->GetWantedLevel() != eWantedLevel::WANTED_CLEAN || CTheScripts::IsPlayerOnAMission() ||
         static_cast<unsigned>(player->GetAreaCode()) != item->area ||
         static_cast<unsigned>(b.object->GetAreaCode()) != item->area ||
         static_cast<unsigned>(b.object->GetModelIndex()) != b.model ||
@@ -164,7 +164,7 @@ void LivingWorldHouseDebugModule::Update() {
     auto* routinePlayer=FindPlayerPed();
     const bool localRoutine=(m_AutoPets||m_AutoClean) && routinePlayer &&
         NearHouse(routinePlayer,m_House) && routinePlayer->IsAlive() &&
-        routinePlayer->GetWantedLevel()==0 && !CTheScripts::IsPlayerOnAMission();
+        routinePlayer->GetWantedLevel()==eWantedLevel::WANTED_CLEAN && !CTheScripts::IsPlayerOnAMission();
     if (m_HouseClock.Observe(static_cast<int>(CClock::GetGameClockHours())*60+
         static_cast<int>(CClock::GetGameClockMinutes()),localRoutine)) {
         m_Household.RoutineHour(m_AutoPets,m_AutoClean,static_cast<int>(routinePlayer->GetAreaCode()));
@@ -451,7 +451,7 @@ void LivingWorldHouseDebugModule::RenderHousehold() {
     const auto* itemSpot = m_House.Find(item->station);
     ImGui::BeginDisabled(bound || !freeSlot || m_ExpectedModel < 0 ||
         m_ExpectedModel > 65535 || !itemSpot || hh::Has(*item, hh::Pet) ||
-        !player || player->GetWantedLevel() != 0);
+        !player || player->GetWantedLevel() != eWantedLevel::WANTED_CLEAN);
     if (ImGui::Button("Bind selected item to matching loaded object")) {
         auto* obj = FindNearestObject(player, *itemSpot, m_ExpectedModel);
         bool duplicate = false;
@@ -554,7 +554,7 @@ void LivingWorldHouseDebugModule::RenderHouseholdRoutines() {
     if (!ImGui::TreeNode("Linked household activities and routines")) return;
     auto* player=FindPlayerPed();
     const bool safe=player && NearHouse(player,m_House) && player->IsAlive() &&
-        player->GetWantedLevel()==0 && !CTheScripts::IsPlayerOnAMission();
+        player->GetWantedLevel()==eWantedLevel::WANTED_CLEAN && !CTheScripts::IsPlayerOnAMission();
     const auto local=[this,player,safe](unsigned id) {
         const auto* x=m_Household.Find(id);
         const auto* spot=x?m_House.Find(x->station):nullptr;
@@ -623,7 +623,7 @@ void LivingWorldHouseDebugModule::RenderEliteVillas() {
     ImGui::Text("Event: %s (%02u:00-%02u:00) | %s",v.event,v.eventStart,v.eventEnd,ev::EventActive(v,hour)?"active":"closed");
     auto* player=FindPlayerPed();
     const bool safe=player&&player->IsAlive()&&!player->bInVehicle&&
-        player->GetWantedLevel()==0&&!CTheScripts::IsPlayerOnAMission();
+        player->GetWantedLevel()==eWantedLevel::WANTED_CLEAN&&!CTheScripts::IsPlayerOnAMission();
     std::array<float,3> point{};
     unsigned area=0;
     if(player) {
