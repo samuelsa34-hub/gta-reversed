@@ -332,7 +332,7 @@ void LivingWorldHouseDebugModule::RenderWindow() {
 bool LivingWorldHouseDebugModule::HomeUtilityContext() const {
     auto* player=FindPlayerPed();
     return !m_ReadOnly&&player&&player->IsAlive()&&!player->bInVehicle&&
-        player->GetWantedLevel()==0&&!CTheScripts::IsPlayerOnAMission()&&
+        player->GetWantedLevel()==eWantedLevel::WANTED_CLEAN&&!CTheScripts::IsPlayerOnAMission()&&
         static_cast<int>(player->GetAreaCode())==m_HomeLifeArea&&NearHouse(player,m_House);
 }
 
@@ -342,7 +342,7 @@ bool LivingWorldHouseDebugModule::HomeLifeSafe(std::uint32_t id,int area) const 
     const auto& bridge=SharedChauffeurService();
     const auto& order=SharedHqConvoyOrder();
     if(m_ReadOnly||!spot||!player||!player->IsAlive()||player->bInVehicle||
-        player->GetWantedLevel()!=0||CTheScripts::IsPlayerOnAMission()||
+        player->GetWantedLevel()!=eWantedLevel::WANTED_CLEAN||CTheScripts::IsPlayerOnAMission()||
         !LivingWorldDirectorDebugModule::HouseContextReady()||bridge.service.Active()||
         order.Pending()||order.Dispatched()||area!=m_HomeLifeArea||
         static_cast<int>(player->GetAreaCode())!=area||!NearHouse(player,m_House))return false;
@@ -357,7 +357,7 @@ void LivingWorldHouseDebugModule::RenderHomeLife() {
     auto* player=FindPlayerPed();
     if(ImGui::Button("Confirm home game area at centre")){
         if(m_House.HasHome()&&player&&player->IsAlive()&&!player->bInVehicle&&
-            !CTheScripts::IsPlayerOnAMission()&&player->GetWantedLevel()==0){
+            !CTheScripts::IsPlayerOnAMission()&&player->GetWantedLevel()==eWantedLevel::WANTED_CLEAN){
             const auto p=player->GetPosition();const auto centre=m_House.Home();
             const auto dx=p.x-centre[0],dy=p.y-centre[1];
             if(dx*dx+dy*dy<=9.f&&std::fabs(p.z-centre[2])<=1.5f){
