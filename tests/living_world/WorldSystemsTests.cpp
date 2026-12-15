@@ -50,11 +50,19 @@ int main() {
     CHECK(!life.Restore(health));
     CHECK(life.FitnessLevel()==2);
     CHECK(life.Restore(life.State()));
-    static_assert(CanRecordParking({false,true,true,true,0}));
-    static_assert(CanRecordParking({false,true,true,true,1225.f}));
-    static_assert(!CanRecordParking({true,true,true,true,0}));
-    static_assert(!CanRecordParking({false,true,false,true,0}));
-    static_assert(!CanRecordParking({false,true,true,false,0}));
-    static_assert(!CanRecordParking({false,true,true,true,1225.1f}));
-    CHECK(!CanRecordParking({false,true,true,true,std::numeric_limits<float>::quiet_NaN()}));
+    // Parking is tied to this session's vehicle, not to the previous spot.
+    constexpr ParkingReading parked{
+        .missionActive = false, .carAvailable = true, .carStopped = true,
+        .matchingModel = true, .sameRegisteredVehicle = true
+    };
+    static_assert(CanRecordParking(parked));
+    constexpr auto denied = [](ParkingReading reading, bool ParkingReading::*field) {
+        reading.*field = !(reading.*field);
+        return !CanRecordParking(reading);
+    };
+    static_assert(denied(parked, &ParkingReading::missionActive));
+    static_assert(denied(parked, &ParkingReading::carAvailable));
+    static_assert(denied(parked, &ParkingReading::carStopped));
+    static_assert(denied(parked, &ParkingReading::matchingModel));
+    static_assert(denied(parked, &ParkingReading::sameRegisteredVehicle));
 }
