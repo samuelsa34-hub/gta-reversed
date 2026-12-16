@@ -12,7 +12,7 @@ namespace livingworld {
 namespace {
 
 bool HasNpcDriver(const CVehicle* vehicle) {
-    return vehicle && vehicle->m_pDriver && !vehicle->m_pDriver->IsPlayer();
+    return vehicle && vehicle->m_pDriver && !vehicle->m_pDriver->IsPlayer() && vehicle->m_pDriver->IsAlive();
 }
 
 std::uint8_t ClampCruiseSpeed(std::uint8_t speed) {
@@ -46,7 +46,7 @@ bool ConvoyRuntime::DriveToWaypoint(CVehicle* vehicle, const CVector& point, std
 }
 
 bool ConvoyRuntime::HoldVehicle(CVehicle* vehicle) {
-    if (!vehicle || !vehicle->m_pDriver) {
+    if (!HasNpcDriver(vehicle)) {
         return false;
     }
     // Same pattern the game uses to stop a car in place (see CCarAI::UpdateCarAI).

@@ -58,6 +58,18 @@ int main() {
     CHECK(ConvoyRuntime::HoldVehicle(&follower));
     CHECK(follower.m_autoPilot.m_nCarMission == MISSION_NONE && follower.m_autoPilot.m_nCruiseSpeed == 0);
     CHECK(!ConvoyRuntime::HoldVehicle(nullptr));
+    follower.m_pDriver = &player;
+    follower.m_autoPilot.SetCruiseSpeed(37);
+    follower.m_autoPilot.SetCarMission(MISSION_CRUISE);
+    CHECK(!ConvoyRuntime::HoldVehicle(&follower));
+    CHECK(follower.m_autoPilot.m_nCruiseSpeed == 37 && follower.m_autoPilot.m_nCarMission == MISSION_CRUISE);
+    CPed dead{};
+    dead.alive = false;
+    follower.m_pDriver = &dead;
+    CHECK(!ConvoyRuntime::HoldVehicle(&follower));
+    CHECK(!ConvoyRuntime::DriveToWaypoint(&follower, CVector{1.f,2.f,3.f}, 40));
+    CHECK(!ConvoyRuntime::FollowVehicle(&follower, &leader, 20.f, 40));
+    follower.m_pDriver = &npc;
 
     // Protect / Release
     CVehicle traffic{};

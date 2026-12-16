@@ -45,7 +45,7 @@ bool ConvoyManager::CanDrive() const {
     }
     for (std::size_t i = 0; i < m_Count; ++i) {
         const auto* vehicle = m_Vehicles[i];
-        if (!vehicle || !vehicle->m_pDriver || vehicle->vehicleFlags.bEngineBroken) {
+        if (!vehicle || !vehicle->m_pDriver || vehicle->m_pDriver->IsPlayer() || !vehicle->m_pDriver->IsAlive() || vehicle->vehicleFlags.bEngineBroken) {
             return false;
         }
     }

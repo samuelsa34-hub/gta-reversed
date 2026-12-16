@@ -40,6 +40,11 @@ int main() {
         first.m_pDriver = nullptr;
         CHECK(!convoy.DriveToWaypoint(CVector{20, 0, 0}));
         first.m_pDriver = &npc;
+        CPed dead{};
+        dead.alive = false;
+        first.m_pDriver = &dead;
+        CHECK(!convoy.DriveToWaypoint(CVector{20, 0, 0}));
+        first.m_pDriver = &npc;
         CHECK(!convoy.DriveToWaypoint(CVector{std::numeric_limits<float>::quiet_NaN(), 0, 0}));
         CHECK(CCarAI::driveCalls == 0);
         CHECK(convoy.DriveToWaypoint(CVector{100, 200, 0}, 45));
