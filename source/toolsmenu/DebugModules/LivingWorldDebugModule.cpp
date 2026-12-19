@@ -255,6 +255,19 @@ void LivingWorldDebugModule::Simulate() {
     // Drop destroyed vehicles first; promotes a new leader if needed.
     auto& order = livingworld::SharedHqConvoyOrder();
     order.Tick(static_cast<std::uint32_t>(CTimer::GetTimeInMS()));
+    // LW-023: an original mission must never meet Living World driving orders. Every
+    // convoy vehicle is handed back to the game (original owner and speed restored).
+    if (CTheScripts::IsPlayerOnAMission()) {
+        if (m_Convoy.GetVehicleCount() != 0) {
+            auto& bridge = livingworld::SharedChauffeurService();
+            if (bridge.service.Active()) bridge.service.Cancel();
+            if (order.Dispatched()) order.Finish(false);
+            m_Convoy.Clear();
+            PublishConvoyActivity();
+            m_Status = "An original mission started: convoy vehicles were handed back to the game.";
+        }
+        return;
+    }
     if (livingworld::SharedChauffeurService().service.Active()) {
         UpdateChauffeurService(static_cast<std::uint32_t>(CTimer::GetTimeInMS()));
         return;

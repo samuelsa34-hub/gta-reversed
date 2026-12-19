@@ -117,6 +117,7 @@ struct WorldSnapshot {
     bool paused{};
     bool cutscene{};
     bool loading{};
+    bool mission{};         //!< an original mission is running (does not stop Simulate)
 };
 
 constexpr Gate Evaluate(const WorldSnapshot& w) noexcept {
@@ -128,6 +129,39 @@ constexpr Gate Evaluate(const WorldSnapshot& w) noexcept {
     if (w.paused) return Gate::Paused;
     if (w.cutscene) return Gate::Cutscene;
     return Gate::Run;
+}
+
+//! LW-023/LW-025: player-triggered Living World actions are allowed only in a running,
+//! started session and never during an original mission. Simulate() keeps running during
+//! missions so that modules can hand their entities back.
+constexpr bool ActionsAllowed(Gate gate, bool sessionStarted, bool onMission) noexcept {
+    return gate == Gate::Run && sessionStarted && !onMission;
+}
+
+//! LW-030: where the game is, independently of the Living World mode.
+enum class Stage : std::uint8_t {
+    EngineInitialised, //!< engine and runtime up, no game world (main menu, boot)
+    WorldLoading,      //!< a game is being loaded or created
+    WorldLoaded,       //!< a world exists but is not playable now (menu, pause, cutscene)
+    SessionPlayable,   //!< the player is in control of a running world
+};
+
+constexpr Stage DetermineStage(WorldSnapshot w) noexcept {
+    if (w.loading) return Stage::WorldLoading;
+    if (!w.playerExists) return Stage::EngineInitialised;
+    w.modeActive = true;
+    w.modulesAttached = true;
+    return Evaluate(w) == Gate::Run ? Stage::SessionPlayable : Stage::WorldLoaded;
+}
+
+constexpr std::string_view StageName(Stage stage) noexcept {
+    switch (stage) {
+    case Stage::EngineInitialised: return "engine_initialised";
+    case Stage::WorldLoading: return "world_loading";
+    case Stage::WorldLoaded: return "world_loaded";
+    case Stage::SessionPlayable: return "session_playable";
+    }
+    return "engine_initialised";
 }
 
 constexpr std::string_view GateMessage(Gate gate) noexcept {

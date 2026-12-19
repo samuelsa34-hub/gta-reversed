@@ -45,6 +45,9 @@ struct State {
     bool startMarkerCleared{};
     std::string lastMessage{"no game started yet"};
     std::optional<json> hostSnapshot{}; // modules' state kept across an ImGui re-initialisation
+    json carriedModules = json::object(); // LW-022: states of this save, incl. disabled/unknown modules
+    Stage stage{Stage::EngineInitialised};
+    std::uint32_t cancelRetryUntil{};     // LW-027: retry refused task hand-backs until then
 };
 
 State& S() {
@@ -93,6 +96,7 @@ void WriteSessionFile(std::string_view state) {
         {"native_fixes", s.effective.nativeFixes},
         {"modules", modules},
         {"state", std::string{state}},
+        {"stage", std::string{StageName(s.stage)}},
         {"updated_utc", UtcNow()},
     };
     std::string error;
@@ -206,6 +210,7 @@ void StartSession(const session::StartRequest& request) {
     auto& s = S();
     ReleaseAllModuleReservations();
     s.host->RecreateLivingWorldModules();
+    s.carriedModules = json::object();
     if (request.kind == session::StartKind::NewGame) {
         s.lastMessage = "new game: Living World starts empty";
     } else {
@@ -232,6 +237,7 @@ void StartSession(const session::StartRequest& request) {
         }
         const auto verdict = session::Judge(exists, valid, savedHash, request.hashKnown, request.nativeHash);
         if (verdict == session::SidecarVerdict::Apply) ApplyModuleStates(modules);
+        if (session::CarryModuleStates(verdict)) s.carriedModules = modules; // LW-022
         s.lastMessage = std::string{session::VerdictMessage(verdict)};
     }
     NOTSA_LOG_INFO("Living World session {}: {}", s.tracker.Generation(), s.lastMessage);
@@ -239,7 +245,7 @@ void StartSession(const session::StartRequest& request) {
         std::error_code ec;
         fs::remove(s.root / "start.marker", ec);
         s.startMarkerCleared = true;
-        WriteSessionFile("playing");
+        WriteSessionFile("session_started");
     }
 }
 
@@ -253,6 +259,7 @@ WorldSnapshot Snapshot() {
     w.menuActive = FrontEndMenuManager.m_bMenuActive;
     w.paused = CTimer::GetIsPaused();
     w.cutscene = CCutsceneMgr::IsRunning() || CReplay::Mode == MODE_PLAYBACK;
+    w.mission = CTheScripts::IsPlayerOnAMission();
     return w;
 }
 
@@ -335,20 +342,44 @@ void OnCleanShutdown() {
 void Process() {
     ZoneScoped;
     auto& s = S();
-    if (!s.started || !s.host) {
+    if (!s.started) {
+        return;
+    }
+    const auto snapshot = Snapshot();
+    // LW-030: engine initialised / world loading / world loaded / session playable.
+    if (const auto stage = DetermineStage(snapshot); stage != s.stage) {
+        s.stage = stage;
+        WriteSessionFile(s.tracker.Started() ? "session_started" : "initialised");
+    }
+    if (!s.host) {
         s.gate = Gate::NoModules;
         return;
     }
-    // An original mission just started: hand back only what Living World still drives.
-    const bool onMission = CTheScripts::IsPlayerOnAMission();
+    const auto now = static_cast<std::uint32_t>(CTimer::GetTimeInMS());
+    // LW-024/LW-027: forget finished tasks every tick and end their task leases, so that
+    // a recorded task can only match the very task Living World issued.
+    reservation::SweepIssuedTasks();
+
+    // LW-023: an original mission just started: hand back only what Living World still
+    // drives. Refused hand-backs are retried every tick for up to 5 s.
+    const bool onMission = snapshot.mission;
     if (onMission && !s.wasOnMission && s.tracker.Started()) {
-        if (const auto n = reservation::CancelIssuedTasks()) {
-            NOTSA_LOG_INFO("Living World: {} task(s) it had issued were cancelled for an original mission", n);
+        s.cancelRetryUntil = now + 5'000u;
+    }
+    if (onMission && s.cancelRetryUntil && reservation::IssuedTasks().Count() != 0) {
+        const auto r = reservation::CancelIssuedTasks();
+        if (r.aborted) NOTSA_LOG_INFO("Living World: {} task(s) it had issued were handed back for an original mission", r.aborted);
+        if (r.refused && static_cast<std::int32_t>(now - s.cancelRetryUntil) >= 0) {
+            NOTSA_LOG_WARN("Living World: {} task(s) refused to stop for an original mission", r.refused);
+            s.cancelRetryUntil = 0;
+        } else if (!r.refused) {
+            s.cancelRetryUntil = 0;
         }
     }
+    if (!onMission) s.cancelRetryUntil = 0;
     s.wasOnMission = onMission;
 
-    s.gate = Evaluate(Snapshot());
+    s.gate = Evaluate(snapshot);
     if (s.gate != Gate::Run) {
         return;
     }
@@ -368,6 +399,7 @@ void OnWorldReset() {
     // Entities still exist at this point: release reservations before the world is torn down.
     reservation::ResetAll();
     s.tracker.OnWorldReset();
+    s.carriedModules = json::object();
     s.wasOnMission = false;
 }
 
@@ -386,16 +418,40 @@ void OnNativeSaved(const char* nativePath) {
         s.lastMessage = "native save could not be read back: Living World data NOT saved";
         return;
     }
+    // LW-022: keep the states of modules disabled in this run or unknown to this version.
+    json modules = s.carriedModules.is_object() ? s.carriedModules : json::object();
+    const json active = CollectModuleStates();
+    for (const auto& [id, state] : active.items()) modules[id] = state;
+    const auto target = s.root / "saves" / name;
+    // A companion file of another format (newer version) or unreadable is moved aside, never lost.
+    {
+        std::error_code ec;
+        const bool exists = fs::exists(target, ec);
+        bool parsed = false;
+        int format = 0;
+        if (exists) {
+            if (const auto text = ReadFile(target)) {
+                try { format = json::parse(*text).value("format", 0); parsed = true; } catch (const json::exception&) {}
+            }
+        }
+        if (session::MustPreserveBeforeOverwrite(exists, parsed, format)) {
+            auto aside = target;
+            aside += ".format" + std::to_string(format) + "-" + std::to_string(std::time(nullptr)) + ".kept";
+            fs::rename(target, aside, ec);
+            NOTSA_LOG_WARN("Living World: kept {} aside as {}", target.string(), aside.string());
+        }
+    }
     const json sidecar{
-        {"format", 1},
+        {"format", session::SidecarFormat},
         {"native_save", name.substr(0, name.size() - std::string_view{".lw.json"}.size())},
         {"native_hash", session::HashHex(*hash)},
         {"saved_utc", UtcNow()},
         {"mode", std::string{ModeName(s.effective.mode)}},
-        {"modules", CollectModuleStates()},
+        {"modules", modules},
     };
     std::string error;
-    if (WriteJson(s.root / "saves" / name, sidecar, error)) {
+    if (WriteJson(target, sidecar, error)) {
+        s.carriedModules = modules;
         s.lastMessage = "Living World data saved with " + std::string{sidecar["native_save"].get<std::string>()};
     } else {
         s.lastMessage = "Living World data NOT saved: " + error;
@@ -404,7 +460,13 @@ void OnNativeSaved(const char* nativePath) {
 }
 
 Gate CurrentGate() noexcept { return S().gate; }
-bool ActivitiesAllowed() noexcept { return S().gate == Gate::Run && S().tracker.Started(); }
+bool ActivitiesAllowed() noexcept {
+    // LW-025: evaluated live for every action, not from the last tick.
+    auto& s = S();
+    if (!s.started || !s.host) return false;
+    const auto snapshot = Snapshot();
+    return ActionsAllowed(Evaluate(snapshot), s.tracker.Started(), snapshot.mission);
+}
 std::uint32_t SessionGeneration() noexcept { return S().tracker.Generation(); }
 const std::string& LastSessionMessage() noexcept { return S().lastMessage; }
 
@@ -441,8 +503,11 @@ bool RenderBlockedWindow(const char* title, bool* open) {
     }
     ImGui::SetNextWindowSize({420.f, 120.f}, ImGuiCond_FirstUseEver);
     if (ImGui::Begin(title, open)) {
-        const auto& s = S();
-        const auto reason = s.gate == Gate::Run ? std::string_view{"the game session is starting"} : GateMessage(s.gate);
+        const auto snapshot = Snapshot();
+        const auto gate = Evaluate(snapshot);
+        const auto reason = gate != Gate::Run ? GateMessage(gate)
+            : snapshot.mission ? std::string_view{"an original mission is running"}
+            : std::string_view{"the game session is starting"};
         ImGui::TextWrapped("Living World is paused: %.*s.", static_cast<int>(reason.size()), reason.data());
         ImGui::TextWrapped("Actions resume automatically in a running game.");
     }

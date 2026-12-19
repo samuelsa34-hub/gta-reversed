@@ -1,5 +1,6 @@
 #include "../../source/extensions/LivingWorld/RuntimePolicy.h"
 #include "../../source/extensions/LivingWorld/SessionTracker.h"
+#include "../../source/extensions/LivingWorld/StreamingRetry.h"
 #include <iostream>
 #include <string>
 
@@ -102,6 +103,48 @@ int main() {
     CHECK(Judge(true, false, 0, true, 42) == SidecarVerdict::Corrupt);
     CHECK(Judge(true, true, 42, false, 0) == SidecarVerdict::Unverifiable);
     CHECK(!VerdictMessage(SidecarVerdict::HashMismatch).empty());
+
+    // --- LW-023 / LW-025 / LW-030 ----------------------------------------------------
+    CHECK(ActionsAllowed(Gate::Run, true, false));
+    CHECK(!ActionsAllowed(Gate::Run, true, true));    // original mission running
+    CHECK(!ActionsAllowed(Gate::Run, false, false));  // session not started yet
+    CHECK(!ActionsAllowed(Gate::Paused, true, false));
+    WorldSnapshot boot{};
+    CHECK(DetermineStage(boot) == Stage::EngineInitialised);
+    boot.loading = true;
+    CHECK(DetermineStage(boot) == Stage::WorldLoading);
+    WorldSnapshot world{false, false, true, true, false, false, false};
+    CHECK(DetermineStage(world) == Stage::WorldLoaded);        // menu open, even in original mode
+    world.menuActive = false;
+    CHECK(DetermineStage(world) == Stage::SessionPlayable);    // independent of mode and modules
+    world.cutscene = true;
+    CHECK(DetermineStage(world) == Stage::WorldLoaded);
+    CHECK(StageName(Stage::SessionPlayable) == "session_playable");
+
+    // --- LW-022 -----------------------------------------------------------------------
+    CHECK(CarryModuleStates(SidecarVerdict::Apply));
+    for (auto v : {SidecarVerdict::NoSidecar, SidecarVerdict::HashMismatch, SidecarVerdict::Unverifiable, SidecarVerdict::Corrupt})
+        CHECK(!CarryModuleStates(v));
+    CHECK(!MustPreserveBeforeOverwrite(false, false, 0));
+    CHECK(!MustPreserveBeforeOverwrite(true, true, 1));
+    CHECK(MustPreserveBeforeOverwrite(true, true, 2));   // written by a newer version
+    CHECK(MustPreserveBeforeOverwrite(true, false, 0));  // unreadable: keep it aside
+
+    // --- LW-026: streaming retry deadline is never extended ------------------------------
+    livingworld::StreamingRetry retry{};
+    CHECK(!retry.armed && !retry.Expired(0));
+    retry.Arm(12, 1'000);
+    CHECK(retry.armed && retry.target == 12 && retry.deadline == 11'000);
+    for (std::uint32_t now = 1'500; now < 11'000; now += 500) {
+        CHECK(!retry.Expired(now));
+        retry.Arm(12, now); // every retry re-arms: the deadline stays
+        CHECK(retry.deadline == 11'000);
+    }
+    CHECK(retry.Expired(11'000));
+    retry.Clear();
+    CHECK(!retry.armed);
+    retry.Arm(4, 0xFFFF'F000u);                   // CTimer wraps after ~49 days
+    CHECK(!retry.Expired(0xFFFF'FF00u) && !retry.Expired(0x0000'1000u) && retry.Expired(0x0000'2000u));
 
     std::cout << "runtime policy tests passed\n";
     return 0;

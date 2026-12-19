@@ -112,6 +112,19 @@ constexpr std::string_view VerdictMessage(SidecarVerdict v) noexcept {
     return "";
 }
 
+//! LW-022: whether the module states found in the companion file must be carried into
+//! the next save of this slot. Only data that belongs to this exact save is carried;
+//! states of modules disabled in this run, or unknown to this version, are then kept
+//! untouched next to the states of the active modules.
+constexpr bool CarryModuleStates(SidecarVerdict v) noexcept { return v == SidecarVerdict::Apply; }
+
+//! Companion files of another format version are never overwritten: before the first save
+//! of this slot they are moved aside (LW-022, version compatibility).
+inline constexpr int SidecarFormat = 1;
+constexpr bool MustPreserveBeforeOverwrite(bool exists, bool parsed, int format) noexcept {
+    return exists && (!parsed || format != SidecarFormat);
+}
+
 //! Hex form of a hash, as stored in the companion file.
 inline std::string HashHex(std::uint64_t h) {
     static constexpr char digits[] = "0123456789abcdef";
