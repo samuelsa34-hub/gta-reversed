@@ -14,6 +14,18 @@
 #include "TaskComplexGoToPointAndStandStill.h"
 #include "TaskSimpleStandStill.h"
 #include "Entity.h"
+#include "EntryExit.h"
+#include "EntryExitManager.h"
+#include "Pools/Pools.h"
+#include "Pools/PedPool.h"
+#include "Pools/ObjectPool.h"
+#include "Object.h"
+#include <cmath>
+#include "extensions/LivingWorld/CityLifePolicy.h"
+#include "extensions/LivingWorld/EmergencyServicePolicy.h"
+#include "extensions/LivingWorld/PoliceStationPolicy.h"
+#include "extensions/LivingWorld/PoliceNetworkPolicy.h"
+#include "extensions/LivingWorld/BuildingObjectState.h"
 
 #include <imgui.h>
 #include <cstdint>
@@ -124,6 +136,107 @@ bool HqTasksFree(CTaskManager& tasks) {
         !tasks.GetTaskPrimary(TASK_PRIMARY_PRIMARY) &&
         !tasks.GetTaskSecondary(TASK_SECONDARY_ATTACK) &&
         !tasks.GetTaskSecondary(TASK_SECONDARY_DUCK);
+}
+
+
+void RenderCityLife() {
+    namespace city = livingworld::city;
+    auto* player = FindPlayerPed();
+    if (!player) { ImGui::TextUnformatted("No player loaded."); return; }
+    const auto p = player->GetPosition();
+    const city::Point here{p.x,p.y,p.z,static_cast<int>(player->GetAreaCode())};
+    const auto hour = static_cast<unsigned>(CClock::GetGameClockHours());
+    ImGui::Text("GTA clock: %02u:00 | area %d", hour, here.area);
+    ImGui::TextWrapped("Native portals are discovered, not unlocked or modified. Counts are portal records, not unique buildings.");
+    if (auto* pool = CEntryExitManager::GetPool()) {
+        unsigned total=0, enabled=0, nearby=0;
+        for (auto& door : pool->GetAllValid()) {
+            ++total;
+            if (door.bEnableAccess && !door.bDeleteEnex && door.IsVisibleByTime()) ++enabled;
+            const auto v=door.GetPosition();
+            if (city::Near(here,{v.x,v.y,v.z,here.area},80.f,5.f)) ++nearby;
+        }
+        ImGui::Text("Native portals: %u | enabled/time-visible: %u | nearby coordinates: %u",total,enabled,nearby);
+        ImGui::TextWrapped("Nearby coordinates are not proof of access: stacked interiors, scripts and locks may prevent entry. Use the normal GTA marker.");
+        unsigned shown=0;
+        for (auto& door : pool->GetAllValid()) {
+            const auto v=door.GetPosition();
+            if (!city::Near(here,{v.x,v.y,v.z,here.area},80.f,5.f) || shown>=20) continue;
+            ++shown;
+            ImGui::Text("%.8s (%.1f, %.1f, %.1f) -> area %u | %s",door.m_Name,v.x,v.y,v.z,
+                static_cast<unsigned>(door.GetMyOrLinkedArea()),
+                door.bEnableAccess && !door.bDeleteEnex && door.IsVisibleByTime() ? "candidate" : "closed");
+        }
+    }
+    ImGui::Separator();
+    ImGui::TextUnformatted("Nearby native civilians");
+    const bool transitioning=CEntryExitManager::WeAreInInteriorTransition();
+    const bool safe=player->IsAlive()&&!player->bInVehicle&&player->GetWantedLevel()==eWantedLevel::WANTED_CLEAN&&
+        !CTheScripts::IsPlayerOnAMission()&&!transitioning&&
+        LivingWorldDirectorDebugModule::HouseContextReady();
+    unsigned local=0;
+    CPed* closest=nullptr;
+    float best=10.f;
+    if (auto* pool=GetPedPool()) {
+        for (auto& ped:pool->GetAllValid()) {
+            if (&ped==player || !ped.IsCivilian() || !ped.IsAlive()) continue;
+            const auto q=ped.GetPosition();
+            const city::Point there{q.x,q.y,q.z,static_cast<int>(ped.GetAreaCode())};
+            if (city::Near(here,there,25.f,3.f)) ++local;
+            if (!safe || !city::Near(here,there,3.f,1.5f) ||
+                ped.bInVehicle || !ped.IsCreatedBy(PED_GAME) || ped.GetGroup() ||
+                LivingWorldDirectorDebugModule::IsHouseActorReserved(&ped) ||
+                !HqTasksFree(ped.GetTaskManager())) continue;
+            const float dx=p.x-q.x,dy=p.y-q.y,d=dx*dx+dy*dy;
+            if (d<best) {best=d;closest=&ped;}
+        }
+    }
+    ImGui::Text("Living civilians within 25m on same area/floor: %u",local);
+    ImGui::BeginDisabled(!closest);
+    if (ImGui::Button("Greet nearest available civilian")) {
+        // A short native animation only; no lasting pointer, dialogue audio or identity assignment.
+        if (closest) closest->GetTaskManager().SetTask(new CTaskSimpleChat{3'000u},TASK_PRIMARY_PRIMARY);
+    }
+    ImGui::EndDisabled();
+    ImGui::TextWrapped("Greeting is an animation request, not generated speech. Busy, grouped, mission and reserved actors are excluded.");
+    ImGui::Separator();
+    ImGui::TextUnformatted("City simulation preview (virtual, not spawned)");
+    static int selected=0;
+    if (ImGui::BeginCombo("Venue template",city::Venues[static_cast<unsigned>(selected)].name.data())) {
+        for (unsigned i=0;i<city::Venues.size();++i) {
+            if (ImGui::Selectable(city::Venues[i].name.data(),selected==static_cast<int>(i))) selected=static_cast<int>(i);
+        }
+        ImGui::EndCombo();
+    }
+    const auto v=static_cast<city::Venue>(selected);
+    const auto& spec=city::Venues[static_cast<unsigned>(selected)];
+    static bool invited=false,appointment=false,permission=false;
+    ImGui::Checkbox("Invitation (preview)",&invited);
+    ImGui::Checkbox("Appointment (preview)",&appointment);
+    ImGui::Checkbox("Permission (preview)",&permission);
+    ImGui::Text("Opening hours %02u-%02u | simulated occupants %u / %u",spec.opens,spec.closes,city::Occupancy(v,hour),spec.capacity);
+    ImGui::Text("Simulated access: %s",city::CanEnter(v,hour,invited,appointment,permission)?"allowed":"denied");
+    constexpr const char* roles[]{"Resident","Worker","Student","Visitor","Fisher","Service"};
+    for (unsigned i=0;i<6;++i) {
+        const auto activity=city::Routine(static_cast<city::Role>(i),hour);
+        ImGui::Text("%s: %s",roles[i],city::ActivityNames[static_cast<unsigned>(activity)].data());
+    }
+    ImGui::TextUnformatted("Planned rooms (not geometry):");
+    const auto plan=city::Rooms(v);
+    for(const auto room:plan.rooms) if(!room.empty()) ImGui::BulletText("%s",room.data());
+    if(v==city::Venue::House || v==city::Venue::Apartment) {
+        static int homeId=1;
+        ImGui::InputInt("Virtual household ID",&homeId);
+        if(homeId<1) homeId=1;
+        for(unsigned slot=0;slot<6;++slot) {
+            const auto person=city::HouseholdMember(static_cast<std::uint32_t>(homeId),slot);
+            const auto activity=city::Routine(person.role,hour,person.offset);
+            ImGui::Text("Member %u | %s | %s | %s",slot+1,city::AgeName(person.age),
+                city::ActivityNames[static_cast<unsigned>(activity)].data(),
+                city::AtHome(person,hour)?"at home":"away");
+        }
+    }
+    ImGui::TextWrapped("Future authored building scenes will use these policies. No building model, child model, physical household or new entrance is created by this preview.");
 }
 
 const char* MeetingStateName(HqMeetingState state) {
@@ -517,6 +630,121 @@ void LivingWorldDirectorDebugModule::RenderWindow() {
         }
         ImGui::TextWrapped("Independent GPS contracts for recruited lieutenants; police, social and budget are simulated.");
         if (ImGui::BeginTabBar("WorldDirectorTabs")) {
+            if (ImGui::BeginTabItem("Native objects")) {
+                ImGui::TextWrapped("Live streamed objects; experimental ordinary swing-door nudge. No lock changes.");
+                auto* player=FindPlayerPed();
+                auto* pool=GetObjectPool();
+                if(player && pool && !CEntryExitManager::WeAreInInteriorTransition()){
+                    const auto p=player->GetPosition();
+                    unsigned count=0, shown=0;
+                    CObject* ordinaryDoor=nullptr;
+                    float nearest=2.25f;
+                    const bool safe=player->IsAlive()&&!player->bInVehicle&&
+                        player->GetWantedLevel()==eWantedLevel::WANTED_CLEAN&&!CTheScripts::IsPlayerOnAMission()&&
+                        LivingWorldDirectorDebugModule::HouseContextReady();
+                    for(auto& obj:pool->GetAllValid()){
+                        if(obj.GetAreaCode()!=player->GetAreaCode()) continue;
+                        const auto q=obj.GetPosition();
+                        const float dx=q.x-p.x,dy=q.y-p.y,dz=q.z-p.z;
+                        const float d=dx*dx+dy*dy+dz*dz;
+                        if(!std::isfinite(d)||d>100.f)continue;
+                        ++count;
+                        if(safe && d<nearest && std::fabs(dz)<1.f &&
+                            obj.m_nObjectType==OBJECT_GAME &&
+                            obj.m_nSpecialColResponseCase==COL_SPECIAL_RESPONSE_SWINGDOOR &&
+                            obj.m_nGarageDoorGarageIndex<0 && !obj.objectFlags.bIsBroken &&
+                            !obj.objectFlags.bIsDoorMoving && !obj.objectFlags.bIsPickup &&
+                            obj.physicalFlags.bDisableMoveForce && !obj.physicalFlags.bDisableCollisionForce &&
+                            !obj.physicalFlags.bAttachedToEntity && obj.GetIsStatic() &&
+                            obj.m_fHealth>0.f && obj.GetRwObject()){
+                            nearest=d;ordinaryDoor=&obj;
+                        }
+                        if(shown>=32)continue;
+                        ++shown;
+                        const bool swing=obj.m_nSpecialColResponseCase==COL_SPECIAL_RESPONSE_SWINGDOOR;
+                        const bool locked=obj.m_nSpecialColResponseCase==COL_SPECIAL_RESPONSE_LOCKDOOR;
+                        ImGui::Text("Model %u | %.1fm | %s | health %.0f",
+                            static_cast<unsigned>(obj.GetModelIndex()),std::sqrt(d),
+                            swing?"Swing door":locked?"Lock door":"Object",obj.m_fHealth);
+                        if(swing||locked) ImGui::Text("  Native door flag: %s",obj.objectFlags.bIsDoorOpen?"open":"closed");
+                    }
+                    ImGui::Text("Nearby streamed objects: %u (first 32 shown)",count);
+                    ImGui::BeginDisabled(!ordinaryDoor);
+                    if(ImGui::Button("Nudge ordinary swing door (experimental)") && ordinaryDoor){
+                        ordinaryDoor->SetIsStatic(false);
+                        ordinaryDoor->AddToMovingList();
+                        ordinaryDoor->GetTurnSpeed().z=0.025f;
+                    }
+                    ImGui::EndDisabled();
+                    ImGui::TextWrapped("Requests a small native rotation; no forced unlock, teleport or collision bypass. Result depends on physics.");
+                } else ImGui::TextUnformatted("World unavailable or transitioning.");
+                ImGui::EndTabItem();
+            }
+            if (ImGui::BeginTabItem("Building objects")) {
+                namespace ob = livingworld::objects;
+                static ob::Registry<210> registry{};
+                static int building=1, object=0;
+                constexpr const char* labels[]{"Door","Window","Cabinet","Light","Television","Chair","Bin"};
+                constexpr const char* actions[]{"Open","Close","Toggle","Sit","Stand","Deposit","Retrieve"};
+                ImGui::TextWrapped("Virtual object state; no native geometry or save integration.");
+                ImGui::SliderInt("Building",&building,1,30);
+                ImGui::Combo("Object",&object,labels,7);
+                const auto b=static_cast<unsigned>(building), id=static_cast<unsigned>(object+1);
+                registry.Add(b,id,static_cast<ob::Kind>(object));
+                if(auto* state=registry.Find(b,id)){
+                    for(unsigned i=0;i<7;++i)
+                        if(ImGui::Button(actions[i])) state->Apply(static_cast<ob::Action>(i));
+                    ImGui::Text("Open %d | Active %d | Occupied %d | Contents %u",state->open,state->active,state->occupied,state->contents);
+                }
+                ImGui::EndTabItem();
+            }
+            if (ImGui::BeginTabItem("Police network")) {
+                namespace pn = livingworld::network;
+                ImGui::TextWrapped("Virtual planning catalog; no physical sites or spawned fleets.");
+                static int selected=0;
+                ImGui::SliderInt("Facility",&selected,0,static_cast<int>(pn::Sites.size())-1);
+                const auto& site=pn::Sites[static_cast<unsigned>(selected)];
+                const auto p=pn::Capacity(site.kind);
+                ImGui::Text("%s / %s",site.region.data(),site.district.data());
+                ImGui::Text("Floors %u | Staff %u | Cars %u | Motorcycles %u",p.floors,p.staff,p.cars,p.motorcycles);
+                ImGui::Text("Heavy %u | Helicopters %u | Boats %u | Prestige %u",p.heavy,p.helicopters,p.boats,p.prestige);
+                ImGui::EndTabItem();
+            }
+            if (ImGui::BeginTabItem("Station preview")) {
+                namespace st = livingworld::station;
+                static st::Session session{};
+                ImGui::TextWrapped("Virtual story sandbox only; no native world effects.");
+                for (auto room:st::Rooms) ImGui::BulletText("%s",room.data());
+                if (ImGui::Button("Retrieve story prop")) session.Start(st::Mission::RetrieveProp);
+                if (ImGui::Button("Rescue ally story")) session.Start(st::Mission::RescueAlly);
+                if (ImGui::Button("Rival encounter story")) session.Start(st::Mission::RivalEncounter);
+                if (ImGui::Button("Place story token")) session.Start(st::Mission::PlaceStoryToken);
+                bool costume=session.costume;
+                if (ImGui::Checkbox("Story costume",&costume)) session.SetCostume(costume);
+                if (ImGui::Button("Simulate success")) session.StoryEvent(session.mission,true);
+                if (ImGui::Button("Simulate failure")) session.StoryEvent(session.mission,false);
+                if (ImGui::Button("Reset preview")) session.Reset();
+                ImGui::Text("Mission %u / phase %u / score %u",static_cast<unsigned>(session.mission),static_cast<unsigned>(session.phase),session.score);
+                ImGui::Separator();
+                for (auto action:st::VehicleActions) ImGui::BulletText("%s",action.data());
+                ImGui::EndTabItem();
+            }
+            if (ImGui::BeginTabItem("Emergency fleet")) {
+                namespace em = livingworld::emergency;
+                ImGui::TextWrapped("Proposed vehicle variants only: no DFF/TXD assets or native dispatch changes.");
+                constexpr const char* names[]{"Patrol","Interceptor","Showcase","Utility","Motorcycle","Air","Marine","Support","Medical","Fire"};
+                for (unsigned i=0;i<10;++i) {
+                    const auto unit=static_cast<em::Unit>(i);
+                    ImGui::Text("%s: %u",names[i],em::Count(unit));
+                    for (const auto& vehicle:em::Fleet)
+                        if (vehicle.unit==unit) ImGui::BulletText("%s",vehicle.name.data());
+                }
+                ImGui::EndTabItem();
+            }
+            if (ImGui::BeginTabItem("City life")) {
+                RenderCityLife();
+                ImGui::EndTabItem();
+            }
             if (ImGui::BeginTabItem("GPS contract")) {
                 RenderContracts();
                 ImGui::EndTabItem();
