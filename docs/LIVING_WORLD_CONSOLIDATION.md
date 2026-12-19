@@ -72,35 +72,26 @@ Les 52 têtes de PR ouvertes sont ancêtres de `consolidation-lots`.
 - `LivingWorldGarageDebugModule.cpp` (`safeCar`) : exception `IsKeptForCargo` (atelier véhicule).
 - `tests/living_world/CMakeLists.txt` : union des cibles et des `add_test`.
 
-## Validation
+## Validation (GitHub Actions, 2026-12-19)
 
-| Contrôle | Résultat | Où |
+| Révision | Contrôles | Résultat |
 |---|---|---|
-| CTest Living World | 51/51 réussis | local Linux (g++), `consolidation-lots` |
-| Tous les en-têtes LivingWorld compilés ensemble | 0 erreur | local, stubs de test |
-| `check_unity_duplicates.py` | aucun doublon | local |
-| Tests Python `tools/modern_vehicles` | réussis | local |
-| `validate_interactive_props.py`, `test_police_blockouts.py` | OK | local |
-| Windows x86 Debug/Release × Unity/NoUnity | **non exécutés** | voir blocage |
-| Analyse statique, CodeQL | **non exécutés** | voir blocage |
-| Essai en jeu | **non fait** | — |
+| ce4a0e0 (consolidation-lots) | Build Windows ×4 | échec : accolade manquante dans LivingWorldHouseDebugModule.cpp (fusion lot 5) |
+| 372dc37 (consolidation-lots, correctif) | Build Windows x86 Debug/Release × Unity/NoUnity, Static Analysis, portable checks, outils Python — push et pull_request | tout vert |
+| a6e2e4a (integration-v0.3 après PR #65, arbre = 372dc37) | mêmes contrôles, push et PR #25 | tout vert |
+| 132360e (engine-v0.2 après PR #25, arbre = a6e2e4a) | — | arbre identique à la révision validée |
 
-## Blocages
+Essais en jeu : **non faits**. Rien n'est déclaré jouable.
 
-1. **Résolu le 2026-12-19 à 09h35.** GitHub Actions ne se déclenchait plus depuis le
-   2026-12-13 11:50 UTC parce que GitHub avait désactivé les workflows de ce fork
-   (bannière « Workflows on this fork have been disabled », invisible depuis l'API).
-   Le jeton utilisé n'était pas en cause : c'est un jeton utilisateur d'application
-   GitHub agissant en tant que samuelsa34-hub, pas le GITHUB_TOKEN. Workflows réactivés
-   avec l'accord du propriétaire. `update-re-progress` ne se déclenche que sur un push
-   vers `master` (jamais fait) ; `docs` seulement sur `master` ou manuellement.
-2. Tant que les builds Windows n'ont pas tourné, `consolidation-lots` n'est pas fusionnée
-   dans `integration-v0.3`, et la PR #25 n'est pas fusionnée dans `engine-v0.2`.
+## État final
+
+- PR #65 fusionnée dans integration-v0.3 (a6e2e4a), PR #25 fusionnée dans engine-v0.2 (132360e).
+- 38 PR redondantes fermées avec commentaire (branches conservées). Seule la PR #1 → master reste ouverte, non fusionnée.
+- master inchangé (7beed6d).
+- GitHub Actions réactivé (workflows du fork désactivés par GitHub depuis le 13/12).
+  `update-re-progress` ne se déclenche que sur un push vers master, jamais effectué.
 
 ## Prochaines opérations
 
-1. Rétablir GitHub Actions, puis relancer les builds sur `consolidation-lots`.
-2. Corriger les erreurs MSVC éventuelles sur cette branche (commits supplémentaires, sans force-push).
-3. Fusionner la PR `consolidation-lots` → `integration-v0.3`, puis la PR #25 → `engine-v0.2`.
-4. Fermer les PR empilées devenues ancêtres, avec un lien vers la consolidation.
-5. Essais en jeu (checklists dans les docs de chaque module) avant toute mention « jouable ».
+1. Essais en jeu module par module (checklists des docs de chaque module).
+2. Reprendre les nouvelles fonctionnalités sur des branches partant d'engine-v0.2.
