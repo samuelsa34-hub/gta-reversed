@@ -2,6 +2,7 @@
 #include "TaskComplexDrivePointRoute.h"
 #include "TaskComplexDriveToPoint.h"
 #include "extensions/LivingWorld/RouteSafety.h"
+#include "extensions/LivingWorld/NativeFixes.h"
 
 void CTaskComplexDrivePointRoute::InjectHooks() {
     RH_ScopedVirtualClass(CTaskComplexDrivePointRoute, 0x86ebf8, 11);
@@ -50,15 +51,29 @@ CTaskComplexDrivePointRoute::~CTaskComplexDrivePointRoute() {
 }
 
 CTask* CTaskComplexDrivePointRoute::CreateTaskForCurrentPoint() const {
-    if (!m_route || !livingworld::HasRoutePoint(m_currPtIdx, m_route->m_NumEntries)) {
+    // Memory protection (every mode): no route, or an index past the fixed array.
+    if (!m_route || !livingworld::CanReadRouteEntry(m_currPtIdx, (uint32)m_route->m_Entries.size())) {
         return nullptr;
     }
-    return new CTaskComplexDriveToPoint{ m_veh, (*m_route)[m_currPtIdx], m_cruiseSpeed, (int32)m_mode, m_desiredCarModel, m_targetRadius, m_drivingStyle };
+    // Living World opt-in fix (LW-001), off by default: never drive to a point past the route.
+    if (livingworld::nativefix::PointRouteStopsAtLastPoint.load(std::memory_order_relaxed)
+        && !livingworld::HasRoutePoint(m_currPtIdx, m_route->m_NumEntries)) {
+        return nullptr;
+    }
+    // Reference engine reads (*m_route)[m_currPtIdx]; read the array slot directly so that the
+    // stale entry just past the route (as in 7beed6d) does not index the bounded range view.
+    return new CTaskComplexDriveToPoint{ m_veh, m_route->m_Entries[m_currPtIdx], m_cruiseSpeed, (int32)m_mode, m_desiredCarModel, m_targetRadius, m_drivingStyle };
 }
 
 // 0x63CF90
 CTask* CTaskComplexDrivePointRoute::CreateNextSubTask(CPed* ped) {
-    if (!m_route || !livingworld::AdvanceRoutePoint(m_currPtIdx, m_route->m_NumEntries)) {
+    if (!m_route) {
+        return nullptr; // memory protection
+    }
+    const bool advanced = livingworld::nativefix::PointRouteStopsAtLastPoint.load(std::memory_order_relaxed)
+        ? livingworld::AdvanceRoutePoint(m_currPtIdx, m_route->m_NumEntries)
+        : livingworld::AdvanceRoutePointOriginal(m_currPtIdx, m_route->m_NumEntries, (uint32)m_route->m_Entries.size());
+    if (!advanced) {
         return nullptr;
     }
 

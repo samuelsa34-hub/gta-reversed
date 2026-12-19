@@ -210,10 +210,40 @@ def extract_verified(archive: Path, manifest: Manifest, destination: Path) -> No
         raise ReleaseError("archive content failed verification: " + "; ".join(problems))
 
 
-def fetch_into_cache(client: ReleaseClient, installer, tag: str | None = None) -> Manifest:
-    """Download a validated release (latest when tag is None) into the installer's cache."""
+def verify_attestation(path: Path, repo: str, runner=None) -> tuple[str, str]:
+    """GitHub build-provenance attestation of a downloaded file, via the GitHub CLI.
+    Returns ("verified" | "failed" | "unavailable", detail)."""
+    import shutil as _shutil
+    import subprocess
+    if runner is None:
+        if not _shutil.which("gh"):
+            return "unavailable", "GitHub CLI (gh) not installed: provenance not checked"
+        runner = subprocess.run
+    try:
+        result = runner(["gh", "attestation", "verify", str(path), "--repo", repo],
+                        capture_output=True, text=True, timeout=120, check=False)
+    except (OSError, subprocess.SubprocessError) as exc:
+        return "unavailable", f"gh attestation could not run: {exc}"
+    if result.returncode == 0:
+        return "verified", "GitHub attestation verified for " + path.name
+    detail = (result.stderr or result.stdout or "").strip().splitlines()
+    text = detail[-1] if detail else f"exit code {result.returncode}"
+    if "auth" in text.lower() or "login" in text.lower():
+        return "unavailable", f"gh is not signed in: {text}"
+    return "failed", text
+
+
+def fetch_into_cache(client: ReleaseClient, installer, tag: str | None = None,
+                     attest=None, require_attestation: bool = False, log=lambda m: None) -> Manifest:
+    """Download a validated release (latest when tag is None) into the installer's cache.
+    The archive's GitHub attestation is checked when possible; a failed attestation is
+    always fatal, a missing tool only when require_attestation is set."""
     release, manifest = client.find(tag) if tag else client.latest()
     with tempfile.TemporaryDirectory(prefix="lw-launcher-") as tmp:
         files = client.download(release, manifest, Path(tmp))
+        status, detail = (attest or (lambda p: verify_attestation(p, client.repo)))(Path(tmp) / release.archive_name)
+        log(f"Provenance: {detail}")
+        if status == "failed" or (status != "verified" and require_attestation):
+            raise ReleaseError(f"provenance check failed for {release.tag}: {detail}")
         installer.cache_version(manifest, files)
     return manifest

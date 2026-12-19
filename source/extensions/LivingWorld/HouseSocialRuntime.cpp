@@ -1,4 +1,5 @@
 #include "StdInc.h"
+#include "ReservationHooks.h"
 #include "HouseSocialRuntime.h"
 #include "HouseTaskGate.h"
 #include "ChauffeurService.h"
@@ -128,6 +129,7 @@ bool RequestGangHouseActivity(CPed* follower, CPlayerPed* player, const HouseSpo
         new CTaskComplexGoToPointAndStandStill{PEDMOVE_WALK, target, 1.25f, 2.f, false, false},
         action
     }, TASK_PRIMARY_PRIMARY);
+    reservation::NoteTask(follower, reservation::Owner::House);
     return true;
 }
 
@@ -149,6 +151,7 @@ bool RequestHomeGuestActivity(CPed* guest, const HouseSpot& spot, int homeArea) 
         new CTaskComplexGoToPointAndStandStill{PEDMOVE_WALK, target, 1.25f, 2.f, false, false},
         action
     }, TASK_PRIMARY_PRIMARY);
+    reservation::NoteTask(guest, reservation::Owner::House);
     return true;
 }
 
@@ -169,6 +172,7 @@ bool RequestPlayerHouseActivity(CPlayerPed* player, const HouseSpot& spot, House
     auto* action = MakeIdleAction(spot.type);
     if (!action) return false;
     player->GetTaskManager().SetTask(action, TASK_PRIMARY_PRIMARY);
+    reservation::NoteTask(player, reservation::Owner::House);
     Report(HouseTaskBlock::None, reason);
     return true;
 }

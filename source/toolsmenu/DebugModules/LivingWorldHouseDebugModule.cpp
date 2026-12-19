@@ -1,4 +1,5 @@
 #include "StdInc.h"
+#include "extensions/LivingWorld/LivingWorldRuntime.h"
 #include "LivingWorldHouseDebugModule.h"
 #include "LivingWorldDirectorDebugModule.h"
 #include "extensions/LivingWorld/ChauffeurService.h"
@@ -186,7 +187,7 @@ std::size_t LivingWorldHouseDebugModule::AssignFollowers() {
     return sent;
 }
 
-void LivingWorldHouseDebugModule::Update() {
+void LivingWorldHouseDebugModule::Simulate() {
     for (auto& b : m_HouseholdBindings) if (b.item && !ValidHouseholdBinding(b)) ClearHouseholdBinding(b);
     if (m_ReadOnly) {
         ClearEstateProps();
@@ -216,6 +217,9 @@ void LivingWorldHouseDebugModule::Update() {
     if(!m_HomeSession.Active())m_ActivityProp=-1;
     const bool previouslyActive = m_Guests.Active();
     m_Guests.Update(FindPlayerPed(), m_House, now);
+    if (m_Guests.Pending() && m_Guests.PumpPending(FindPlayerPed(), m_House, now)) {
+        m_Status = "Guests arrived once their models finished streaming.";
+    }
     if (previouslyActive && !m_Guests.Active()) {
         m_Status = "Estate guest session ended; NPC ownership returned to GTA.";
     }
@@ -242,6 +246,7 @@ void LivingWorldHouseDebugModule::RenderMenuEntry() {
 
 void LivingWorldHouseDebugModule::RenderWindow() {
     if (!m_IsOpen) return;
+    if (livingworld::runtime::RenderBlockedWindow("Living World - House Party (experimental)", &m_IsOpen)) return;
 
     ImGui::SetNextWindowSize({540.f, 480.f}, ImGuiCond_FirstUseEver);
     if (ImGui::Begin("Living World - House Party (experimental)", &m_IsOpen)) {
@@ -331,6 +336,7 @@ void LivingWorldHouseDebugModule::RenderWindow() {
                 static_cast<std::uint32_t>(CTimer::GetTimeInMS()), 12);
             m_HasGuestDispatch = false;
             m_Status = added ? "Built-in GTA civilians invited; count shown above. Real NPC tasks requested."
+                : m_Guests.Pending() ? "Guest models are streaming; guests arrive within a few seconds."
                 : "No new guests: need >=4 activity stations, nearby CJ, off mission, and free ped-pool slots.";
         }
         ImGui::SameLine();
@@ -339,6 +345,7 @@ void LivingWorldHouseDebugModule::RenderWindow() {
                 static_cast<std::uint32_t>(CTimer::GetTimeInMS()), 24);
             m_HasGuestDispatch = false;
             m_Status = added ? "Additional civilians invited, capped at 24 and engine-safe pool reserve."
+                : m_Guests.Pending() ? "Guest models are streaming; guests arrive within a few seconds."
                 : "No new guests: need >=8 marked stations and sufficient free ped-pool slots.";
         }
         if (ImGui::Button("Release temporary guest activities")) {

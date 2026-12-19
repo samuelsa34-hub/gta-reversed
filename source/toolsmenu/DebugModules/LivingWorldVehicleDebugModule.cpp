@@ -1,4 +1,6 @@
 #include "StdInc.h"
+#include "extensions/LivingWorld/LivingWorldRuntime.h"
+#include "extensions/LivingWorld/ReservationHooks.h"
 
 #include "LivingWorldVehicleDebugModule.h"
 #include "extensions/LivingWorld/ConvoyRuntime.h"
@@ -96,6 +98,8 @@ LivingWorldVehicleDebugModule::Tracked* LivingWorldVehicleDebugModule::Find(cons
 LivingWorldVehicleDebugModule::Tracked* LivingWorldVehicleDebugModule::Track(CVehicle* vehicle) {
     if (auto* existing = Find(vehicle)) return existing;
     if (!vehicle) return nullptr;
+    // A vehicle driven by another Living World module (convoy, chauffeur) is not a workshop car.
+    if (!livingworld::reservation::Allowed(vehicle, livingworld::reservation::Owner::Workshop)) return nullptr;
     // Reuse a free slot, else recycle a slot with no cargo.
     Tracked* slot = nullptr;
     for (auto& t : m_Tracked) if (!t.vehicle) { slot = &t; break; }
@@ -118,6 +122,7 @@ void LivingWorldVehicleDebugModule::ReleaseSlot(Tracked& t) {
     if (t.vehicle && t.protectedByUs && t.vehicle->IsMissionVehicle()) {
         t.vehicle->SetVehicleCreatedBy(static_cast<eVehicleCreatedBy>(t.originalCreatedBy));
     }
+    livingworld::reservation::Release(t.vehicle, livingworld::reservation::Owner::Workshop);
     CEntity::SafeCleanUpRef(t.vehicle);
     t = Tracked{};
 }
@@ -126,6 +131,9 @@ void LivingWorldVehicleDebugModule::ReleaseSlot(Tracked& t) {
 // streamer does not delete it with CJ's weapons, money or a body inside.
 void LivingWorldVehicleDebugModule::UpdateProtection(Tracked& t) {
     if (!t.vehicle) return;
+    using livingworld::reservation::Owner;
+    if (t.HasCargo()) livingworld::reservation::TryReserve(t.vehicle, Owner::Workshop);
+    else livingworld::reservation::Release(t.vehicle, Owner::Workshop);
     if (t.HasCargo()) {
         if (!t.vehicle->IsMissionVehicle()) {
             if (!t.protectedByUs) t.originalCreatedBy = static_cast<std::uint8_t>(t.vehicle->GetCreatedBy());
@@ -246,7 +254,7 @@ void LivingWorldVehicleDebugModule::Complete() {
 
 // --- Update -------------------------------------------------------------------------
 
-void LivingWorldVehicleDebugModule::Update() {
+void LivingWorldVehicleDebugModule::Simulate() {
     // Vehicles the game destroyed: their registered reference is now null.
     for (auto& t : m_Tracked) {
         if (!t.vehicle && t.HasCargo()) {
@@ -523,6 +531,7 @@ void LivingWorldVehicleDebugModule::RenderBodies(Tracked& t, VehicleZone zone, C
 
 void LivingWorldVehicleDebugModule::RenderWindow() {
     if (!m_IsOpen) return;
+    if (livingworld::runtime::RenderBlockedWindow("Living World - Vehicle Workshop (experimental)", &m_IsOpen)) return;
     ImGui::SetNextWindowSize({560.f, 620.f}, ImGuiCond_FirstUseEver);
     if (ImGui::Begin("Living World - Vehicle Workshop (experimental)", &m_IsOpen)) {
         auto* player = FindPlayerPed();

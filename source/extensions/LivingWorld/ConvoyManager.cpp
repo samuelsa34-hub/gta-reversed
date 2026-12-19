@@ -5,6 +5,7 @@
 #include "EscortRecoveryPolicy.h"
 #include "ConvoySecurityPolicy.h"
 #include "Entity.h"
+#include "ReservationHooks.h"
 
 #include <cmath>
 
@@ -23,6 +24,10 @@ bool ConvoyManager::AddVehicle(CVehicle* vehicle) {
     // Aircraft, boats, trains and trailers would crash, beach or derail.
     const auto kind = ConvoyRuntime::Classify(vehicle);
     if (m_Count == 0 ? !CanLeadConvoy(kind) : !CanEscort(kind)) {
+        return false;
+    }
+    // One Living World owner per vehicle (e.g. not a workshop car holding cargo).
+    if (!reservation::TryReserve(vehicle, reservation::Owner::Convoy)) {
         return false;
     }
 
@@ -250,6 +255,7 @@ void ConvoyManager::Clear() {
     for (std::size_t i = 0; i < m_Count; ++i) {
         if (m_Vehicles[i]) {
             ConvoyRuntime::ReleaseVehicle(m_Vehicles[i], m_OriginalCreatedBy[i], m_OriginalCruiseSpeed[i]);
+            reservation::Release(m_Vehicles[i], reservation::Owner::Convoy);
         }
     }
     for (auto& vehicle : m_Vehicles) {

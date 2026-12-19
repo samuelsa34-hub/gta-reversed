@@ -18,7 +18,9 @@ struct CPed {
     bool IsPlayer() const { return isPlayer; }
 };
 
+struct CVehicle;
 struct MockAutoPilot {
+    CVehicle* m_TargetEntity{};
     std::uint8_t m_nCruiseSpeed{};
     eCarMission m_nCarMission{MISSION_UNSET_FOR_TESTS};
     void SetCruiseSpeed(std::uint32_t v) { m_nCruiseSpeed = static_cast<std::uint8_t>(v); }

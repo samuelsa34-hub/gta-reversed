@@ -25,7 +25,8 @@ public:
     static bool SpendVehicleBudget(std::uint64_t amount) noexcept;
     static bool CreditVehicleBudget(std::uint64_t amount) noexcept;
     ~LivingWorldDirectorDebugModule() override;
-    void Update() override;
+    void Simulate() override;
+    bool IsLivingWorld() const override { return true; }
     void RenderMenuEntry() override;
     void RenderWindow() override;
     json Serialize() const override;

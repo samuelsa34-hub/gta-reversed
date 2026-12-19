@@ -35,3 +35,22 @@ jobs:
         run: cmake --build build/lw-tests --parallel
       - name: Run tests
         run: ctest --test-dir build/lw-tests --output-on-failure
+
+  portable-sanitizers:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install JSON test dependency
+        run: sudo apt-get update && sudo apt-get install -y nlohmann-json3-dev
+      - name: Configure tests with ASan, UBSan and LSan
+        run: >
+          cmake -S tests/living_world -B build/lw-sanitizers -DCMAKE_BUILD_TYPE=Debug -DLIVING_WORLD_REQUIRE_JSON=ON
+          "-DCMAKE_CXX_FLAGS=-fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=undefined"
+          "-DCMAKE_EXE_LINKER_FLAGS=-fsanitize=address,undefined"
+      - name: Build tests
+        run: cmake --build build/lw-sanitizers --parallel
+      - name: Run tests
+        env:
+          ASAN_OPTIONS: detect_leaks=1:abort_on_error=1
+          UBSAN_OPTIONS: print_stacktrace=1:halt_on_error=1
+        run: ctest --test-dir build/lw-sanitizers --output-on-failure

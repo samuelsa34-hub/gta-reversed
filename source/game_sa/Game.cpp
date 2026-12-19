@@ -1,6 +1,7 @@
 #include "StdInc.h"
 
 #include "UIRenderer.h"
+#include "extensions/LivingWorld/LivingWorldRuntime.h"
 
 #include "DecisionMakers/DecisionMakerTypesFileLoader.h"
 #include "WaterCannons.h"
@@ -294,6 +295,7 @@ bool CGame::Shutdown() {
 
 // 0x53C550
 void CGame::ShutDownForRestart() {
+    livingworld::runtime::OnWorldReset(); // NOTSA: release Living World reservations before the world goes
     D3DResourceSystem::SetUseD3DResourceBuffering(false);
     CVehicleRecording::ShutDown();
     CReplay::FinishPlayback();
@@ -857,6 +859,9 @@ void CGame::Process() {
         g_interiorMan.Update();
         g_procObjMan.Update();
         g_waterCreatureMan.Update(CTimer::GetTimeStepInSeconds());
+
+        // NOTSA: Living World simulation (game tick, not render loop). Gated internally.
+        livingworld::runtime::Process();
     }
     CWaterLevel::PreRenderWater();
 }

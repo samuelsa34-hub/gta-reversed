@@ -2,6 +2,7 @@
 
 #include "HouseActivityPolicy.h"
 #include "HomeGuestPolicy.h"
+#include "EntityReservations.h"
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -30,6 +31,12 @@ public:
     std::size_t Dispatch(const HouseActivityPolicy& home);
     void Update(CPlayerPed* player, const HouseActivityPolicy& home, std::uint32_t now);
     void Release(CPlayerPed* player, const HouseActivityPolicy& home, bool tryRejoin);
+    //! LW-007: models are requested without a blocking load; a populate request that found
+    //! no model resident is retried here (call every simulation tick) for up to 10 s.
+    std::size_t PumpPending(CPlayerPed* player, const HouseActivityPolicy& home, std::uint32_t now);
+    [[nodiscard]] bool Pending() const noexcept { return m_PendingTarget != 0; }
+    //! Living World owner used for the central reservation of these peds.
+    void SetOwner(reservation::Owner owner) noexcept { m_Owner = owner; }
 
     [[nodiscard]] bool Active() const noexcept { return m_Active; }
     [[nodiscard]] std::size_t Count() const noexcept;
@@ -44,5 +51,8 @@ private:
     std::size_t m_Allocated{};
     int m_HomeArea{};
     bool m_Active{};
+    reservation::Owner m_Owner{reservation::Owner::Guests};
+    std::size_t m_PendingTarget{};
+    std::uint32_t m_PendingUntil{};
 };
 } // namespace livingworld

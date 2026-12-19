@@ -1,4 +1,5 @@
 #include "StdInc.h"
+#include "extensions/LivingWorld/LivingWorldRuntime.h"
 #include "LivingWorldWorldDebugModule.h"
 #include "PlayerPed.h"
 #include "extensions/LivingWorld/WorldSavePolicy.h"
@@ -22,6 +23,7 @@ void LivingWorldWorldDebugModule::RenderMenuEntry() {
 
 void LivingWorldWorldDebugModule::RenderWindow() {
     if (!m_IsOpen) return;
+    if (livingworld::runtime::RenderBlockedWindow("Living World - Home & Life (experimental)", &m_IsOpen)) return;
 
     ImGui::SetNextWindowSize({580.0f, 520.0f}, ImGuiCond_FirstUseEver);
     if (ImGui::Begin("Living World - Home & Life (experimental)", &m_IsOpen)) {

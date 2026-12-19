@@ -1,4 +1,4 @@
-# Living World — audit de stabilité, compatibilité et non-régression (v0.3)
+# Living World — audit de stabilité, compatibilité et non-régression (v0.3) + remédiation v0.4
 
 | | |
 |---|---|
@@ -348,3 +348,71 @@ Aucune anomalie **P0** n'a été trouvée.
 6. Lancement via le launcher sur un vrai dossier : `logs/log.log` écrit, restauration
    vérifiée.
 7. Contre-audit indépendant (ChatGPT) de ce rapport.
+
+
+---
+
+## 13. Remédiation v0.4 (PR #69)
+
+Commits de la branche `living-world/remediation-v0.4` :
+
+| Commit | Contenu | Anomalies |
+|---|---|---|
+| `90dcdf6` | Fonctions natives revenues au comportement de `7beed6d` ; corrections natives en option | LW-001, LW-002 |
+| `01e6d81` | Tous les tests portables sous ASan/UBSan/LSan, en local et en CI | LW-012 |
+| `70f12d6` | Logique pure : modes, porte de simulation, sessions par sauvegarde, réservations (testée) | LW-003, LW-004, LW-006, §5 |
+| `37a224f` | Câblage dans le moteur : simulation dans `CGame::Process`, données par sauvegarde, interrupteurs, réservations, performances | LW-003 à LW-007, LW-010, §5 |
+| `ae74969` | Launcher : confirmation de session, mode sans échec, exe épinglé, signature du loader, provenance | LW-013 à LW-019 |
+
+### 13.1 Statut des anomalies
+
+| Id | Gravité | Statut | Correctif | Preuve automatique |
+|---|---|---|---|---|
+| LW-001 | P1 | **Résolu** (comportement d'origine par défaut) | `AdvanceRoutePointOriginal` reproduit `m_currPtIdx++ == N` (sous-tâche supplémentaire vers l'entrée juste après la route, comme `7beed6d`) sans jamais lire au-delà du tableau de 8 entrées ; arrêt au dernier point seulement avec `nativefix::PointRouteStopsAtLastPoint` (mode experimental ou `native_fixes`) | `NativeFidelityTests` : oracle transcrit de `7beed6d` pour toutes les longueurs de route |
+| LW-002 | P2 | **Résolu** | Garde nulle conservée (protection mémoire) ; libération de l'ancienne référence, refus du suivi de soi-même et borne 0–255 seulement avec `nativefix::FollowCarReference` ; conversion par défaut = troncature x86 de `(uint8)radius` sans comportement indéfini ; Living World applique ses propres protections dans `ConvoyRuntime::FollowVehicle` | `NativeFidelityTests`, bloc LW-002 de `RuntimeTests` |
+| LW-003 | P1 | **Résolu** | `Simulate()` appelé depuis `CGame::Process`, jamais par la boucle ImGui ; porte : pas de monde, menu, pause, cinématique ou replay, chargement ; fenêtres bloquées avec la raison | `RuntimePolicyTests` (porte) ; builds Windows |
+| LW-004 | P1 | **Résolu** | Données dans `LivingWorld/saves/<save>.lw.json`, écrites après `GenericSave` réussi et appliquées après `GenericLoad` seulement si l'empreinte FNV-1a de la sauvegarde native correspond ; nouvelle partie vide ; écrasement d'un emplacement détecté ; migration non destructive (copie dans `LivingWorld/legacy/`, import explicite) | `RuntimePolicyTests` (tracker, verdicts, noms) |
+| LW-005 | P2 | **Résolu** | `DebugModules.json` écrit seulement si son contenu change ; relu seulement s'il a été modifié de l'extérieur ; les modules Living World n'y écrivent plus | Code ; validation en jeu (§5 du protocole) |
+| LW-006 | P1 | **Résolu** | Modes original / living_world / experimental, activation par module, sans échec demandé (`LW_SAFE_MODE`) ou automatique, fenêtre Runtime toujours présente | `RuntimePolicyTests` |
+| LW-007 | P2 | **Résolu** | Plus aucun `LoadAllRequestedModels` : requête puis nouvel essai (`PumpPending`, 10 s ; modèles libérés en cas d'abandon) ou demande de réessai au joueur | Code ; validation en jeu (L8) |
+| LW-008 | P2 | **Résolu** | Registre de tâches émises ; au début d'une mission d'origine, seules les tâches encore identiques (même pointeur, même type, même emplacement) sont annulées | `EntityReservationTests` (registre) |
+| LW-009 | P2 | **Atténué** | Instantané des modules sur réinit ImGui, réservations libérées au détachement ; validation en jeu (L11, C12) | — |
+| LW-010 | P3 | **Résolu** | Parcours du pool de PNJ au plus toutes les 250 ms, sans pointeur conservé | Code |
+| LW-011 | P3 | Ouvert | Avertissements clang mineurs (sans effet MSVC) | — |
+| LW-012 | P3 | **Résolu** | Vérifications à l'exécution sous sanitizer ; job CI `portable-sanitizers` | 54/54 sous ASan/UBSan/LSan |
+| LW-013 | P1 | **Résolu** | Exe : PE32, x86, programme GUI, taille Compact ; présenté comme un filtrage et non une authentification ; empreinte SHA-256 épinglée à la première utilisation | Tests du launcher |
+| LW-014 | P1 | **Résolu** | Loader : DLL x86 portant une signature d'ASI loader ; confirmation finale par la session | Tests du launcher |
+| LW-015 | P1 | **Résolu** | Journal de transaction ; dossiers de sauvegarde à moitié écrits supprimés | `RecoveryTests` |
+| LW-016 | P2 | **Résolu** | Sauvegarde de `DebugModules.json` | Tests du launcher |
+| LW-017 | P3 | Atténué | Détection du jeu en cours inchangée ; l'écriture atomique échoue proprement sur un fichier verrouillé | — |
+| LW-018 | P2 | **Résolu** | Confirmation propre à la session : nonce + pid + processus vivant (`session.json`) au lieu de la date d'un journal | `test_session_confirmation_needs_our_nonce_and_pid` |
+| LW-019 | P3 | **Résolu** | Vérification `gh attestation verify` ; échec bloquant, absence de `gh` bloquante avec `--require-attestation` | `test_attestation_policy` |
+| LW-020 | P3 | Ouvert (documentaire) | Assets toujours non chargés par le moteur (prototypes) | — |
+
+**Aucun P0 ni P1 connu non résolu.** Restent ouverts : LW-011 et LW-020 (P3) ;
+LW-009 et LW-017 sont atténués.
+
+### 13.2 Compatibilité avec le projet initial
+
+| Fichier natif | Écart avec `7beed6d` en mode `original` ou `living_world` | Écart en mode `experimental` |
+|---|---|---|
+| `CarAI.cpp` | Retour immédiat si `follower` ou `toFollow` est nul (l'original déréférencerait un pointeur nul) ; troncature identique pour toute valeur définie | Corrections LW-002 |
+| `TaskComplexDrivePointRoute.cpp` | Lecture directe de l'emplacement du tableau au lieu de la vue bornée ; arrêt si l'index atteint la capacité 8 (l'original lirait hors du tableau) | Arrêt au dernier point (LW-001) |
+| `Game.cpp` | `runtime::Process()` à la fin du tick non pausé, `runtime::OnWorldReset()` au début de `ShutDownForRestart` | — |
+| `GenericGameStorage.cpp` | Notifications après chargement et sauvegarde réussis : lecture de la sauvegarde native et écriture du fichier compagnon | — |
+| `DebugModules.*`, `DebugModule.h` | Modules Living World créés selon le mode ; écriture de `DebugModules.json` seulement si le contenu change | — |
+
+En mode `original` (ou sans échec), aucun module Living World n'est créé, aucune
+correction native n'est active, et aucune donnée Living World n'est écrite. Seul le
+fichier `session.json` est écrit au démarrage, pour la confirmation du launcher.
+
+Limite : si le hook `CGame::Process` ou `GenericSave`/`GenericLoad` est désactivé
+dans le menu Hooks de F7 (code original du jeu), la simulation ou la persistance
+Living World ne s'exécute pas. C'est voulu : aucun code Living World ne s'injecte
+dans le binaire d'origine.
+
+### 13.3 Validation automatique
+
+Les résultats CI des révisions finales sont consignés dans la PR #69 et dans le
+journal de consolidation. Le protocole d'essais en jeu est prêt :
+[LIVING_WORLD_INGAME_TEST_PROTOCOL.md](LIVING_WORLD_INGAME_TEST_PROTOCOL.md).

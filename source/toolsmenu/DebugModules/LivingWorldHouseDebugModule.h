@@ -20,7 +20,8 @@ class CObject;
 class LivingWorldHouseDebugModule final : public DebugModule {
 public:
     ~LivingWorldHouseDebugModule() override;
-    void Update() override;
+    void Simulate() override;
+    bool IsLivingWorld() const override { return true; }
     void RenderMenuEntry() override;
     void RenderWindow() override;
     json Serialize() const override;
