@@ -1,5 +1,8 @@
 cmake_minimum_required(VERSION 3.20)
 project(LivingWorldTests LANGUAGES CXX)
+if(CMAKE_CXX_FLAGS MATCHES "-fsanitize")
+    add_compile_definitions(LW_SANITIZER_BUILD)
+endif()
 add_executable(living_world_safety_tests SafetyTests.cpp)
 add_executable(living_world_native_fidelity_tests NativeFidelityTests.cpp)
 add_executable(living_world_trip_tests TripProgressTests.cpp)
