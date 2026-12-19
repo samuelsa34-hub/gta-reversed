@@ -87,12 +87,13 @@ Les 52 têtes de PR ouvertes sont ancêtres de `consolidation-lots`.
 
 ## Blocages
 
-1. **GitHub Actions ne se déclenche plus depuis le 2026-12-13 11:50 UTC.** Aucun run
-   pour les pushes du 16 (6501d08) ni du 19 (0534f14, f9726ee, b04da4e), alors que les
-   workflows sont `active` et le dépôt public. Les réglages Actions du dépôt ne sont pas
-   lisibles depuis la session Claude (proxy). À vérifier par le propriétaire :
-   Settings → Actions → General (actions autorisées), onglet Actions (bannière de
-   désactivation ou de limite), notifications GitHub du compte.
+1. **Résolu le 2026-12-19 à 09h35.** GitHub Actions ne se déclenchait plus depuis le
+   2026-12-13 11:50 UTC parce que GitHub avait désactivé les workflows de ce fork
+   (bannière « Workflows on this fork have been disabled », invisible depuis l'API).
+   Le jeton utilisé n'était pas en cause : c'est un jeton utilisateur d'application
+   GitHub agissant en tant que samuelsa34-hub, pas le GITHUB_TOKEN. Workflows réactivés
+   avec l'accord du propriétaire. `update-re-progress` ne se déclenche que sur un push
+   vers `master` (jamais fait) ; `docs` seulement sur `master` ou manuellement.
 2. Tant que les builds Windows n'ont pas tourné, `consolidation-lots` n'est pas fusionnée
    dans `integration-v0.3`, et la PR #25 n'est pas fusionnée dans `engine-v0.2`.
 
