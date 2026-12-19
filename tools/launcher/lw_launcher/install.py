@@ -21,14 +21,29 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import Any
 
-from .game import GameError, GameInstall, is_game_running
+from .game import GameError, GameInstall, game_process_state
 from .manifest import (FileEntry, Manifest, ManifestError, load_manifest, safe_relative_path,
                        sha256_file, verify_tree)
 
 STATE_FILE = "state.json"
 JOURNAL_FILE = "transaction.json"
 TRUST_FILE = "trusted_exe.json"     # SHA-256 of gta_sa.exe pinned on first successful use   # present only while files are being changed
-DEBUG_STATE_FILES = ("DebugModules.json", "DebugModules.json.bak")  # Living World settings and data
+DEBUG_STATE_FILES = ("DebugModules.json", "DebugModules.json.bak")  # F7 settings (pre-v0.4 Living World data)
+# LW-028: Living World data since v0.4 lives in LivingWorld/: per-save companion files,
+# the runtime configuration and the copy of pre-v0.4 data.
+LIVING_WORLD_DATA_GLOBS = ("LivingWorld/config.json", "LivingWorld/saves/*.json", "LivingWorld/saves/*.kept",
+                           "LivingWorld/legacy/*.json")
+
+
+def _is_living_world_data(rel: str) -> bool:
+    from fnmatch import fnmatchcase
+    parts = PurePosixPath(rel).parts
+    if not rel or "\\" in rel or any(p in ("", ".", "..") for p in parts) or PurePosixPath(rel).is_absolute():
+        return False
+    return rel in DEBUG_STATE_FILES or any(fnmatchcase(rel, g) and len(parts) == len(PurePosixPath(g).parts)
+                                           for g in LIVING_WORLD_DATA_GLOBS)
+
+
 BACKUPS = "backups"
 VERSIONS = "versions"
 MAX_BACKUPS = 20
@@ -105,9 +120,9 @@ class BackupInfo:
 
 
 class Installer:
-    def __init__(self, game: GameInstall, running_check=is_game_running, allow_incompatible_exe: bool = False):
+    def __init__(self, game: GameInstall, running_check=None, allow_incompatible_exe: bool = False):
         self.game = game
-        self._running = running_check
+        self._running = running_check or (lambda: game_process_state(game))
         self.allow_incompatible_exe = allow_incompatible_exe
 
     # ---- paths -----------------------------------------------------------
@@ -145,8 +160,14 @@ class Installer:
         return problems
 
     def _guard(self) -> None:
-        if self._running():
+        state = self._running()
+        # Older callers return a bool; game_process_state returns running/stopped/unknown.
+        state = {True: "running", False: "stopped"}.get(state, state) if isinstance(state, bool) else state
+        if state == "running":
             raise InstallError("close GTA San Andreas before changing its files")
+        if state != "stopped":
+            # LW-029: never change files while it is unknown whether the game is running.
+            raise InstallError("cannot determine whether GTA San Andreas is running; nothing was changed")
         self.recover()
 
     # ---- interrupted operations -----------------------------------------
@@ -303,10 +324,15 @@ class Installer:
             else:
                 entries.append({"path": rel, "existed": False})
         debug_state = []
-        for name in DEBUG_STATE_FILES:  # Living World data: copied, never overwritten by an install
-            src = self.game.root / name
-            if src.is_file():
-                _atomic_copy(src, folder / "debug_state" / name)
+        # Living World data: copied, never overwritten by an install (LW-016, LW-028).
+        candidates = list(DEBUG_STATE_FILES)
+        for pattern in LIVING_WORLD_DATA_GLOBS:
+            candidates += sorted(p.relative_to(self.game.root).as_posix() for p in self.game.root.glob(pattern)
+                                 if p.is_file())
+        for name in candidates:
+            src = _target(self.game.root, name)
+            if _is_living_world_data(name) and src.is_file():
+                _atomic_copy(src, _target(folder / "debug_state", name))
                 debug_state.append({"name": name, "sha256": sha256_file(src)})
         current = self.state()
         _write_json(folder / "backup.json", {
@@ -357,9 +383,12 @@ class Installer:
         folder = self.data / BACKUPS / backup_id
         if include_debug_state:
             for item in data.get("debug_state", []):
-                saved = folder / "debug_state" / item["name"]
-                if item["name"] in DEBUG_STATE_FILES and saved.is_file() and sha256_file(saved) == item["sha256"]:
-                    _atomic_copy(saved, self.game.root / item["name"])
+                name = str(item.get("name", ""))
+                if not _is_living_world_data(name):
+                    continue
+                saved = _target(folder / "debug_state", name)
+                if saved.is_file() and sha256_file(saved) == item["sha256"]:
+                    _atomic_copy(saved, _target(self.game.root, name))
         for entry in data["entries"]:
             rel = entry["path"]
             dst = _target(self.game.root, rel)

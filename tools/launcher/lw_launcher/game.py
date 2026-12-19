@@ -230,19 +230,55 @@ def open_game(path: str | os.PathLike[str]) -> GameInstall:
     return GameInstall(root.resolve(), exe.resolve())
 
 
-def is_game_running() -> bool:
-    """True when gta_sa.exe is running (Windows only; elsewhere always False)."""
-    if sys.platform != "win32":
-        return False
+def _tasklist_state(runner) -> str:
     try:
-        out = subprocess.run(
-            ["tasklist", "/FI", f"IMAGENAME eq {GAME_EXE}", "/NH", "/FO", "CSV"],
-            capture_output=True, text=True, timeout=10, check=False,
-            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
-        ).stdout
+        result = runner(["tasklist", "/FI", f"IMAGENAME eq {GAME_EXE}", "/NH", "/FO", "CSV"],
+                        capture_output=True, text=True, timeout=10, check=False,
+                        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     except (OSError, subprocess.SubprocessError):
-        return False
-    return GAME_EXE.lower() in out.lower()
+        return "unknown"
+    if result.returncode != 0:
+        return "unknown"
+    return "running" if GAME_EXE.lower() in (result.stdout or "").lower() else "stopped"
+
+
+def _pgrep_state(runner) -> str:
+    try:
+        result = runner(["pgrep", "-i", "-f", GAME_EXE], capture_output=True, text=True, timeout=10, check=False)
+    except (OSError, subprocess.SubprocessError):
+        return "unknown"
+    return {0: "running", 1: "stopped"}.get(result.returncode, "unknown")
+
+
+def _exe_locked(exe: Path) -> bool | None:
+    """Windows refuses write access to a running executable. None = cannot tell."""
+    try:
+        with open(exe, "r+b"):
+            return False
+    except PermissionError:
+        return True
+    except OSError:
+        return None
+
+
+def game_process_state(game: "GameInstall | None" = None, runner=subprocess.run,
+                       platform: str = sys.platform) -> str:
+    """'running', 'stopped' or 'unknown' (LW-029: unknown blocks every file change)."""
+    state = _tasklist_state(runner) if platform == "win32" else _pgrep_state(runner)
+    if state == "running":
+        return state
+    if platform == "win32" and game is not None:
+        locked = _exe_locked(game.exe)
+        if locked:
+            return "running"
+        if locked is None:
+            return "unknown"
+    return state
+
+
+def is_game_running() -> bool:
+    """True when gta_sa.exe is (or may be) running."""
+    return game_process_state() != "stopped"
 
 
 MODES = ("original", "living_world", "experimental")
@@ -261,8 +297,11 @@ def launch(game: GameInstall, args: list[str] | None = None, popen=subprocess.Po
         raise GameError(check.describe())
     if mode is not None and mode not in MODES:
         raise GameError(f"unknown mode {mode!r}")
-    if is_game_running():
+    state = game_process_state(game)
+    if state == "running":
         raise GameError("GTA San Andreas is already running")
+    if state != "stopped":
+        raise GameError("cannot determine whether GTA San Andreas is already running")
     env = dict(os.environ)
     for key in ("LW_SESSION_NONCE", "LW_SAFE_MODE", "LW_MODE"):
         env.pop(key, None)
@@ -299,8 +338,11 @@ def wait_for_session(game: GameInstall, process, nonce: str, timeout: float = 60
         if isinstance(data, dict) and data.get("nonce") == nonce:
             if data.get("pid") != process.pid:
                 return SessionConfirmation(False, "session.json carries our nonce but another process id", data)
-            return SessionConfirmation(True, f"engine running in {data.get('mode')} mode "
-                                             f"(safe mode: {data.get('safe_mode')})", data)
+            # LW-030: confirms the engine is initialised in THIS process; the stage tells
+            # whether a world is loaded or playable yet (main menu = engine_initialised).
+            return SessionConfirmation(True, f"engine initialised in {data.get('mode')} mode "
+                                             f"(safe mode: {data.get('safe_mode')}, "
+                                             f"stage: {data.get('stage', 'engine_initialised')})", data)
         if clock() >= deadline:
             return SessionConfirmation(False, "no session confirmation from the engine within "
                                               f"{int(timeout)} s: the ASI loader or the engine did not start")
