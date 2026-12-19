@@ -1,6 +1,7 @@
 #include "StdInc.h"
 
 #include "ChauffeurAssignment.h"
+#include "ConvoyRuntime.h"
 #include "DriverAssignmentPolicy.h"
 #include "PlayerPed.h"
 #include "TaskComplexEnterCarAsDriver.h"
@@ -15,7 +16,7 @@ bool RequestFollowerAsDriver(CVehicle* car, CPed* follower, CPlayerPed* player) 
     }
 
     const DriverAssignmentEligibility e{
-        .automobile = car->IsAutomobile(),
+        .automobile = CanBeChauffeured(ConvoyRuntime::Classify(car)),
         .empty = !car->m_pDriver && car->m_nNumPassengers == 0 && car->m_nNumGettingIn == 0,
         .stopped = car->GetMoveSpeed().SquaredMagnitude2D() <= sq(0.02f),
         .healthy = !car->vehicleFlags.bEngineBroken,
