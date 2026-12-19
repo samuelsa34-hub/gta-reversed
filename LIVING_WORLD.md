@@ -28,3 +28,7 @@ ctest --test-dir build/lw-tests --output-on-failure
 These tests use mocks. The **full GTA Reversed Windows/MSVC build and in-game validation are mandatory** before calling this playable. The branch is experimental and must remain separate from `master` until the release gates pass.
 
 More detail: [release status](docs/LIVING_WORLD_RELEASE_STATUS.md), [roadmap](docs/LIVING_WORLD_ROADMAP.md), [integration](docs/LIVING_WORLD_INTEGRATION.md).
+
+## Launcher
+
+Install, update, back up, restore and start the engine with the Living World Launcher: see [docs/LIVING_WORLD_LAUNCHER.md](docs/LIVING_WORLD_LAUNCHER.md).

@@ -1,0 +1,348 @@
+import io
+import json
+import shutil
+import sys
+import tempfile
+import unittest
+import zipfile
+from pathlib import Path
+from unittest import mock
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent))
+
+import package_release  # noqa: E402
+from lw_launcher import cli, game as game_mod, install as install_mod  # noqa: E402
+from lw_launcher.game import GameError, launch, open_game  # noqa: E402
+from lw_launcher.install import Installer, InstallError  # noqa: E402
+from lw_launcher.manifest import (MANIFEST_ASSET, SUMS_ASSET, ManifestError, load_manifest,  # noqa: E402
+                                  safe_relative_path, sha256_bytes)
+from lw_launcher.releases import ReleaseClient, ReleaseError, extract_verified, fetch_into_cache  # noqa: E402
+
+COMMIT = "a" * 40
+BRANCH = "living-world/engine-v0.2"
+
+
+def make_bin(folder: Path, payload: bytes, pdb: bytes | None = b"PDB") -> Path:
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "gta_reversed.asi").write_bytes(payload)
+    if pdb is not None:
+        (folder / "gta_reversed.pdb").write_bytes(pdb)
+    (folder / "gta_reversed.lib").write_bytes(b"ignored")  # must never be packaged
+    return folder
+
+
+def make_release(tmp: Path, version: str, payload: bytes, ini: bytes = b"[x]\n", pdb=b"PDB", branch=BRANCH):
+    bin_dir = make_bin(tmp / f"bin-{version}", payload, pdb)
+    ini_path = tmp / f"ini-{version}.ini"
+    ini_path.write_bytes(ini)
+    out = tmp / f"out-{version}"
+    manifest = package_release.build(bin_dir, ini_path, version, COMMIT, branch, ["Build"], "", out)
+    return out, manifest
+
+
+def make_game(tmp: Path) -> Path:
+    root = tmp / "GTA San Andreas"
+    (root / "scripts").mkdir(parents=True)
+    (root / "gta_sa.exe").write_bytes(b"MZ-user-game")
+    (root / "models").mkdir()
+    (root / "models" / "gta3.img").write_bytes(b"original asset")
+    return root
+
+
+class Base(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+        self.root = make_game(self.tmp)
+        self.game = open_game(self.root)
+        self.installer = Installer(self.game, running_check=lambda: False)
+
+    def install_version(self, version, payload, **kw):
+        out, manifest = make_release(self.tmp, version, payload, **kw)
+        files = self.tmp / f"x-{version}"
+        extract_verified(out / manifest.archive_name, manifest, files)
+        self.installer.cache_version(manifest, files)
+        return self.installer.install(manifest), manifest
+
+
+class ManifestTests(Base):
+    def test_unsafe_paths_are_refused(self):
+        for bad in ("../gta_sa.exe", "/scripts/a.asi", "C:/x.asi", "scripts\\a.asi", "gta_sa.exe",
+                    "models/gta3.img", "scripts/sub/a.asi", "scripts/a.dll", "scripts/../a.asi", ""):
+            with self.subTest(bad=bad), self.assertRaises(ManifestError):
+                safe_relative_path(bad)
+        self.assertEqual(str(safe_relative_path("scripts/gta_reversed.asi")), "scripts/gta_reversed.asi")
+
+    def test_package_contains_only_engine_files(self):
+        out, manifest = make_release(self.tmp, "0.3.1", b"engine")
+        names = zipfile.ZipFile(out / manifest.archive_name).namelist()
+        self.assertEqual(sorted(names), ["scripts/gta-reversed.ini", "scripts/gta_reversed.asi", "scripts/gta_reversed.pdb"])
+        self.assertTrue(manifest.file("scripts/gta-reversed.ini").preserve_existing)
+        self.assertFalse(manifest.validation.in_game)
+        self.assertEqual(package_release.verify(out), [])
+
+    def test_package_is_reproducible(self):
+        a, ma = make_release(self.tmp / "a", "0.3.1", b"engine")
+        b, mb = make_release(self.tmp / "b", "0.3.1", b"engine")
+        self.assertEqual(ma.archive_sha256, mb.archive_sha256)
+
+    def test_tampering_is_detected(self):
+        out, manifest = make_release(self.tmp, "0.3.1", b"engine")
+        with zipfile.ZipFile(out / manifest.archive_name, "a") as zf:
+            zf.writestr("scripts/evil.asi", b"x")
+        self.assertTrue(package_release.verify(out))
+
+    def test_manifest_field_checks(self):
+        out, _ = make_release(self.tmp, "0.3.1", b"engine")
+        good = json.loads((out / MANIFEST_ASSET).read_text())
+        for mutate in (lambda d: d.update(tag="lw-engine-v9.9.9"),
+                       lambda d: d.update(commit="abc"),
+                       lambda d: d.update(schema=2),
+                       lambda d: d["files"].append(dict(d["files"][0])),
+                       lambda d: d.update(files=[f for f in d["files"] if not f["path"].endswith(".asi")]),
+                       lambda d: d["files"][0].update(sha256="zz")):
+            data = json.loads(json.dumps(good))
+            mutate(data)
+            with self.assertRaises(ManifestError):
+                load_manifest(data)
+
+
+class InstallTests(Base):
+    def test_install_backs_up_and_verifies(self):
+        old = self.root / "scripts" / "gta_reversed.asi"
+        old.write_bytes(b"user's previous build")
+        state, _ = self.install_version("0.3.1", b"engine v1")
+        self.assertEqual(old.read_bytes(), b"engine v1")
+        self.assertEqual(self.installer.verify(), [])
+        backups = self.installer.backups()
+        self.assertEqual(len(backups), 1)
+        saved = self.root / "LivingWorld" / "backups" / backups[0].id / "files" / "scripts" / "gta_reversed.asi"
+        self.assertEqual(saved.read_bytes(), b"user's previous build")
+        # Original assets are never touched.
+        self.assertEqual((self.root / "models" / "gta3.img").read_bytes(), b"original asset")
+        self.assertEqual((self.root / "gta_sa.exe").read_bytes(), b"MZ-user-game")
+
+    def test_verify_detects_modification(self):
+        self.install_version("0.3.1", b"engine v1")
+        (self.root / "scripts" / "gta_reversed.asi").write_bytes(b"changed")
+        self.assertEqual(self.installer.verify(), ["modified: scripts/gta_reversed.asi"])
+
+    def test_user_config_is_preserved(self):
+        ini = self.root / "scripts" / "gta-reversed.ini"
+        ini.write_text("user settings")
+        state, _ = self.install_version("0.3.1", b"engine v1")
+        self.assertEqual(ini.read_text(), "user settings")
+        self.assertNotIn("scripts/gta-reversed.ini", [f.path for f in state.files])
+
+    def test_update_then_restore_previous_version(self):
+        self.install_version("0.3.1", b"engine v1")
+        state2, _ = self.install_version("0.3.2", b"engine v2", pdb=None)
+        self.assertFalse((self.root / "scripts" / "gta_reversed.pdb").exists(), "stale pdb removed")
+        self.assertEqual(self.installer.state().tag, "lw-engine-v0.3.2")
+        restored = self.installer.restore(state2.backup_id)
+        self.assertEqual(restored.tag, "lw-engine-v0.3.1")
+        self.assertEqual((self.root / "scripts" / "gta_reversed.asi").read_bytes(), b"engine v1")
+        self.assertEqual((self.root / "scripts" / "gta_reversed.pdb").read_bytes(), b"PDB")
+        self.assertEqual(self.installer.verify(), [])
+
+    def test_rollback_to_cached_version_without_network(self):
+        self.install_version("0.3.1", b"engine v1")
+        self.install_version("0.3.2", b"engine v2")
+        self.assertEqual([m.tag for m in self.installer.cached_versions()], ["lw-engine-v0.3.2", "lw-engine-v0.3.1"])
+        self.installer.install(self.installer.cached("lw-engine-v0.3.1"), reason="rollback")
+        self.assertEqual((self.root / "scripts" / "gta_reversed.asi").read_bytes(), b"engine v1")
+
+    def test_restore_first_backup_returns_to_vanilla(self):
+        state, _ = self.install_version("0.3.1", b"engine v1")
+        self.assertIsNone(self.installer.restore(state.backup_id))
+        self.assertFalse((self.root / "scripts" / "gta_reversed.asi").exists())
+        self.assertIsNone(self.installer.state())
+
+    def test_uninstall_keeps_backup(self):
+        self.install_version("0.3.1", b"engine v1")
+        backup = self.installer.uninstall()
+        self.assertFalse((self.root / "scripts" / "gta_reversed.asi").exists())
+        self.installer.restore(backup)
+        self.assertEqual((self.root / "scripts" / "gta_reversed.asi").read_bytes(), b"engine v1")
+
+    def test_failed_install_rolls_back(self):
+        old = self.root / "scripts" / "gta_reversed.asi"
+        old.write_bytes(b"previous")
+        out, manifest = make_release(self.tmp, "0.3.1", b"engine v1")
+        files = self.tmp / "x"
+        extract_verified(out / manifest.archive_name, manifest, files)
+        self.installer.cache_version(manifest, files)
+        real = install_mod._atomic_copy
+        calls = {"n": 0}
+
+        def flaky(src, dst):
+            if "backups" not in str(dst) and "versions" not in str(dst):
+                calls["n"] += 1
+                if calls["n"] == 2:
+                    raise OSError("disk full")
+            return real(src, dst)
+
+        with mock.patch.object(install_mod, "_atomic_copy", flaky), self.assertRaises(OSError):
+            self.installer.install(manifest)
+        self.assertEqual(old.read_bytes(), b"previous")
+        self.assertFalse((self.root / "scripts" / "gta_reversed.pdb").exists())
+        self.assertIsNone(self.installer.state())
+
+    def test_refuses_while_game_runs_or_unvalidated(self):
+        out, manifest = make_release(self.tmp, "0.3.1", b"engine v1")
+        files = self.tmp / "x"
+        extract_verified(out / manifest.archive_name, manifest, files)
+        busy = Installer(self.game, running_check=lambda: True)
+        with self.assertRaises(InstallError):
+            busy.install(manifest, files)
+        import dataclasses
+        unvalidated = dataclasses.replace(manifest, validation=dataclasses.replace(manifest.validation, ci=False))
+        with self.assertRaises(InstallError):
+            self.installer.install(unvalidated, files)
+
+    def test_damaged_backup_is_not_restored(self):
+        (self.root / "scripts" / "gta_reversed.asi").write_bytes(b"previous")
+        state, _ = self.install_version("0.3.1", b"engine v1")
+        saved = self.root / "LivingWorld" / "backups" / state.backup_id / "files" / "scripts" / "gta_reversed.asi"
+        saved.write_bytes(b"corrupted")
+        with self.assertRaises(InstallError):
+            self.installer.restore(state.backup_id)
+        self.assertEqual((self.root / "scripts" / "gta_reversed.asi").read_bytes(), b"engine v1")
+        with self.assertRaises(InstallError):
+            self.installer.restore("../../x")
+
+
+class FakeGitHub:
+    def __init__(self, tmp: Path):
+        self.tmp, self.releases, self.blobs = tmp, [], {}
+
+    def publish(self, out: Path, manifest, draft=False):
+        assets = []
+        for f in out.iterdir():
+            url = f"https://example.test/{manifest.tag}/{f.name}"
+            self.blobs[url] = f
+            assets.append({"name": f.name, "browser_download_url": url})
+        self.releases.append({"tag_name": manifest.tag, "name": manifest.tag, "draft": draft,
+                              "prerelease": True, "assets": assets})
+
+    def fetch(self, url, max_bytes):
+        if "/releases?" in url:
+            return json.dumps(self.releases).encode()
+        return self.blobs[url].read_bytes()
+
+    def download(self, url, dest, max_bytes):
+        shutil.copyfile(self.blobs[url], dest)
+
+
+class ReleaseTests(Base):
+    def setUp(self):
+        super().setUp()
+        self.gh = FakeGitHub(self.tmp)
+        self.client = ReleaseClient("samuelsa34-hub/gta-reversed", BRANCH, self.gh.fetch, self.gh.download)
+
+    def test_latest_validated_release_is_downloaded_and_installed(self):
+        for v, p in (("0.3.2", b"v2"), ("0.3.10", b"v10"), ("0.3.3", b"v3")):
+            self.gh.publish(*make_release(self.tmp, v, p))
+        other_out, other = make_release(self.tmp / "o", "0.4.0", b"other", branch="feature/x")
+        self.gh.publish(other_out, other)
+        draft_out, draft = make_release(self.tmp / "d", "0.5.0", b"draft")
+        self.gh.publish(draft_out, draft, draft=True)
+        manifest = fetch_into_cache(self.client, self.installer)
+        self.assertEqual(manifest.tag, "lw-engine-v0.3.10")
+        self.installer.install(manifest)
+        self.assertEqual((self.root / "scripts" / "gta_reversed.asi").read_bytes(), b"v10")
+
+    def test_tampered_archive_is_rejected(self):
+        out, manifest = make_release(self.tmp, "0.3.1", b"engine")
+        (out / manifest.archive_name).write_bytes(b"not the archive")
+        self.gh.publish(out, manifest)
+        release, m = self.client.latest()
+        with self.assertRaises(ReleaseError):
+            self.client.download(release, m, self.tmp / "dl")
+
+    def test_sums_mismatch_is_rejected(self):
+        out, manifest = make_release(self.tmp, "0.3.1", b"engine")
+        (out / SUMS_ASSET).write_text(f"{'0' * 64}  {manifest.archive_name}\n")
+        self.gh.publish(out, manifest)
+        release, m = self.client.latest()
+        with self.assertRaises(ReleaseError):
+            self.client.download(release, m, self.tmp / "dl")
+
+    def test_zip_slip_and_extra_files_rejected(self):
+        out, manifest = make_release(self.tmp, "0.3.1", b"engine")
+        for evil in ("../../gta_sa.exe", "scripts/extra.asi"):
+            bad = self.tmp / "bad.zip"
+            shutil.copy(out / manifest.archive_name, bad)
+            with zipfile.ZipFile(bad, "a") as zf:
+                zf.writestr(evil, b"x")
+            with self.subTest(evil=evil), self.assertRaises(ReleaseError):
+                extract_verified(bad, manifest, self.tmp / "ex")
+
+    def test_no_release_available(self):
+        with self.assertRaises(ReleaseError):
+            self.client.latest()
+
+
+class GameAndCliTests(Base):
+    def test_open_game_variants(self):
+        self.assertEqual(open_game(self.root / "gta_sa.exe").root, self.game.root)
+        with self.assertRaises(GameError):
+            open_game(self.tmp)
+        with self.assertRaises(GameError):
+            open_game(self.root / "models" / "gta3.img")
+
+    def test_asi_loader_detection(self):
+        self.assertEqual(self.game.asi_loaders(), [])
+        (self.root / "vorbisFile.dll").write_bytes(b"game library")
+        self.assertEqual(self.game.asi_loaders(), [], "plain vorbisFile.dll is the game's own")
+        (self.root / "vorbisHooked.dll").write_bytes(b"x")
+        (self.root / "dinput8.dll").write_bytes(b"x")
+        self.assertEqual(self.game.asi_loaders(), ["dinput8.dll", "vorbisFile.dll"])
+
+    def test_launch_runs_user_exe_from_game_folder(self):
+        popen = mock.Mock()
+        with mock.patch.object(game_mod, "is_game_running", return_value=False):
+            launch(self.game, ["-nointro"], popen=popen)
+        popen.assert_called_once_with([str(self.game.exe), "-nointro"], cwd=str(self.game.root))
+
+    def test_cli_install_local_status_verify(self):
+        out, manifest = make_release(self.tmp, "0.3.1", b"engine")
+        folder = self.tmp / "local"
+        extract_verified(out / manifest.archive_name, manifest, folder / "files")
+        shutil.copy(out / MANIFEST_ASSET, folder / MANIFEST_ASSET)
+        env = {"APPDATA": str(self.tmp / "appdata")}
+        with mock.patch.dict("os.environ", env), mock.patch.object(install_mod, "is_game_running", return_value=False):
+            buf = io.StringIO()
+            self.assertEqual(cli.main(["--game", str(self.root), "install-local", str(folder)], out=buf), 0)
+            self.assertIn("Not an in-game validation".lower(), buf.getvalue().lower())
+            buf = io.StringIO()
+            self.assertEqual(cli.main(["status"], out=buf), 0)  # game folder remembered
+            self.assertIn("lw-engine-v0.3.1", buf.getvalue())
+            self.assertIn("ASI loader: none found", buf.getvalue())
+            self.assertEqual(cli.main(["verify"], out=io.StringIO()), 0)
+            (self.root / "scripts" / "gta_reversed.asi").write_bytes(b"x")
+            self.assertEqual(cli.main(["verify"], out=io.StringIO()), 1)
+            buf = io.StringIO()
+            self.assertEqual(cli.main(["launch"], out=buf), 1)
+            self.assertIn("Refusing to launch", buf.getvalue())
+            self.assertEqual(cli.main(["restore"], out=io.StringIO()), 0)
+            self.assertFalse((self.root / "scripts" / "gta_reversed.asi").exists())
+
+
+class ZipappTests(unittest.TestCase):
+    def test_zipapp_runs(self):
+        import subprocess
+        sys.path.insert(0, str(HERE.parent))
+        import build_zipapp
+        with tempfile.TemporaryDirectory() as tmp:
+            pyz = build_zipapp.build(Path(tmp) / "l.pyz")
+            out = subprocess.run([sys.executable, str(pyz), "--version"], capture_output=True, text=True, check=True)
+            self.assertIn("lw_launcher", out.stdout)
+            names = zipfile.ZipFile(pyz).namelist()
+            self.assertIn("lw_launcher/install.py", names)
+            self.assertFalse(any(n.startswith("tests/") for n in names))
+
+
+if __name__ == "__main__":
+    unittest.main()
