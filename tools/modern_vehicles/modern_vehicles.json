@@ -1,301 +1,1535 @@
 {
-  "schema": 1,
-  "note": "Candidate replacements only; assets not bundled. Obtain assets designed for each original slot, with permission. Check mission compatibility; this is not an addon-ID pack.",
+  "schema": 2,
+  "note": "Candidate replacement designs only; assets not bundled. One replacement per native slot. Experimental slots require explicit opt-in and model/mission review. Alternative names are mutually exclusive, not extra model IDs.",
   "vehicles": [
     {
       "id": 400,
       "name": "Mercedes-Benz G-Class",
-      "category": "SUV"
+      "category": "SUV",
+      "nativeType": "car",
+      "stageMode": "standard",
+      "alternatives": []
+    },
+    {
+      "id": 401,
+      "name": "Toyota Corolla Hatchback",
+      "category": "Compacte",
+      "nativeType": "car",
+      "stageMode": "standard",
+      "alternatives": []
     },
     {
       "id": 402,
       "name": "Dodge Challenger SRT Hellcat",
-      "category": "Sport"
+      "category": "Sport",
+      "nativeType": "car",
+      "stageMode": "standard",
+      "alternatives": []
+    },
+    {
+      "id": 403,
+      "name": "Scania S 770",
+      "category": "Camion",
+      "nativeType": "car",
+      "stageMode": "standard",
+      "alternatives": []
+    },
+    {
+      "id": 404,
+      "name": "Volvo V90",
+      "category": "Break",
+      "nativeType": "car",
+      "stageMode": "standard",
+      "alternatives": []
     },
     {
       "id": 405,
       "name": "BMW M5 G90",
-      "category": "Berline"
+      "category": "Berline",
+      "nativeType": "car",
+      "stageMode": "standard",
+      "alternatives": []
+    },
+    {
+      "id": 406,
+      "name": "Caterpillar 797F",
+      "category": "Insolite",
+      "nativeType": "mtruck",
+      "stageMode": "experimental",
+      "alternatives": []
+    },
+    {
+      "id": 407,
+      "name": "Rosenbauer Panther",
+      "category": "Secours",
+      "nativeType": "car",
+      "stageMode": "experimental",
+      "alternatives": []
+    },
+    {
+      "id": 408,
+      "name": "Mercedes Econic refuse truck",
+      "category": "Camion",
+      "nativeType": "car",
+      "stageMode": "experimental",
+      "alternatives": []
     },
     {
       "id": 409,
       "name": "Mercedes-Maybach S-Class limousine",
-      "category": "Luxe"
+      "category": "Luxe",
+      "nativeType": "car",
+      "stageMode": "standard",
+      "alternatives": []
+    },
+    {
+      "id": 410,
+      "name": "Fiat 500e",
+      "category": "Electrique",
+      "nativeType": "car",
+      "stageMode": "standard",
+      "alternatives": []
     },
     {
       "id": 411,
       "name": "Lamborghini Revuelto",
-      "category": "Supercar"
+      "category": "Supercar",
+      "nativeType": "car",
+      "stageMode": "standard",
+      "alternatives": []
+    },
+    {
+      "id": 412,
+      "name": "Cadillac CT5-V Blackwing",
+      "category": "Berline",
+      "nativeType": "car",
+      "stageMode": "standard",
+      "alternatives": []
+    },
+    {
+      "id": 413,
+      "name": "Renault Trafic",
+      "category": "Van",
+      "nativeType": "car",
+      "stageMode": "standard",
+      "alternatives": []
+    },
+    {
+      "id": 414,
+      "name": "Isuzu NPR",
+      "category": "Camion",
+      "nativeType": "car",
+      "stageMode": "standard",
+      "alternatives": []
     },
     {
       "id": 415,
       "name": "Ferrari 296 GTB",
-      "category": "Supercar"
+      "category": "Supercar",
+      "nativeType": "car",
+      "stageMode": "standard",
+      "alternatives": []
+    },
+    {
+      "id": 416,
+      "name": "Mercedes Sprinter ambulance",
+      "category": "Secours",
+      "nativeType": "car",
+      "stageMode": "experimental",
+      "alternatives": []
+    },
+    {
+      "id": 417,
+      "name": "Airbus H225 Super Puma",
+      "category": "Helicoptere",
+      "nativeType": "heli",
+      "stageMode": "experimental",
+      "alternatives": []
     },
     {
       "id": 418,
       "name": "Mercedes-Benz V-Class",
-      "category": "Van"
+      "category": "Van",
+      "nativeType": "car",
+      "stageMode": "standard",
+      "alternatives": []
+    },
+    {
+      "id": 419,
+      "name": "Bentley Continental GT",
+      "category": "Luxe",
+      "nativeType": "car",
+      "stageMode": "standard",
+      "alternatives": []
+    },
+    {
+      "id": 420,
+      "name": "Toyota Prius taxi",
+      "category": "Taxi",
+      "nativeType": "car",
+      "stageMode": "experimental",
+      "alternatives": []
     },
     {
       "id": 421,
       "name": "Audi A8 L",
-      "category": "Luxe"
+      "category": "Luxe",
+      "nativeType": "car",
+      "stageMode": "standard",
+      "alternatives": []
     },
     {
       "id": 422,
       "name": "Ford Ranger Raptor",
-      "category": "Pickup"
+      "category": "Pickup",
+      "nativeType": "car",
+      "stageMode": "standard",
+      "alternatives": []
+    },
+    {
+      "id": 423,
+      "name": "Modern ice cream truck",
+      "category": "Insolite",
+      "nativeType": "car",
+      "stageMode": "standard",
+      "alternatives": []
+    },
+    {
+      "id": 424,
+      "name": "Meyers Manx electric buggy",
+      "category": "Buggy",
+      "nativeType": "car",
+      "stageMode": "standard",
+      "alternatives": []
+    },
+    {
+      "id": 425,
+      "name": "AH-64 Apache",
+      "category": "Helicoptere militaire",
+      "nativeType": "heli",
+      "stageMode": "experimental",
+      "alternatives": []
     },
     {
       "id": 426,
       "name": "Tesla Model S",
-      "category": "Electrique"
+      "category": "Electrique",
+      "nativeType": "car",
+      "stageMode": "standard",
+      "alternatives": []
+    },
+    {
+      "id": 427,
+      "name": "Modern police tactical van",
+      "category": "Police",
+      "nativeType": "car",
+      "stageMode": "experimental",
+      "alternatives": []
+    },
+    {
+      "id": 428,
+      "name": "Armored cash transport van",
+      "category": "Camion",
+      "nativeType": "car",
+      "stageMode": "experimental",
+      "alternatives": []
     },
     {
       "id": 429,
       "name": "Chevrolet Corvette C8 Z06",
-      "category": "Supercar"
+      "category": "Supercar",
+      "nativeType": "car",
+      "stageMode": "standard",
+      "alternatives": []
+    },
+    {
+      "id": 430,
+      "name": "Modern patrol speedboat",
+      "category": "Bateau",
+      "nativeType": "boat",
+      "stageMode": "experimental",
+      "alternatives": []
+    },
+    {
+      "id": 431,
+      "name": "Mercedes eCitaro",
+      "category": "Bus",
+      "nativeType": "car",
+      "stageMode": "experimental",
+      "alternatives": []
+    },
+    {
+      "id": 433,
+      "name": "MAN military transport truck",
+      "category": "Camion",
+      "nativeType": "car",
+      "stageMode": "experimental",
+      "alternatives": []
+    },
+    {
+      "id": 434,
+      "name": "Modern custom hot rod",
+      "category": "Insolite",
+      "nativeType": "car",
+      "stageMode": "standard",
+      "alternatives": []
     },
     {
       "id": 436,
       "name": "Toyota GR86",
-      "category": "Sport"
+      "category": "Sport",
+      "nativeType": "car",
+      "stageMode": "standard",
+      "alternatives": []
+    },
+    {
+      "id": 437,
+      "name": "Setra S 531 DT",
+      "category": "Bus",
+      "nativeType": "car",
+      "stageMode": "experimental",
+      "alternatives": []
+    },
+    {
+      "id": 438,
+      "name": "London LEVC TX taxi",
+      "category": "Taxi",
+      "nativeType": "car",
+      "stageMode": "experimental",
+      "alternatives": []
     },
     {
       "id": 439,
       "name": "Ford Mustang Dark Horse",
-      "category": "Sport"
+      "category": "Sport",
+      "nativeType": "car",
+      "stageMode": "standard",
+      "alternatives": []
     },
     {
       "id": 440,
       "name": "Ford Transit",
-      "category": "Van"
+      "category": "Van",
+      "nativeType": "car",
+      "stageMode": "standard",
+      "alternatives": []
+    },
+    {
+      "id": 442,
+      "name": "Mercedes hearse",
+      "category": "Insolite",
+      "nativeType": "car",
+      "stageMode": "experimental",
+      "alternatives": []
+    },
+    {
+      "id": 443,
+      "name": "Modern car transporter",
+      "category": "Camion",
+      "nativeType": "car",
+      "stageMode": "experimental",
+      "alternatives": []
+    },
+    {
+      "id": 444,
+      "name": "Modern monster truck",
+      "category": "Insolite",
+      "nativeType": "mtruck",
+      "stageMode": "experimental",
+      "alternatives": []
     },
     {
       "id": 445,
       "name": "Mercedes-AMG E 53",
-      "category": "Berline"
+      "category": "Berline",
+      "nativeType": "car",
+      "stageMode": "standard",
+      "alternatives": []
+    },
+    {
+      "id": 446,
+      "name": "Axopar 37",
+      "category": "Bateau",
+      "nativeType": "boat",
+      "stageMode": "experimental",
+      "alternatives": []
+    },
+    {
+      "id": 447,
+      "name": "Airbus H125 float helicopter",
+      "category": "Helicoptere",
+      "nativeType": "heli",
+      "stageMode": "experimental",
+      "alternatives": []
+    },
+    {
+      "id": 448,
+      "name": "Honda PCX 125",
+      "category": "Moto",
+      "nativeType": "bike",
+      "stageMode": "experimental",
+      "alternatives": []
     },
     {
       "id": 451,
       "name": "Ferrari SF90 Stradale",
-      "category": "Supercar"
+      "category": "Supercar",
+      "nativeType": "car",
+      "stageMode": "standard",
+      "alternatives": []
+    },
+    {
+      "id": 452,
+      "name": "Sea-Doo RXP-X 325",
+      "category": "Jet ski",
+      "nativeType": "boat",
+      "stageMode": "experimental",
+      "alternatives": [
+        "Kawasaki Ultra 310"
+      ]
+    },
+    {
+      "id": 453,
+      "name": "Modern fishing trawler",
+      "category": "Bateau",
+      "nativeType": "boat",
+      "stageMode": "experimental",
+      "alternatives": []
+    },
+    {
+      "id": 454,
+      "name": "Sunseeker Predator yacht",
+      "category": "Yacht",
+      "nativeType": "boat",
+      "stageMode": "experimental",
+      "alternatives": []
+    },
+    {
+      "id": 455,
+      "name": "Volvo FMX",
+      "category": "Camion",
+      "nativeType": "car",
+      "stageMode": "experimental",
+      "alternatives": []
+    },
+    {
+      "id": 456,
+      "name": "Iveco Daily box truck",
+      "category": "Camion",
+      "nativeType": "car",
+      "stageMode": "experimental",
+      "alternatives": []
+    },
+    {
+      "id": 457,
+      "name": "Electric golf cart",
+      "category": "Insolite",
+      "nativeType": "car",
+      "stageMode": "experimental",
+      "alternatives": []
     },
     {
       "id": 458,
       "name": "Audi RS6 Avant",
-      "category": "Break"
+      "category": "Break",
+      "nativeType": "car",
+      "stageMode": "standard",
+      "alternatives": []
+    },
+    {
+      "id": 459,
+      "name": "Ford E-Transit service van",
+      "category": "Van",
+      "nativeType": "car",
+      "stageMode": "experimental",
+      "alternatives": []
+    },
+    {
+      "id": 460,
+      "name": "ICON A5 amphibious aircraft",
+      "category": "Hydravion",
+      "nativeType": "plane",
+      "stageMode": "experimental",
+      "alternatives": []
     },
     {
       "id": 461,
       "name": "Ducati Monster",
-      "category": "Moto"
+      "category": "Moto",
+      "nativeType": "bike",
+      "stageMode": "standard",
+      "alternatives": []
     },
     {
       "id": 462,
       "name": "Vespa GTS 300",
-      "category": "Moto"
+      "category": "Moto",
+      "nativeType": "bike",
+      "stageMode": "standard",
+      "alternatives": []
     },
     {
       "id": 463,
       "name": "Harley-Davidson Low Rider S",
-      "category": "Moto"
+      "category": "Moto",
+      "nativeType": "bike",
+      "stageMode": "standard",
+      "alternatives": []
+    },
+    {
+      "id": 466,
+      "name": "Genesis G80",
+      "category": "Berline",
+      "nativeType": "car",
+      "stageMode": "standard",
+      "alternatives": []
+    },
+    {
+      "id": 467,
+      "name": "Kia K8",
+      "category": "Berline",
+      "nativeType": "car",
+      "stageMode": "standard",
+      "alternatives": []
     },
     {
       "id": 468,
       "name": "KTM 450 EXC-F",
-      "category": "Moto"
+      "category": "Moto",
+      "nativeType": "bike",
+      "stageMode": "standard",
+      "alternatives": []
+    },
+    {
+      "id": 469,
+      "name": "Robinson R44",
+      "category": "Helicoptere",
+      "nativeType": "heli",
+      "stageMode": "experimental",
+      "alternatives": []
+    },
+    {
+      "id": 470,
+      "name": "Modern military utility SUV",
+      "category": "SUV",
+      "nativeType": "car",
+      "stageMode": "experimental",
+      "alternatives": []
+    },
+    {
+      "id": 471,
+      "name": "Can-Am Outlander X MR",
+      "category": "Quad",
+      "nativeType": "quad",
+      "stageMode": "experimental",
+      "alternatives": [
+        "Polaris Sportsman XP 1000"
+      ]
+    },
+    {
+      "id": 472,
+      "name": "Modern coastguard RIB",
+      "category": "Bateau",
+      "nativeType": "boat",
+      "stageMode": "experimental",
+      "alternatives": []
+    },
+    {
+      "id": 473,
+      "name": "Yamaha WaveRunner FX SVHO",
+      "category": "Jet ski",
+      "nativeType": "boat",
+      "stageMode": "experimental",
+      "alternatives": []
+    },
+    {
+      "id": 474,
+      "name": "Lexus LC 500",
+      "category": "Sport",
+      "nativeType": "car",
+      "stageMode": "standard",
+      "alternatives": []
     },
     {
       "id": 475,
       "name": "Dodge Charger",
-      "category": "Sport"
+      "category": "Sport",
+      "nativeType": "car",
+      "stageMode": "standard",
+      "alternatives": []
+    },
+    {
+      "id": 476,
+      "name": "Pilatus PC-21",
+      "category": "Avion",
+      "nativeType": "plane",
+      "stageMode": "experimental",
+      "alternatives": []
     },
     {
       "id": 477,
       "name": "Mazda MX-5 ND",
-      "category": "Sport"
+      "category": "Sport",
+      "nativeType": "car",
+      "stageMode": "standard",
+      "alternatives": []
+    },
+    {
+      "id": 478,
+      "name": "Toyota Hilux GR Sport",
+      "category": "Pickup",
+      "nativeType": "car",
+      "stageMode": "standard",
+      "alternatives": []
+    },
+    {
+      "id": 479,
+      "name": "Skoda Superb Combi",
+      "category": "Break",
+      "nativeType": "car",
+      "stageMode": "standard",
+      "alternatives": []
     },
     {
       "id": 480,
       "name": "Porsche 911 GT3 RS",
-      "category": "Sport"
+      "category": "Sport",
+      "nativeType": "car",
+      "stageMode": "standard",
+      "alternatives": []
+    },
+    {
+      "id": 481,
+      "name": "BMX freestyle",
+      "category": "Velo",
+      "nativeType": "bmx",
+      "stageMode": "experimental",
+      "alternatives": []
     },
     {
       "id": 482,
       "name": "Volkswagen Transporter",
-      "category": "Van"
+      "category": "Van",
+      "nativeType": "car",
+      "stageMode": "standard",
+      "alternatives": []
+    },
+    {
+      "id": 483,
+      "name": "Volkswagen California",
+      "category": "Camping",
+      "nativeType": "car",
+      "stageMode": "experimental",
+      "alternatives": []
+    },
+    {
+      "id": 484,
+      "name": "Modern sailing yacht",
+      "category": "Yacht",
+      "nativeType": "boat",
+      "stageMode": "experimental",
+      "alternatives": []
+    },
+    {
+      "id": 485,
+      "name": "Electric airport baggage tractor",
+      "category": "Insolite",
+      "nativeType": "car",
+      "stageMode": "experimental",
+      "alternatives": []
+    },
+    {
+      "id": 486,
+      "name": "Caterpillar D6 bulldozer",
+      "category": "Insolite",
+      "nativeType": "car",
+      "stageMode": "experimental",
+      "alternatives": []
+    },
+    {
+      "id": 487,
+      "name": "Airbus H160",
+      "category": "Helicoptere",
+      "nativeType": "heli",
+      "stageMode": "experimental",
+      "alternatives": [
+        "Bell 525 Relentless"
+      ]
+    },
+    {
+      "id": 488,
+      "name": "Bell 429 news helicopter",
+      "category": "Helicoptere",
+      "nativeType": "heli",
+      "stageMode": "experimental",
+      "alternatives": []
     },
     {
       "id": 489,
       "name": "Land Rover Defender 110",
-      "category": "SUV"
+      "category": "SUV",
+      "nativeType": "car",
+      "stageMode": "standard",
+      "alternatives": []
+    },
+    {
+      "id": 490,
+      "name": "Chevrolet Suburban security SUV",
+      "category": "SUV",
+      "nativeType": "car",
+      "stageMode": "experimental",
+      "alternatives": []
+    },
+    {
+      "id": 491,
+      "name": "BMW 8 Series coupe",
+      "category": "Luxe",
+      "nativeType": "car",
+      "stageMode": "standard",
+      "alternatives": []
+    },
+    {
+      "id": 492,
+      "name": "Peugeot 508 PSE",
+      "category": "Berline",
+      "nativeType": "car",
+      "stageMode": "standard",
+      "alternatives": []
+    },
+    {
+      "id": 493,
+      "name": "Riva 88 Folgore",
+      "category": "Yacht",
+      "nativeType": "boat",
+      "stageMode": "experimental",
+      "alternatives": []
+    },
+    {
+      "id": 494,
+      "name": "Modern NASCAR stock car",
+      "category": "Course",
+      "nativeType": "car",
+      "stageMode": "experimental",
+      "alternatives": []
     },
     {
       "id": 495,
       "name": "Ford Bronco Raptor",
-      "category": "SUV"
+      "category": "SUV",
+      "nativeType": "car",
+      "stageMode": "standard",
+      "alternatives": []
     },
     {
       "id": 496,
       "name": "Volkswagen Golf R",
-      "category": "Compacte"
+      "category": "Compacte",
+      "nativeType": "car",
+      "stageMode": "standard",
+      "alternatives": []
+    },
+    {
+      "id": 497,
+      "name": "Airbus H145 police helicopter",
+      "category": "Helicoptere",
+      "nativeType": "heli",
+      "stageMode": "experimental",
+      "alternatives": []
+    },
+    {
+      "id": 498,
+      "name": "Mercedes Atego",
+      "category": "Camion",
+      "nativeType": "car",
+      "stageMode": "standard",
+      "alternatives": []
+    },
+    {
+      "id": 499,
+      "name": "Renault Trucks D",
+      "category": "Camion",
+      "nativeType": "car",
+      "stageMode": "standard",
+      "alternatives": []
     },
     {
       "id": 500,
       "name": "Jeep Wrangler Rubicon",
-      "category": "SUV"
+      "category": "SUV",
+      "nativeType": "car",
+      "stageMode": "standard",
+      "alternatives": []
+    },
+    {
+      "id": 502,
+      "name": "Modern GT3 racing car",
+      "category": "Course",
+      "nativeType": "car",
+      "stageMode": "experimental",
+      "alternatives": []
+    },
+    {
+      "id": 503,
+      "name": "Modern touring race car",
+      "category": "Course",
+      "nativeType": "car",
+      "stageMode": "experimental",
+      "alternatives": []
+    },
+    {
+      "id": 504,
+      "name": "Modern rallycross buggy",
+      "category": "Course",
+      "nativeType": "car",
+      "stageMode": "experimental",
+      "alternatives": []
+    },
+    {
+      "id": 505,
+      "name": "Toyota Land Cruiser 250",
+      "category": "SUV",
+      "nativeType": "car",
+      "stageMode": "experimental",
+      "alternatives": []
     },
     {
       "id": 506,
       "name": "McLaren 750S",
-      "category": "Supercar"
+      "category": "Supercar",
+      "nativeType": "car",
+      "stageMode": "standard",
+      "alternatives": []
     },
     {
       "id": 507,
       "name": "BMW i7",
-      "category": "Electrique"
+      "category": "Electrique",
+      "nativeType": "car",
+      "stageMode": "standard",
+      "alternatives": []
+    },
+    {
+      "id": 508,
+      "name": "Winnebago Revel",
+      "category": "Camping",
+      "nativeType": "car",
+      "stageMode": "experimental",
+      "alternatives": []
+    },
+    {
+      "id": 509,
+      "name": "Electric commuter bicycle",
+      "category": "Velo",
+      "nativeType": "bmx",
+      "stageMode": "experimental",
+      "alternatives": []
+    },
+    {
+      "id": 510,
+      "name": "Modern downhill mountain bike",
+      "category": "Velo",
+      "nativeType": "bmx",
+      "stageMode": "experimental",
+      "alternatives": []
+    },
+    {
+      "id": 511,
+      "name": "Beechcraft King Air 360",
+      "category": "Avion",
+      "nativeType": "plane",
+      "stageMode": "experimental",
+      "alternatives": []
+    },
+    {
+      "id": 512,
+      "name": "Air Tractor AT-802",
+      "category": "Avion",
+      "nativeType": "plane",
+      "stageMode": "experimental",
+      "alternatives": []
+    },
+    {
+      "id": 513,
+      "name": "Extra 330SC",
+      "category": "Avion",
+      "nativeType": "plane",
+      "stageMode": "experimental",
+      "alternatives": []
+    },
+    {
+      "id": 514,
+      "name": "Kenworth T680 tanker tractor",
+      "category": "Camion",
+      "nativeType": "car",
+      "stageMode": "experimental",
+      "alternatives": []
+    },
+    {
+      "id": 515,
+      "name": "Freightliner Cascadia",
+      "category": "Camion",
+      "nativeType": "car",
+      "stageMode": "experimental",
+      "alternatives": []
     },
     {
       "id": 516,
       "name": "Hyundai Ioniq 6",
-      "category": "Electrique"
+      "category": "Electrique",
+      "nativeType": "car",
+      "stageMode": "standard",
+      "alternatives": []
+    },
+    {
+      "id": 517,
+      "name": "Polestar 2",
+      "category": "Electrique",
+      "nativeType": "car",
+      "stageMode": "standard",
+      "alternatives": []
+    },
+    {
+      "id": 518,
+      "name": "Lucid Air",
+      "category": "Electrique",
+      "nativeType": "car",
+      "stageMode": "standard",
+      "alternatives": []
+    },
+    {
+      "id": 519,
+      "name": "Gulfstream G700",
+      "category": "Jet prive",
+      "nativeType": "plane",
+      "stageMode": "experimental",
+      "alternatives": []
+    },
+    {
+      "id": 520,
+      "name": "F-35B Lightning II",
+      "category": "Avion militaire",
+      "nativeType": "plane",
+      "stageMode": "experimental",
+      "alternatives": [
+        "Dassault Rafale",
+        "F-22 Raptor",
+        "Eurofighter Typhoon"
+      ]
     },
     {
       "id": 521,
       "name": "Yamaha MT-09",
-      "category": "Moto"
+      "category": "Moto",
+      "nativeType": "bike",
+      "stageMode": "standard",
+      "alternatives": []
     },
     {
       "id": 522,
       "name": "BMW M 1000 RR",
-      "category": "Moto"
+      "category": "Moto",
+      "nativeType": "bike",
+      "stageMode": "standard",
+      "alternatives": []
+    },
+    {
+      "id": 523,
+      "name": "BMW R 1250 RT police",
+      "category": "Moto",
+      "nativeType": "bike",
+      "stageMode": "experimental",
+      "alternatives": []
+    },
+    {
+      "id": 524,
+      "name": "Modern concrete mixer truck",
+      "category": "Camion",
+      "nativeType": "car",
+      "stageMode": "experimental",
+      "alternatives": []
+    },
+    {
+      "id": 525,
+      "name": "Modern tow truck",
+      "category": "Camion",
+      "nativeType": "car",
+      "stageMode": "experimental",
+      "alternatives": []
+    },
+    {
+      "id": 526,
+      "name": "Alpine A110",
+      "category": "Sport",
+      "nativeType": "car",
+      "stageMode": "standard",
+      "alternatives": []
+    },
+    {
+      "id": 527,
+      "name": "Cupra Formentor",
+      "category": "SUV",
+      "nativeType": "car",
+      "stageMode": "standard",
+      "alternatives": []
+    },
+    {
+      "id": 528,
+      "name": "Modern armored police truck",
+      "category": "Police",
+      "nativeType": "car",
+      "stageMode": "experimental",
+      "alternatives": []
     },
     {
       "id": 529,
       "name": "Toyota Camry",
-      "category": "Berline"
+      "category": "Berline",
+      "nativeType": "car",
+      "stageMode": "standard",
+      "alternatives": []
+    },
+    {
+      "id": 530,
+      "name": "Toyota electric forklift",
+      "category": "Insolite",
+      "nativeType": "car",
+      "stageMode": "experimental",
+      "alternatives": []
+    },
+    {
+      "id": 531,
+      "name": "John Deere 8R",
+      "category": "Insolite",
+      "nativeType": "car",
+      "stageMode": "experimental",
+      "alternatives": []
+    },
+    {
+      "id": 532,
+      "name": "Claas Lexion combine",
+      "category": "Insolite",
+      "nativeType": "car",
+      "stageMode": "experimental",
+      "alternatives": []
     },
     {
       "id": 533,
       "name": "Mercedes-AMG SL 63",
-      "category": "Sport"
+      "category": "Sport",
+      "nativeType": "car",
+      "stageMode": "standard",
+      "alternatives": []
+    },
+    {
+      "id": 534,
+      "name": "Modern restomod lowrider",
+      "category": "Insolite",
+      "nativeType": "car",
+      "stageMode": "experimental",
+      "alternatives": []
+    },
+    {
+      "id": 535,
+      "name": "Ford F-150 Lightning",
+      "category": "Pickup",
+      "nativeType": "car",
+      "stageMode": "experimental",
+      "alternatives": []
+    },
+    {
+      "id": 536,
+      "name": "Electric custom coupe",
+      "category": "Insolite",
+      "nativeType": "car",
+      "stageMode": "experimental",
+      "alternatives": []
+    },
+    {
+      "id": 539,
+      "name": "Modern hovercraft",
+      "category": "Insolite",
+      "nativeType": "plane",
+      "stageMode": "experimental",
+      "alternatives": []
     },
     {
       "id": 540,
       "name": "BMW M3 G80",
-      "category": "Berline"
+      "category": "Berline",
+      "nativeType": "car",
+      "stageMode": "standard",
+      "alternatives": []
     },
     {
       "id": 541,
       "name": "Ford GT",
-      "category": "Supercar"
+      "category": "Supercar",
+      "nativeType": "car",
+      "stageMode": "standard",
+      "alternatives": []
+    },
+    {
+      "id": 542,
+      "name": "Chevrolet Corvette restomod",
+      "category": "Sport",
+      "nativeType": "car",
+      "stageMode": "standard",
+      "alternatives": []
+    },
+    {
+      "id": 543,
+      "name": "Mitsubishi L200",
+      "category": "Pickup",
+      "nativeType": "car",
+      "stageMode": "standard",
+      "alternatives": []
+    },
+    {
+      "id": 544,
+      "name": "Modern airport fire truck",
+      "category": "Secours",
+      "nativeType": "car",
+      "stageMode": "experimental",
+      "alternatives": []
+    },
+    {
+      "id": 545,
+      "name": "Modern retro roadster",
+      "category": "Insolite",
+      "nativeType": "car",
+      "stageMode": "standard",
+      "alternatives": []
     },
     {
       "id": 546,
       "name": "Honda Civic Type R",
-      "category": "Compacte"
+      "category": "Compacte",
+      "nativeType": "car",
+      "stageMode": "standard",
+      "alternatives": []
     },
     {
       "id": 547,
       "name": "Audi RS3",
-      "category": "Berline"
+      "category": "Berline",
+      "nativeType": "car",
+      "stageMode": "standard",
+      "alternatives": []
+    },
+    {
+      "id": 548,
+      "name": "CH-47 Chinook",
+      "category": "Helicoptere militaire",
+      "nativeType": "heli",
+      "stageMode": "experimental",
+      "alternatives": []
+    },
+    {
+      "id": 549,
+      "name": "Hyundai Ioniq 5 N",
+      "category": "Electrique",
+      "nativeType": "car",
+      "stageMode": "standard",
+      "alternatives": []
     },
     {
       "id": 550,
       "name": "Hyundai Elantra N",
-      "category": "Berline"
+      "category": "Berline",
+      "nativeType": "car",
+      "stageMode": "standard",
+      "alternatives": []
     },
     {
       "id": 551,
       "name": "Tesla Model 3",
-      "category": "Electrique"
+      "category": "Electrique",
+      "nativeType": "car",
+      "stageMode": "standard",
+      "alternatives": []
+    },
+    {
+      "id": 552,
+      "name": "Modern utility service truck",
+      "category": "Camion",
+      "nativeType": "car",
+      "stageMode": "experimental",
+      "alternatives": []
+    },
+    {
+      "id": 553,
+      "name": "C-130J Super Hercules",
+      "category": "Avion militaire",
+      "nativeType": "plane",
+      "stageMode": "experimental",
+      "alternatives": []
     },
     {
       "id": 554,
       "name": "RAM 1500 RHO",
-      "category": "Pickup"
+      "category": "Pickup",
+      "nativeType": "car",
+      "stageMode": "standard",
+      "alternatives": []
     },
     {
       "id": 555,
       "name": "Porsche 718 Boxster",
-      "category": "Sport"
+      "category": "Sport",
+      "nativeType": "car",
+      "stageMode": "standard",
+      "alternatives": []
+    },
+    {
+      "id": 556,
+      "name": "Modern stadium monster truck",
+      "category": "Insolite",
+      "nativeType": "mtruck",
+      "stageMode": "experimental",
+      "alternatives": []
+    },
+    {
+      "id": 557,
+      "name": "Modern off-road monster truck",
+      "category": "Insolite",
+      "nativeType": "mtruck",
+      "stageMode": "experimental",
+      "alternatives": []
     },
     {
       "id": 558,
       "name": "BMW M2 G87",
-      "category": "Sport"
+      "category": "Sport",
+      "nativeType": "car",
+      "stageMode": "standard",
+      "alternatives": []
     },
     {
       "id": 559,
       "name": "Toyota GR Supra",
-      "category": "Sport"
+      "category": "Sport",
+      "nativeType": "car",
+      "stageMode": "standard",
+      "alternatives": []
     },
     {
       "id": 560,
       "name": "Subaru WRX",
-      "category": "Sport"
+      "category": "Sport",
+      "nativeType": "car",
+      "stageMode": "standard",
+      "alternatives": []
     },
     {
       "id": 561,
       "name": "BMW M3 Touring",
-      "category": "Break"
+      "category": "Break",
+      "nativeType": "car",
+      "stageMode": "standard",
+      "alternatives": []
     },
     {
       "id": 562,
       "name": "Nissan GT-R R35",
-      "category": "Sport"
+      "category": "Sport",
+      "nativeType": "car",
+      "stageMode": "standard",
+      "alternatives": []
+    },
+    {
+      "id": 563,
+      "name": "Sikorsky S-92 rescue helicopter",
+      "category": "Helicoptere",
+      "nativeType": "heli",
+      "stageMode": "experimental",
+      "alternatives": []
     },
     {
       "id": 565,
       "name": "MINI John Cooper Works",
-      "category": "Compacte"
+      "category": "Compacte",
+      "nativeType": "car",
+      "stageMode": "standard",
+      "alternatives": []
+    },
+    {
+      "id": 566,
+      "name": "Honda Accord",
+      "category": "Berline",
+      "nativeType": "car",
+      "stageMode": "standard",
+      "alternatives": []
+    },
+    {
+      "id": 567,
+      "name": "Modern custom lowrider",
+      "category": "Insolite",
+      "nativeType": "car",
+      "stageMode": "experimental",
+      "alternatives": []
+    },
+    {
+      "id": 568,
+      "name": "Polaris RZR Pro R",
+      "category": "Buggy",
+      "nativeType": "car",
+      "stageMode": "experimental",
+      "alternatives": []
+    },
+    {
+      "id": 571,
+      "name": "Electric racing kart",
+      "category": "Insolite",
+      "nativeType": "car",
+      "stageMode": "experimental",
+      "alternatives": []
+    },
+    {
+      "id": 572,
+      "name": "Modern riding mower",
+      "category": "Insolite",
+      "nativeType": "car",
+      "stageMode": "experimental",
+      "alternatives": []
+    },
+    {
+      "id": 573,
+      "name": "Modern Dakar rally truck",
+      "category": "Insolite",
+      "nativeType": "mtruck",
+      "stageMode": "experimental",
+      "alternatives": []
+    },
+    {
+      "id": 574,
+      "name": "Electric street sweeper",
+      "category": "Insolite",
+      "nativeType": "car",
+      "stageMode": "experimental",
+      "alternatives": []
+    },
+    {
+      "id": 575,
+      "name": "Modern retro custom coupe",
+      "category": "Insolite",
+      "nativeType": "car",
+      "stageMode": "experimental",
+      "alternatives": []
+    },
+    {
+      "id": 576,
+      "name": "Modern vintage restomod",
+      "category": "Insolite",
+      "nativeType": "car",
+      "stageMode": "experimental",
+      "alternatives": []
+    },
+    {
+      "id": 577,
+      "name": "Airbus A350-1000",
+      "category": "Avion",
+      "nativeType": "plane",
+      "stageMode": "experimental",
+      "alternatives": []
+    },
+    {
+      "id": 578,
+      "name": "Mercedes Actros flatbed",
+      "category": "Camion",
+      "nativeType": "car",
+      "stageMode": "experimental",
+      "alternatives": []
     },
     {
       "id": 579,
       "name": "Range Rover SV",
-      "category": "SUV"
+      "category": "SUV",
+      "nativeType": "car",
+      "stageMode": "standard",
+      "alternatives": []
     },
     {
       "id": 580,
       "name": "Rolls-Royce Phantom",
-      "category": "Luxe"
+      "category": "Luxe",
+      "nativeType": "car",
+      "stageMode": "standard",
+      "alternatives": []
     },
     {
       "id": 581,
       "name": "Kawasaki Z900",
-      "category": "Moto"
+      "category": "Moto",
+      "nativeType": "bike",
+      "stageMode": "standard",
+      "alternatives": []
+    },
+    {
+      "id": 582,
+      "name": "Modern broadcast van",
+      "category": "Van",
+      "nativeType": "car",
+      "stageMode": "experimental",
+      "alternatives": []
+    },
+    {
+      "id": 583,
+      "name": "Electric airport tug",
+      "category": "Insolite",
+      "nativeType": "car",
+      "stageMode": "experimental",
+      "alternatives": []
     },
     {
       "id": 585,
       "name": "Lexus LS",
-      "category": "Luxe"
+      "category": "Luxe",
+      "nativeType": "car",
+      "stageMode": "standard",
+      "alternatives": []
     },
     {
       "id": 586,
       "name": "Indian Scout",
-      "category": "Moto"
+      "category": "Moto",
+      "nativeType": "bike",
+      "stageMode": "standard",
+      "alternatives": []
     },
     {
       "id": 587,
       "name": "Nissan Z",
-      "category": "Sport"
+      "category": "Sport",
+      "nativeType": "car",
+      "stageMode": "standard",
+      "alternatives": []
+    },
+    {
+      "id": 588,
+      "name": "Modern food truck",
+      "category": "Insolite",
+      "nativeType": "car",
+      "stageMode": "experimental",
+      "alternatives": []
     },
     {
       "id": 589,
       "name": "Audi S3 Sportback",
-      "category": "Compacte"
+      "category": "Compacte",
+      "nativeType": "car",
+      "stageMode": "standard",
+      "alternatives": []
+    },
+    {
+      "id": 592,
+      "name": "Boeing C-17 Globemaster III",
+      "category": "Avion militaire",
+      "nativeType": "plane",
+      "stageMode": "experimental",
+      "alternatives": [
+        "B-2 Spirit (visual prototype; flight class mismatch)",
+        "Airbus A400M"
+      ]
+    },
+    {
+      "id": 593,
+      "name": "Cessna 172 Skyhawk",
+      "category": "Avion",
+      "nativeType": "plane",
+      "stageMode": "experimental",
+      "alternatives": []
+    },
+    {
+      "id": 595,
+      "name": "Modern rigid inflatable boat",
+      "category": "Bateau",
+      "nativeType": "boat",
+      "stageMode": "experimental",
+      "alternatives": []
+    },
+    {
+      "id": 596,
+      "name": "Modern Los Santos police sedan",
+      "category": "Police",
+      "nativeType": "car",
+      "stageMode": "experimental",
+      "alternatives": []
+    },
+    {
+      "id": 597,
+      "name": "Modern San Fierro police sedan",
+      "category": "Police",
+      "nativeType": "car",
+      "stageMode": "experimental",
+      "alternatives": []
+    },
+    {
+      "id": 598,
+      "name": "Modern Las Venturas police sedan",
+      "category": "Police",
+      "nativeType": "car",
+      "stageMode": "experimental",
+      "alternatives": []
+    },
+    {
+      "id": 599,
+      "name": "Modern police SUV",
+      "category": "Police",
+      "nativeType": "car",
+      "stageMode": "experimental",
+      "alternatives": []
+    },
+    {
+      "id": 600,
+      "name": "Hyundai Santa Cruz",
+      "category": "Pickup",
+      "nativeType": "car",
+      "stageMode": "standard",
+      "alternatives": []
     },
     {
       "id": 602,
       "name": "Aston Martin Vantage",
-      "category": "Sport"
+      "category": "Sport",
+      "nativeType": "car",
+      "stageMode": "standard",
+      "alternatives": []
     },
     {
       "id": 603,
       "name": "Chevrolet Camaro ZL1",
-      "category": "Sport"
+      "category": "Sport",
+      "nativeType": "car",
+      "stageMode": "standard",
+      "alternatives": []
+    },
+    {
+      "id": 604,
+      "name": "Modern damaged sedan donor",
+      "category": "Insolite",
+      "nativeType": "car",
+      "stageMode": "experimental",
+      "alternatives": []
+    },
+    {
+      "id": 605,
+      "name": "Modern damaged pickup donor",
+      "category": "Insolite",
+      "nativeType": "car",
+      "stageMode": "experimental",
+      "alternatives": []
+    }
+  ],
+  "futureSystems": [
+    {
+      "name": "Horse riding",
+      "type": "animal",
+      "status": "requires independent skeletal animation, locomotion, mount/dismount and AI; no vehicle slot"
+    },
+    {
+      "name": "Independent F-35B, Rafale and B-2 Spirit",
+      "type": "add-on IDs",
+      "status": "requires model-table, streaming, scripts, save and AI audits; B-2 requires compatible fixed-wing implementation"
     }
   ]
 }

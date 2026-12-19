@@ -1,0 +1,336 @@
+{
+  "schema": 1,
+  "note": "Fictional art units, not native GTA placement or real-world plans.",
+  "scenes": [
+    {
+      "name": "ocean_crown",
+      "file": "ocean_crown.obj",
+      "vertices": 570,
+      "triangles": 888,
+      "groups": 63,
+      "bounds": [
+        [
+          -6,
+          6
+        ],
+        [
+          -17.48,
+          18.62
+        ],
+        [
+          -1.7,
+          5.35
+        ]
+      ],
+      "status": "art_source_only"
+    },
+    {
+      "name": "pacific_horizon",
+      "file": "pacific_horizon.obj",
+      "vertices": 540,
+      "triangles": 840,
+      "groups": 60,
+      "bounds": [
+        [
+          -4,
+          4
+        ],
+        [
+          -12.88,
+          13.72
+        ],
+        [
+          -1.7,
+          5.35
+        ]
+      ],
+      "status": "art_source_only"
+    },
+    {
+      "name": "liberty",
+      "file": "liberty.obj",
+      "vertices": 540,
+      "triangles": 840,
+      "groups": 60,
+      "bounds": [
+        [
+          -5,
+          5
+        ],
+        [
+          -11.04,
+          11.76
+        ],
+        [
+          -1.7,
+          5.35
+        ]
+      ],
+      "status": "art_source_only"
+    },
+    {
+      "name": "los_santos_air_station",
+      "file": "los_santos_air_station.obj",
+      "vertices": 666,
+      "triangles": 1076,
+      "groups": 64,
+      "bounds": [
+        [
+          -22,
+          22
+        ],
+        [
+          -18,
+          18
+        ],
+        [
+          -0.5,
+          3.475
+        ]
+      ],
+      "status": "art_source_only"
+    },
+    {
+      "name": "bone_county_airfield",
+      "file": "bone_county_airfield.obj",
+      "vertices": 666,
+      "triangles": 1076,
+      "groups": 64,
+      "bounds": [
+        [
+          -22,
+          22
+        ],
+        [
+          -18,
+          18
+        ],
+        [
+          -0.5,
+          3.475
+        ]
+      ],
+      "status": "art_source_only"
+    },
+    {
+      "name": "san_fierro_naval_station",
+      "file": "san_fierro_naval_station.obj",
+      "vertices": 682,
+      "triangles": 1100,
+      "groups": 66,
+      "bounds": [
+        [
+          -22,
+          22
+        ],
+        [
+          -18,
+          18
+        ],
+        [
+          -0.5,
+          3.475
+        ]
+      ],
+      "status": "art_source_only"
+    },
+    {
+      "name": "room_lounge",
+      "file": "room_lounge.obj",
+      "vertices": 240,
+      "triangles": 360,
+      "groups": 30,
+      "bounds": [
+        [
+          -4.575,
+          4.575
+        ],
+        [
+          -3.5,
+          3.575
+        ],
+        [
+          -0.22,
+          3.1
+        ]
+      ],
+      "status": "art_source_only"
+    },
+    {
+      "name": "room_quarters",
+      "file": "room_quarters.obj",
+      "vertices": 232,
+      "triangles": 348,
+      "groups": 29,
+      "bounds": [
+        [
+          -4.575,
+          4.575
+        ],
+        [
+          -3.5,
+          3.575
+        ],
+        [
+          -0.22,
+          3.1
+        ]
+      ],
+      "status": "art_source_only"
+    },
+    {
+      "name": "room_canteen",
+      "file": "room_canteen.obj",
+      "vertices": 640,
+      "triangles": 960,
+      "groups": 80,
+      "bounds": [
+        [
+          -4.575,
+          4.575
+        ],
+        [
+          -3.5,
+          3.575
+        ],
+        [
+          -0.22,
+          3.1
+        ]
+      ],
+      "status": "art_source_only"
+    },
+    {
+      "name": "room_clinic",
+      "file": "room_clinic.obj",
+      "vertices": 256,
+      "triangles": 384,
+      "groups": 32,
+      "bounds": [
+        [
+          -4.575,
+          4.575
+        ],
+        [
+          -3.5,
+          3.575
+        ],
+        [
+          -0.22,
+          3.1
+        ]
+      ],
+      "status": "art_source_only"
+    },
+    {
+      "name": "room_workshop",
+      "file": "room_workshop.obj",
+      "vertices": 272,
+      "triangles": 416,
+      "groups": 32,
+      "bounds": [
+        [
+          -4.575,
+          4.575
+        ],
+        [
+          -3.5,
+          3.575
+        ],
+        [
+          -0.22,
+          3.1
+        ]
+      ],
+      "status": "art_source_only"
+    },
+    {
+      "name": "room_hangar",
+      "file": "room_hangar.obj",
+      "vertices": 150,
+      "triangles": 228,
+      "groups": 18,
+      "bounds": [
+        [
+          -4.575,
+          4.575
+        ],
+        [
+          -3.5,
+          3.575
+        ],
+        [
+          -0.22,
+          3.1
+        ]
+      ],
+      "status": "art_source_only"
+    },
+    {
+      "name": "room_briefing",
+      "file": "room_briefing.obj",
+      "vertices": 520,
+      "triangles": 780,
+      "groups": 65,
+      "bounds": [
+        [
+          -4.575,
+          4.575
+        ],
+        [
+          -3.5,
+          3.575
+        ],
+        [
+          -0.22,
+          3.1
+        ]
+      ],
+      "status": "art_source_only"
+    },
+    {
+      "name": "room_simulator",
+      "file": "room_simulator.obj",
+      "vertices": 232,
+      "triangles": 348,
+      "groups": 29,
+      "bounds": [
+        [
+          -4.575,
+          4.575
+        ],
+        [
+          -3.5,
+          3.575
+        ],
+        [
+          -0.22,
+          3.1
+        ]
+      ],
+      "status": "art_source_only"
+    },
+    {
+      "name": "room_recreation",
+      "file": "room_recreation.obj",
+      "vertices": 200,
+      "triangles": 300,
+      "groups": 25,
+      "bounds": [
+        [
+          -4.575,
+          4.575
+        ],
+        [
+          -3.5,
+          3.575
+        ],
+        [
+          -0.22,
+          3.1
+        ]
+      ],
+      "status": "art_source_only"
+    }
+  ]
+}

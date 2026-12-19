@@ -1,0 +1,114 @@
+# Original Living World art palette; visual materials only
+newmtl hull
+Ka 0.057 0.075 0.090
+Kd 0.19 0.25 0.3
+Ks 0.12 0.12 0.12
+Ns 24
+
+newmtl deck
+Ka 0.081 0.093 0.102
+Kd 0.27 0.31 0.34
+Ks 0.12 0.12 0.12
+Ns 24
+
+newmtl edge
+Ka 0.171 0.186 0.195
+Kd 0.57 0.62 0.65
+Ks 0.12 0.12 0.12
+Ns 24
+
+newmtl glass
+Ka 0.042 0.108 0.144
+Kd 0.14 0.36 0.48
+Ks 0.12 0.12 0.12
+Ns 24
+
+newmtl cream
+Ka 0.243 0.243 0.222
+Kd 0.81 0.81 0.74
+Ks 0.12 0.12 0.12
+Ns 24
+
+newmtl blue
+Ka 0.033 0.075 0.114
+Kd 0.11 0.25 0.38
+Ks 0.12 0.12 0.12
+Ns 24
+
+newmtl gold
+Ka 0.276 0.210 0.057
+Kd 0.92 0.7 0.19
+Ks 0.12 0.12 0.12
+Ns 24
+
+newmtl red
+Ka 0.210 0.054 0.036
+Kd 0.7 0.18 0.12
+Ks 0.12 0.12 0.12
+Ns 24
+
+newmtl rubber
+Ka 0.019 0.024 0.027
+Kd 0.065 0.08 0.09
+Ks 0.12 0.12 0.12
+Ns 24
+
+newmtl wood
+Ka 0.144 0.087 0.051
+Kd 0.48 0.29 0.17
+Ks 0.12 0.12 0.12
+Ns 24
+
+newmtl wall
+Ka 0.195 0.210 0.213
+Kd 0.65 0.7 0.71
+Ks 0.12 0.12 0.12
+Ns 24
+
+newmtl floor
+Ka 0.093 0.114 0.126
+Kd 0.31 0.38 0.42
+Ks 0.12 0.12 0.12
+Ns 24
+
+newmtl light
+Ka 0.288 0.285 0.255
+Kd 0.96 0.95 0.85
+Ks 0.12 0.12 0.12
+Ns 24
+
+newmtl grass
+Ka 0.081 0.120 0.087
+Kd 0.27 0.4 0.29
+Ks 0.12 0.12 0.12
+Ns 24
+
+newmtl concrete
+Ka 0.144 0.150 0.147
+Kd 0.48 0.5 0.49
+Ks 0.12 0.12 0.12
+Ns 24
+
+newmtl water
+Ka 0.024 0.081 0.117
+Kd 0.08 0.27 0.39
+Ks 0.12 0.12 0.12
+Ns 24
+
+newmtl fabric
+Ka 0.048 0.099 0.120
+Kd 0.16 0.33 0.4
+Ks 0.12 0.12 0.12
+Ns 24
+
+newmtl steel
+Ka 0.111 0.129 0.144
+Kd 0.37 0.43 0.48
+Ks 0.12 0.12 0.12
+Ns 24
+
+newmtl sand
+Ka 0.186 0.156 0.108
+Kd 0.62 0.52 0.36
+Ks 0.12 0.12 0.12
+Ns 24
