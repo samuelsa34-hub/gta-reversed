@@ -29,19 +29,34 @@ void NoteIssuedTask(CPed* ped, Owner owner) {
     }
 }
 
-std::size_t CancelIssuedTasks() {
+namespace {
+// The ped's current primary task is still exactly the one Living World issued.
+bool IssuedTaskStillRunning(CPed* ped, const CTask* issued, int type) {
+    const auto* current = ped->GetTaskManager().GetTaskPrimary(TASK_PRIMARY_PRIMARY);
+    return current && current == issued && static_cast<int>(current->GetTaskType()) == type;
+}
+} // namespace
+
+CancelSummary CancelIssuedTasks() {
     return IssuedTasks().CancelAll([](CPed* ped, const CTask* issued, int type) {
-        auto& tasks = ped->GetTaskManager();
-        auto* current = tasks.GetTaskPrimary(TASK_PRIMARY_PRIMARY);
-        // Only the very task Living World gave, still running in the same slot.
-        if (!current || current != issued || static_cast<int>(current->GetTaskType()) != type) {
-            return false;
+        if (!IssuedTaskStillRunning(ped, issued, type)) {
+            return CancelResult::NotOurs; // native or newer task: never touched
         }
+        auto* current = ped->GetTaskManager().GetTaskPrimary(TASK_PRIMARY_PRIMARY);
         if (!current->MakeAbortable(ped, ABORT_PRIORITY_URGENT, nullptr)) {
-            return false;
+            return CancelResult::Refused; // retried by the runtime (LW-027)
         }
-        tasks.SetTask(nullptr, TASK_PRIMARY_PRIMARY);
-        return true;
+        ped->GetTaskManager().SetTask(nullptr, TASK_PRIMARY_PRIMARY);
+        return CancelResult::Aborted;
+    });
+}
+
+std::size_t SweepIssuedTasks() {
+    return IssuedTasks().Sweep(&IssuedTaskStillRunning, [](CPed* ped, Owner owner) {
+        if (IsTaskLease(owner)) {
+            CEntity* entity = ped;
+            Entities().Release(entity, owner); // LW-024: the lease ends with the task
+        }
     });
 }
 

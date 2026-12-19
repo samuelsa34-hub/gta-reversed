@@ -41,7 +41,8 @@ namespace {
 //! Give a Director primary task, unless another Living World module drives this ped,
 //! and record it so it can be handed back if an original mission starts.
 bool IssueDirectorTask(CPed* ped, CTask* task) {
-    if (!ped || !task || !livingworld::reservation::Allowed(ped, livingworld::reservation::Owner::Director)) {
+    // LW-024: reserve before mutating; released when the task ends (runtime sweep).
+    if (!ped || !task || !livingworld::reservation::TryReserve(ped, livingworld::reservation::Owner::Director)) {
         delete task;
         return false;
     }

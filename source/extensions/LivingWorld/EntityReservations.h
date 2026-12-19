@@ -38,6 +38,19 @@ constexpr std::string_view OwnerName(Owner o) noexcept {
 
 enum class Result : std::uint8_t { Reserved, AlreadyOwned, Busy, Full, Invalid };
 
+enum class CancelResult : std::uint8_t { Aborted, NotOurs, Refused };
+
+struct CancelSummary {
+    std::size_t aborted{};
+    std::size_t notOurs{};
+    std::size_t refused{};
+};
+
+//! Owners whose ped reservation only lasts as long as the task they issued.
+constexpr bool IsTaskLease(Owner o) noexcept {
+    return o == Owner::Director || o == Owner::House || o == Owner::Chauffeur;
+}
+
 constexpr bool Granted(Result r) noexcept { return r == Result::Reserved || r == Result::AlreadyOwned; }
 
 //! Refs must provide: template<class T> static void Register(T*&); static void CleanUp(T*&).
@@ -146,13 +159,34 @@ public:
     }
 
     //! Abort(ped, task, type) must check that the ped's current primary task is still this
-    //! exact task before aborting it, and return whether it aborted. Every record is cleared.
+    //! exact task before aborting it, and say what happened (LW-027):
+    //!  - Aborted: handed back, record cleared;
+    //!  - NotOurs: the ped now runs another (native) task, record cleared, nothing touched;
+    //!  - Refused: the task refused an urgent abort; the record is kept for a retry.
     template <class Abort>
-    std::size_t CancelAll(Abort&& abort) {
+    CancelSummary CancelAll(Abort&& abort) {
+        CancelSummary out{};
+        for (auto& s : m_Slots) {
+            if (!s.ped) continue;
+            switch (abort(s.ped, s.task, s.taskType)) {
+            case CancelResult::Aborted: ++out.aborted; Clear(s); break;
+            case CancelResult::NotOurs: ++out.notOurs; Clear(s); break;
+            case CancelResult::Refused: ++out.refused; break;
+            }
+        }
+        return out;
+    }
+
+    //! Drop records whose task is no longer running (finished, replaced, ped deleted) and
+    //! report each to onFinished(ped, owner) so a task lease can be released (LW-024).
+    template <class StillRunning, class OnFinished>
+    std::size_t Sweep(StillRunning&& stillRunning, OnFinished&& onFinished) {
         std::size_t n = 0;
         for (auto& s : m_Slots) {
-            if (s.ped && abort(s.ped, s.task, s.taskType)) ++n;
+            if (!s.ped || stillRunning(s.ped, s.task, s.taskType)) continue;
+            onFinished(s.ped, s.owner);
             Clear(s);
+            ++n;
         }
         return n;
     }

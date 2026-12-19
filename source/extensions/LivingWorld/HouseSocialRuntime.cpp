@@ -113,8 +113,12 @@ HouseTaskBlock CheckGangHouseActivity(CPed* follower, CPlayerPed* player, const 
 }
 
 bool RequestGangHouseActivity(CPed* follower, CPlayerPed* player, const HouseSpot& spot,
-                              HouseTaskBlock* reason) {
+                              HouseTaskBlock* reason, reservation::Owner owner) {
     if (Report(CheckGangHouseActivity(follower, player, spot), reason) != HouseTaskBlock::None) {
+        return false;
+    }
+    if (!reservation::TryReserve(follower, owner)) { // LW-024
+        Report(HouseTaskBlock::ActorBusy, reason);
         return false;
     }
     auto* const action = MakeIdleAction(spot.type);
@@ -129,11 +133,11 @@ bool RequestGangHouseActivity(CPed* follower, CPlayerPed* player, const HouseSpo
         new CTaskComplexGoToPointAndStandStill{PEDMOVE_WALK, target, 1.25f, 2.f, false, false},
         action
     }, TASK_PRIMARY_PRIMARY);
-    reservation::NoteTask(follower, reservation::Owner::House);
+    reservation::NoteTask(follower, owner);
     return true;
 }
 
-bool RequestHomeGuestActivity(CPed* guest, const HouseSpot& spot, int homeArea) {
+bool RequestHomeGuestActivity(CPed* guest, const HouseSpot& spot, int homeArea, reservation::Owner owner) {
     if (!guest || !guest->IsAlive() || guest->bInVehicle || CTheScripts::IsPlayerOnAMission()
         || static_cast<int>(guest->GetAreaCode()) != homeArea
         || ClassifyHouseTask(guest, FindPlayerPed(), GateScope::Guest) != HouseTaskBlock::None) {
@@ -145,13 +149,14 @@ bool RequestHomeGuestActivity(CPed* guest, const HouseSpot& spot, int homeArea) 
         || std::fabs(target.z - guest->GetPosition().z) > 25.f) {
         return false;
     }
+    if (!reservation::TryReserve(guest, owner)) return false; // LW-024
     auto* const action = MakeIdleAction(spot.type);
     if (!action) return false;
     guest->GetTaskManager().SetTask(new CTaskComplexSequence{
         new CTaskComplexGoToPointAndStandStill{PEDMOVE_WALK, target, 1.25f, 2.f, false, false},
         action
     }, TASK_PRIMARY_PRIMARY);
-    reservation::NoteTask(guest, reservation::Owner::House);
+    reservation::NoteTask(guest, owner);
     return true;
 }
 

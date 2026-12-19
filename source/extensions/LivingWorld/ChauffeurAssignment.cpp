@@ -31,6 +31,9 @@ bool RequestFollowerAsDriver(CVehicle* car, CPed* follower, CPlayerPed* player) 
     if (!CanRequestDriverAssignment(e)) {
         return false;
     }
+    if (!reservation::TryReserve(follower, reservation::Owner::Chauffeur)) { // LW-024
+        return false;
+    }
 
     // Mirrors an existing GTA Reversed group task pattern.
     // The game owns the sequence after SetTask. Group AI may supersede this

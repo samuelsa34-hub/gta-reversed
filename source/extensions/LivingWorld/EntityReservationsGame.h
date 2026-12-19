@@ -27,7 +27,10 @@ IssuedTaskLedger& IssuedTasks();
 void NoteIssuedTask(CPed* ped, Owner owner);  // reads the ped's current primary task
 
 //! Original mission started: abort only tasks still exactly as Living World issued them.
-std::size_t CancelIssuedTasks();
+//! Refused aborts stay recorded so the runtime can retry them (LW-027).
+CancelSummary CancelIssuedTasks();
+//! Every tick: forget finished tasks and end their task leases (LW-024, LW-027).
+std::size_t SweepIssuedTasks();
 //! Release everything owned by one module (module destroyed or recreated).
 void ReleaseOwner(Owner owner);
 //! World reset: drop every reservation and task record.
