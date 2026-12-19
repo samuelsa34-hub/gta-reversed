@@ -21,8 +21,8 @@ backs up every file before it replaces it.
   (`dinput8.dll`) or Silent's ASI Loader (`vorbisFile.dll` + `vorbisHooked.dll`).
   The launcher identifies a loader by its content and architecture, not its file name
   (the `dinput8.dll` in `contrib/plugins.zip` is a mouse fix, not a loader). It warns if
-  none is found but never installs one. After `launch` it waits up to 45 s for
-  `logs/log.log`, which only the engine writes, to confirm the ASI really loaded.
+  none is found but never installs one. A proxy DLL counts only if it is an x86 DLL
+  image carrying an ASI-loader signature.
 - Python 3.10 or later (Windows to launch the game; any OS to manage files).
 
 ## Use
@@ -40,12 +40,41 @@ python living-world-launcher.pyz verify
 python living-world-launcher.pyz backups
 python living-world-launcher.pyz restore [<backup id>]   # default: latest backup
 python living-world-launcher.pyz uninstall               # a backup is kept
-python living-world-launcher.pyz launch [-- game args]   # verifies files first
+python living-world-launcher.pyz launch [-- game args]   # verifies files, then confirms the session
+python living-world-launcher.pyz launch --safe-mode      # every Living World module off for this run
+python living-world-launcher.pyz launch --mode original  # or living_world / experimental
 ```
 
 From a checkout: `python -m lw_launcher ...` inside `tools/launcher`.
 `LW_GITHUB_TOKEN` can be set to raise the GitHub API rate limit; it is only sent to
 `api.github.com`.
+
+## Session confirmation and safe mode
+
+`launch` generates a random nonce and passes it to the game (`LW_SESSION_NONCE`),
+together with `LW_SAFE_MODE=1` for `--safe-mode` and `LW_MODE` for `--mode`. The
+engine's Living World runtime writes `LivingWorld/session.json` with that nonce, its
+process id, the effective mode and modules. The launcher reports success only if the
+file carries **this** nonce and **this** child's pid while the process is still
+running; a stale file from an earlier run, another process or an early exit is reported
+as a failure.
+
+Safe mode starts the engine with no Living World module and the reference native
+behaviour. The engine also enters safe mode by itself if the previous start never
+reached a playable game and did not shut down cleanly (can be turned off in the
+Runtime window).
+
+## Executable and provenance
+
+The size and PE checks (PE32, x86, executable GUI image, 5,189,632 bytes) only screen
+the layout of the Compact exe; **they are not an authentication**. The first exe that
+passes is pinned by SHA-256 (`LivingWorld/trusted_exe.json`). A later change is refused
+until you confirm with `--accept-new-exe`.
+
+Downloads are checked against the manifest and `SHA256SUMS`. When the GitHub CLI is
+installed and signed in, the archive's build-provenance attestation is verified too
+(`gh attestation verify`). A failed attestation always aborts; a missing `gh` only
+aborts with `--require-attestation`.
 
 ## What the launcher changes
 
@@ -105,7 +134,9 @@ the listed sizes and hashes. Zip paths escaping `scripts/` are rejected.
 python -m unittest discover -s tools/launcher/tests -v
 ```
 
-37 tests cover executable compatibility, ASI loader identification, interrupted
+39 tests cover session confirmation (nonce, pid, early exit), safe mode and mode
+passing, executable screening and fingerprint pinning, attestation policy,
+executable compatibility, ASI loader identification, interrupted
 operations, manifest validation, unsafe paths, reproducible packaging, tampering,
 install/backup/restore/rollback, automatic rollback on failure, preserved config,
 damaged backups, release selection and download checks, the CI gate, the CLI and
