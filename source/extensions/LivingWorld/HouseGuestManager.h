@@ -3,6 +3,7 @@
 #include "HouseActivityPolicy.h"
 #include "HomeGuestPolicy.h"
 #include "EntityReservations.h"
+#include "StreamingRetry.h"
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -34,7 +35,7 @@ public:
     //! LW-007: models are requested without a blocking load; a populate request that found
     //! no model resident is retried here (call every simulation tick) for up to 10 s.
     std::size_t PumpPending(CPlayerPed* player, const HouseActivityPolicy& home, std::uint32_t now);
-    [[nodiscard]] bool Pending() const noexcept { return m_PendingTarget != 0; }
+    [[nodiscard]] bool Pending() const noexcept { return m_Retry.armed; }
     //! Living World owner used for the central reservation of these peds.
     void SetOwner(reservation::Owner owner) noexcept { m_Owner = owner; }
 
@@ -52,7 +53,7 @@ private:
     int m_HomeArea{};
     bool m_Active{};
     reservation::Owner m_Owner{reservation::Owner::Guests};
-    std::size_t m_PendingTarget{};
-    std::uint32_t m_PendingUntil{};
+    StreamingRetry m_Retry{};
+    void ReleaseRequestedModels();
 };
 } // namespace livingworld
