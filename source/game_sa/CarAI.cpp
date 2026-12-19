@@ -10,6 +10,7 @@
 #include "VehicleRecording.h"
 #include "CarAI.h"
 #include "CarCtrl.h"
+#include "extensions/LivingWorld/FollowSafety.h"
 #include "CullZones.h"
 #include "TaskComplexCopInCar.h"
 #include "TaskComplexDriveFireTruck.h"
@@ -547,6 +548,13 @@ void CCarAI::TellCarToBlockOtherCar(CVehicle* vehicle1, CVehicle* vehicle2) {
 
 // 0x41C960
 void CCarAI::TellCarToFollowOtherCar(CVehicle* follower, CVehicle* toFollow, float radius) {
+    // Living World: reject invalid targets and avoid a car following itself.
+    if (!follower || !toFollow || follower == toFollow) {
+        return;
+    }
+
+    // Release the previous target's registered reference before replacement.
+    CEntity::SafeCleanUpRef(follower->m_autoPilot.m_TargetEntity);
     follower->m_autoPilot.m_TargetEntity = toFollow;
     CEntity::SafeRegisterRef(follower->m_autoPilot.m_TargetEntity);
 
@@ -555,7 +563,7 @@ void CCarAI::TellCarToFollowOtherCar(CVehicle* follower, CVehicle* toFollow, flo
     follower->m_autoPilot.m_nCarMission     = MISSION_FOLLOWCAR_FARAWAY;
     follower->vehicleFlags.bEngineOn        = follower->vehicleFlags.bEngineBroken == 0;
     follower->m_autoPilot.m_nCruiseSpeed    = std::max(follower->m_autoPilot.m_nCruiseSpeed, (uint8)6);
-    follower->m_autoPilot.m_ucCarFollowDist = (uint8)radius;
+    follower->m_autoPilot.m_ucCarFollowDist = livingworld::ClampFollowDistance(radius);
 }
 
 // unused

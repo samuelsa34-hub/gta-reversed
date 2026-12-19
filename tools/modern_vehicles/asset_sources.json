@@ -1,0 +1,66 @@
+{
+  "schema": 1,
+  "note": "Reference tools are not vendored or executable dependencies. The source assets separately listed in assets/transport/source/manifest.json are imported from pinned repositories. Generic CC0 assets do not imply branded asset rights.",
+  "sources": [
+    {
+      "url": "https://github.com/Parik27/DragonFF",
+      "role": "Blender DFF/TXD/COL import/export; external authoring tool",
+      "license": "review upstream license before use"
+    },
+    {
+      "url": "https://github.com/aap/librw",
+      "role": "C++ RenderWare reference and offline inspection",
+      "license": "MIT"
+    },
+    {
+      "url": "https://github.com/user-grinch/ModelExtras",
+      "role": "native vehicle component behavior reference; no ASI injection",
+      "license": "MIT"
+    },
+    {
+      "url": "https://github.com/INU-ez/INU_Core_GTA",
+      "role": "offline format inspection and validation",
+      "license": "review upstream license"
+    },
+    {
+      "url": "https://kenney.nl/assets/car-kit",
+      "role": "generic car source meshes",
+      "license": "CC0"
+    },
+    {
+      "url": "https://kenney.nl/assets/watercraft-kit",
+      "role": "generic marine source meshes",
+      "license": "CC0"
+    },
+    {
+      "url": "https://quaternius.itch.io/lowpoly-animated-animals",
+      "role": "animated animal source meshes",
+      "license": "CC0"
+    },
+    {
+      "url": "https://github.com/fastman92/fastman92_limit_adjuster",
+      "role": "research only: limits and add-on IDs; not compatible by assumption",
+      "license": "review upstream license"
+    },
+    {
+      "url": "https://open.mp/docs/scripting/resources/vehicleid",
+      "role": "native model ID reference",
+      "license": "reference only"
+    },
+    {
+      "url": "https://github.com/Mcamento8/omnimod-3d-library",
+      "role": "imported Kenney OBJ/MTL/PNG source meshes, pinned provenance in manifest",
+      "license": "CC0-1.0"
+    },
+    {
+      "url": "https://github.com/zuujis-cc0/free-game-assets-aircraft",
+      "role": "imported aircraft GLB source meshes",
+      "license": "CC0-1.0"
+    },
+    {
+      "url": "https://github.com/trebeljahr/quaternius-showcase",
+      "role": "imported Quaternius animated horse GLB; showcase code not imported",
+      "license": "CC0-1.0 for model"
+    }
+  ]
+}

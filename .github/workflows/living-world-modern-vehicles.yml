@@ -1,0 +1,31 @@
+name: Living World modern vehicle tools
+on:
+  pull_request:
+    paths:
+      - 'tools/modern_vehicles/**'
+      - 'tools/facility_art/**'
+      - 'assets/facilities/visual_v2/**'
+      - '.github/workflows/living-world-modern-vehicles.yml'
+  push:
+    paths:
+      - 'tools/modern_vehicles/**'
+      - 'tools/facility_art/**'
+      - 'assets/facilities/visual_v2/**'
+      - '.github/workflows/living-world-modern-vehicles.yml'
+permissions:
+  contents: read
+# Supersede obsolete Living World revisions, but preserve independent PR/push checks
+# and all build matrix variants for the latest revision. Other branches unchanged.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}-${{ (startsWith(github.ref, 'refs/heads/living-world/') || startsWith(github.head_ref, 'living-world/')) && 'latest' || github.run_id }}
+  cancel-in-progress: ${{ startsWith(github.ref, 'refs/heads/living-world/') || startsWith(github.head_ref, 'living-world/') }}
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s tools/modern_vehicles -v

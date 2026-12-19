@@ -1,6 +1,7 @@
 #include "StdInc.h"
 #include "TaskComplexDrivePointRoute.h"
 #include "TaskComplexDriveToPoint.h"
+#include "extensions/LivingWorld/RouteSafety.h"
 
 void CTaskComplexDrivePointRoute::InjectHooks() {
     RH_ScopedVirtualClass(CTaskComplexDrivePointRoute, 0x86ebf8, 11);
@@ -49,12 +50,15 @@ CTaskComplexDrivePointRoute::~CTaskComplexDrivePointRoute() {
 }
 
 CTask* CTaskComplexDrivePointRoute::CreateTaskForCurrentPoint() const {
+    if (!m_route || !livingworld::HasRoutePoint(m_currPtIdx, m_route->m_NumEntries)) {
+        return nullptr;
+    }
     return new CTaskComplexDriveToPoint{ m_veh, (*m_route)[m_currPtIdx], m_cruiseSpeed, (int32)m_mode, m_desiredCarModel, m_targetRadius, m_drivingStyle };
 }
 
 // 0x63CF90
 CTask* CTaskComplexDrivePointRoute::CreateNextSubTask(CPed* ped) {
-    if (m_currPtIdx++ == m_route->m_NumEntries) {
+    if (!m_route || !livingworld::AdvanceRoutePoint(m_currPtIdx, m_route->m_NumEntries)) {
         return nullptr;
     }
 

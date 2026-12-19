@@ -1,6 +1,8 @@
 #include "StdInc.h"
 
 #include <fstream>
+#include <system_error>
+#include "DebugStateFileIO.h"
 
 #include "DebugModules.h"
 #include "imgui.h"
@@ -19,6 +21,12 @@
 #include "CDarkelDebugModule.h"
 #include "HooksDebugModule/HooksDebugModule.h"
 #include "CTeleportDebugModule.h"
+#include "LivingWorldDebugModule.h"
+#include "LivingWorldGarageDebugModule.h"
+#include "LivingWorldWorldDebugModule.h"
+#include "LivingWorldDirectorDebugModule.h"
+#include "LivingWorldHouseDebugModule.h"
+#include "LivingWorldVehicleDebugModule.h"
 #include "ParticleDebugModule.h"
 #include "PostEffectsDebugModule.h"
 #include "PoolsDebugModule.h"
@@ -93,6 +101,12 @@ void DebugModules::CreateModules() {
     Add<SpawnerDebugModule>();
     Add<MissionDebugModule>();
     Add<CheatDebugModule>();
+    Add<LivingWorldDebugModule>();
+    Add<LivingWorldGarageDebugModule>();
+    Add<LivingWorldWorldDebugModule>();
+    Add<LivingWorldDirectorDebugModule>();
+    Add<LivingWorldHouseDebugModule>();
+    Add<LivingWorldVehicleDebugModule>();
 
     // "Settings" menu
     Add<HooksDebugModule>();
@@ -160,62 +174,110 @@ void DebugModules::RenderMenuBarInfo() {
 }
 
 void DebugModules::DoSerializeModules() {
-    // Serialize all modules
-    json states{};
-    for (const auto& m : m_Modules) {
-        const auto id = m->GetID();
-        if (id.empty()) {
-            continue;
-        }
-        states[id] = m->Serialize();
+    // When the on-disk JSON is corrupt, refuse to overwrite it automatically.
+    // The user can restore from DebugModules.json.bak or repair it manually.
+    if (m_SerializationBlocked) {
+        return;
     }
 
-    // Save to file
-    std::ofstream outf{"DebugModules.json"};
-    outf << states;
+    const std::filesystem::path filename{"DebugModules.json"};
+    json states = json::object();
+
+    // Re-read before every write: retain unknown/future module entries, and
+    // detect external corruption instead of backing it up over a valid .bak.
+    std::error_code ec;
+    const bool exists = std::filesystem::exists(filename, ec);
+    if (ec) {
+        m_SerializationBlocked = true;
+        NOTSA_LOG_ERR("Cannot inspect DebugModules.json; automatic saving disabled: {}", ec.message());
+        return;
+    }
+    if (exists) {
+        std::ifstream input{filename, std::ios::binary};
+        if (!input) {
+            m_SerializationBlocked = true;
+            NOTSA_LOG_ERR("Cannot read DebugModules.json; automatic saving disabled to protect data.");
+            return;
+        }
+        try {
+            input >> states;
+            if (!states.is_object()) {
+                m_SerializationBlocked = true;
+                NOTSA_LOG_ERR("DebugModules.json is not a JSON object; automatic saving disabled.");
+                return;
+            }
+        } catch (const json::exception& e) {
+            m_SerializationBlocked = true;
+            NOTSA_LOG_ERR("Invalid DebugModules.json; automatic saving disabled: {}", e.what());
+            return;
+        }
+    }
+
+    // Only overwrite known modules; preserve unrecognized entries for other
+    // versions/mods. A serialization exception must never truncate the file.
+    try {
+        for (const auto& module : m_Modules) {
+            const auto id = module->GetID();
+            if (!id.empty()) {
+                states[id] = module->Serialize();
+            }
+        }
+        const auto output = states.dump(2);
+        std::string error;
+        if (!livingworld::debugstate::AtomicWriteWithBackup(filename, output, error)) {
+            NOTSA_LOG_ERR("Unable to safely save DebugModules.json: {}", error);
+        }
+    } catch (const json::exception& e) {
+        NOTSA_LOG_ERR("Debug module serialization failed; original file retained: {}", e.what());
+    }
 }
 
 void DebugModules::DoDeserializeModules() {
     json states;
 
-    // Load from file
-    {
-        std::ifstream inf{"DebugModules.json"};
-        if (inf.fail()) {
-            return; // File doesn't exist, etc
+    // Missing file is normal on first run. If it exists but is unreadable,
+    // disable autosave rather than overwriting the user's settings.
+    const std::filesystem::path filename{"DebugModules.json"};
+    std::ifstream input{filename, std::ios::binary};
+    if (!input) {
+        std::error_code ec;
+        const bool exists = std::filesystem::exists(filename, ec);
+        if (exists || ec) {
+            m_SerializationBlocked = true;
+            NOTSA_LOG_ERR("Cannot read DebugModules.json; automatic saving disabled.");
         }
-        try {
-            inf >> states;
-        } catch ([[maybe_unused]] const json::exception& e) {
-            const fs::path bakFileName{std::format("DebugModules-{}.json.bak", time(nullptr))};
-            fs::copy("DebugModules.json", bakFileName);
-            NOTSA_LOG_ERR("Error while loading `DebugModules.json`: {}", e.what());
-            NOTSA_LOG_ERR("Backing up corrupted file to {} and creating a new one.", bakFileName.string());
-            return;
-        }
+        return;
     }
 
-    // Deserialize modules
-    for (const auto& m : m_Modules) {
-        const auto id = m->GetID();
+    try {
+        input >> states;
+        if (!states.is_object()) {
+            m_SerializationBlocked = true;
+            NOTSA_LOG_ERR("DebugModules.json root is not an object; automatic saving disabled.");
+            return;
+        }
+    } catch (const json::exception& e) {
+        m_SerializationBlocked = true;
+        NOTSA_LOG_ERR("Invalid DebugModules.json; automatic saving disabled: {}", e.what());
+        NOTSA_LOG_ERR("The original file has been left untouched. Restore from DebugModules.json.bak or repair it manually.");
+        return;
+    }
 
-        // If no ID we don't serialize the module
+    for (const auto& module : m_Modules) {
+        const auto id = module->GetID();
         if (id.empty()) {
             continue;
         }
-
-        // This module might not have been serialized yet, but that's all good
-        const auto s = states.find(id);
-        if (s == states.end()) {
+        const auto state = states.find(id);
+        if (state == states.end()) {
             continue;
         }
-
-        // Now deserialize... We handle exceptions too, because otherwise we get a weird crash in a dll we don't have pdb's for????
         try {
-            m->Deserialize(*s);
-            m->OnDeserialized();
-        } catch ([[maybe_unused]] const json::exception& e) {
-            NOTSA_LOG_ERR("JSON exception occurred while deserializing module `{}`: {}", id, e.what());
+            module->Deserialize(*state);
+            module->OnDeserialized();
+        } catch (const json::exception& e) {
+            m_SerializationBlocked = true;
+            NOTSA_LOG_ERR("JSON exception while deserializing module {}; automatic saving disabled: {}", id, e.what());
         }
     }
 }

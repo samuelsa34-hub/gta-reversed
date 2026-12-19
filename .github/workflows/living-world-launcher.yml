@@ -1,0 +1,39 @@
+name: Living World launcher
+on:
+  pull_request:
+    paths:
+      - 'tools/launcher/**'
+      - '.github/workflows/living-world-launcher.yml'
+      - '.github/workflows/living-world-release.yml'
+  push:
+    paths:
+      - 'tools/launcher/**'
+      - '.github/workflows/living-world-launcher.yml'
+      - '.github/workflows/living-world-release.yml'
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}-${{ (startsWith(github.ref, 'refs/heads/living-world/') || startsWith(github.head_ref, 'living-world/')) && 'latest' || github.run_id }}
+  cancel-in-progress: ${{ startsWith(github.ref, 'refs/heads/living-world/') || startsWith(github.head_ref, 'living-world/') }}
+
+jobs:
+  tests:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ['3.10', '3.12']
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Unit tests
+        run: python -m unittest discover -s tools/launcher/tests -v
+      - name: Launcher zipapp starts
+        shell: bash
+        run: |
+          python tools/launcher/build_zipapp.py living-world-launcher.pyz
+          python living-world-launcher.pyz --version
+          python living-world-launcher.pyz --help

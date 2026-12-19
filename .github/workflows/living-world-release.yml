@@ -1,0 +1,97 @@
+name: Living World release
+
+# Publishes a launcher release for every push to the development branch, but only
+# after Build (Windows x86 Debug/Release x Unity/NoUnity) and Static Analysis have
+# passed on that exact commit. The packaged engine is the Release-Unity artifact of
+# that validated Build run, not a new compilation. Releases are marked prerelease:
+# CI-validated, NOT validated in game.
+#
+# workflow_dispatch / workflow_run are not used: GitHub only honours them when the
+# workflow file exists on the default branch (master), which we do not modify.
+on:
+  push:
+    branches:
+      - 'living-world/engine-v0.2'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: living-world-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    permissions:
+      contents: write      # create the release and upload assets
+      actions: read        # read workflow runs and download the Build artifact
+      id-token: write      # sign build provenance
+      attestations: write  # store build provenance
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GITHUB_TOKEN: ${{ github.token }}
+      VERSION: 0.3.${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Launcher unit tests
+        run: python -m unittest discover -s tools/launcher/tests -v
+
+      - name: Wait for Build and Static Analysis on this commit
+        id: gate
+        run: |
+          run_id=$(python tools/launcher/ci_gate.py --repo "${{ github.repository }}" --sha "${{ github.sha }}")
+          echo "build_run=$run_id" >> "$GITHUB_OUTPUT"
+
+      - name: Download the validated Release-Unity engine
+        run: |
+          gh run download "${{ steps.gate.outputs.build_run }}" -R "${{ github.repository }}" \
+            -n gta_reversed-Release-Unity -D build-artifact
+          ls -la build-artifact
+
+      - name: Default engine config from the repository
+        run: unzip -p contrib/plugins.zip scripts/gta-reversed.ini > gta-reversed.ini
+
+      - name: Package and verify
+        run: |
+          python tools/launcher/package_release.py build \
+            --bin build-artifact --ini gta-reversed.ini \
+            --version "$VERSION" --commit "${{ github.sha }}" --branch "${{ github.ref_name }}" \
+            --check "Build: Windows x86 Debug/Release x Unity/NoUnity" --check "Static Analysis" \
+            --check "Living World portable checks (when triggered)" \
+            --run-url "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ steps.gate.outputs.build_run }}" \
+            --out dist
+          python tools/launcher/build_zipapp.py dist/living-world-launcher.pyz
+          (cd dist && sha256sum living-world-launcher.pyz >> SHA256SUMS)
+          python tools/launcher/package_release.py verify --out dist
+          cat dist/SHA256SUMS
+
+      - name: Build provenance
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            dist/*.zip
+            dist/living-world-launcher.pyz
+            dist/living-world-manifest.json
+
+      - name: Publish prerelease
+        run: |
+          tag="lw-engine-v$VERSION"
+          cat > notes.md <<'EOF'
+          Living World engine ${{ env.VERSION }}, built from ${{ github.sha }} on `${{ github.ref_name }}`.
+
+          - Passed CI on this exact commit: Windows x86 Debug/Release × Unity/NoUnity builds, Static Analysis, Living World checks.
+          - **Not validated in game.** Test before relying on it.
+          - Contains only \`scripts/gta_reversed.asi\`, its symbols and the default \`gta-reversed.ini\`. No GTA files. An ASI loader and your own GTA San Andreas installation are required.
+          - Verify: \`sha256sum -c SHA256SUMS\` or \`gh attestation verify <file> -R ${{ github.repository }}\`.
+
+          Install with the launcher: \`python living-world-launcher.pyz --game "<GTA folder>" update\`.
+          EOF
+          gh release create "$tag" dist/* -R "${{ github.repository }}" \
+            --target "${{ github.sha }}" --prerelease --title "Living World engine $VERSION" --notes-file notes.md
