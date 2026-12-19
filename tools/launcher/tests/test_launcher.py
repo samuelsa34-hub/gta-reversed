@@ -269,6 +269,64 @@ class TrustAndProvenanceTests(Base):
         self.assertEqual(seen, [m.archive_name])
 
 
+class ProcessStateTests(Base):
+    def test_unknown_process_state_blocks_changes(self):
+        out, manifest = make_release(self.tmp, "0.3.1", b"engine v1")
+        files = self.tmp / "x"
+        extract_verified(out / manifest.archive_name, manifest, files)
+        for state in ("unknown", "running"):
+            with self.subTest(state=state), self.assertRaises(InstallError):
+                Installer(self.game, running_check=lambda s=state: s).install(manifest, files)
+        self.assertFalse((self.root / "scripts" / "gta_reversed.asi").exists())
+        Installer(self.game, running_check=lambda: "stopped").install(manifest, files)
+
+    def test_process_state_detection(self):
+        from lw_launcher.game import game_process_state
+        ok = lambda out, rc=0: mock.Mock(return_value=mock.Mock(returncode=rc, stdout=out))
+        self.assertEqual(game_process_state(None, ok('"gta_sa.exe","1234"'), "win32"), "running")
+        self.assertEqual(game_process_state(None, ok("INFO: No tasks"), "win32"), "stopped")
+        self.assertEqual(game_process_state(None, ok("", rc=1), "win32"), "unknown")
+        self.assertEqual(game_process_state(None, mock.Mock(side_effect=OSError("no tasklist")), "win32"), "unknown")
+        self.assertEqual(game_process_state(None, ok("", rc=0), "linux"), "running")
+        self.assertEqual(game_process_state(None, ok("", rc=1), "linux"), "stopped")
+        self.assertEqual(game_process_state(None, ok("", rc=2), "linux"), "unknown")
+        self.assertEqual(game_process_state(None, mock.Mock(side_effect=FileNotFoundError()), "linux"), "unknown")
+        with mock.patch.object(game_mod, "_exe_locked", return_value=True):
+            self.assertEqual(game_process_state(self.game, ok("INFO: No tasks"), "win32"), "running")
+        with mock.patch.object(game_mod, "_exe_locked", return_value=None):
+            self.assertEqual(game_process_state(self.game, ok("INFO: No tasks"), "win32"), "unknown")
+
+
+class LivingWorldDataBackupTests(Base):
+    def test_new_living_world_data_is_backed_up_and_restorable(self):
+        lw = self.root / "LivingWorld"
+        (lw / "saves").mkdir(parents=True)
+        (lw / "legacy").mkdir()
+        (lw / "saves" / "GTASAsf1.b.lw.json").write_text('{"v": 1}')
+        (lw / "config.json").write_text('{"mode": "living_world"}')
+        (lw / "legacy" / "DebugModules-living-world.json").write_text("{}")
+        (lw / "session.json").write_text("{}")  # runtime scratch: not player data
+        state, _ = self.install_version("0.3.1", b"engine v1")
+        meta = json.loads((lw / "backups" / state.backup_id / "backup.json").read_text())
+        names = sorted(i["name"] for i in meta["debug_state"])
+        self.assertEqual(names, ["LivingWorld/config.json", "LivingWorld/legacy/DebugModules-living-world.json",
+                                 "LivingWorld/saves/GTASAsf1.b.lw.json"])
+        (lw / "saves" / "GTASAsf1.b.lw.json").write_text('{"v": 2}')
+        self.installer.restore(state.backup_id)
+        self.assertEqual((lw / "saves" / "GTASAsf1.b.lw.json").read_text(), '{"v": 2}', "not rolled back by default")
+        state, _ = self.install_version("0.3.1", b"engine v1")
+        self.installer.restore(self.installer.backups()[-1].id, include_debug_state=True)
+        self.assertEqual((lw / "saves" / "GTASAsf1.b.lw.json").read_text(), '{"v": 1}')
+
+    def test_living_world_data_paths_are_strict(self):
+        from lw_launcher.install import _is_living_world_data as ok
+        self.assertTrue(ok("LivingWorld/saves/GTASAsf1.b.lw.json"))
+        self.assertTrue(ok("DebugModules.json"))
+        for bad in ("LivingWorld/saves/../../gta_sa.exe", "LivingWorld/state.json", "LivingWorld/backups/x/backup.json",
+                    "LivingWorld/saves/sub/x.json", "/LivingWorld/config.json", "LivingWorld\\config.json", "scripts/x.asi"):
+            self.assertFalse(ok(bad), bad)
+
+
 class RecoveryTests(Base):
     def test_interrupted_install_is_rolled_back_on_next_run(self):
         old = self.root / "scripts" / "gta_reversed.asi"
@@ -455,7 +513,7 @@ class GameAndCliTests(Base):
             launch(self.game, popen=mock.Mock())
         forced = Installer(self.game, running_check=lambda: False, allow_incompatible_exe=True)
         forced.install(manifest, files)
-        with mock.patch.object(game_mod, "is_game_running", return_value=False):
+        with mock.patch.object(game_mod, "game_process_state", return_value="stopped"):
             launch(self.game, popen=mock.Mock(), allow_incompatible=True)
 
     def test_other_plugins_listed(self):
@@ -497,7 +555,7 @@ class GameAndCliTests(Base):
         extract_verified(out / manifest.archive_name, manifest, folder / "files")
         shutil.copy(out / MANIFEST_ASSET, folder / MANIFEST_ASSET)
         env = {"APPDATA": str(self.tmp / "appdata")}
-        with mock.patch.dict("os.environ", env), mock.patch.object(install_mod, "is_game_running", return_value=False):
+        with mock.patch.dict("os.environ", env), mock.patch.object(install_mod, "game_process_state", return_value="stopped"):
             buf = io.StringIO()
             self.assertEqual(cli.main(["--game", str(self.root), "install-local", str(folder)], out=buf), 0)
             self.assertIn("Not an in-game validation".lower(), buf.getvalue().lower())

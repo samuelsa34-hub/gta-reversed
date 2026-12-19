@@ -111,7 +111,7 @@ std::size_t HouseGuestManager::Start(CPlayerPed* player, const HouseActivityPoli
             reservation::Release(guest, m_Owner);
             continue;
         }
-        if (!RequestGangHouseActivity(guest, player, spot)) {
+        if (!RequestGangHouseActivity(guest, player, spot, nullptr, m_Owner)) {
             reservation::Release(guest, m_Owner);
             CEntity::SafeCleanUpRef(slot);
             slot = nullptr;
@@ -151,10 +151,10 @@ std::size_t HouseGuestManager::PopulateTo(
         anyLoaded = anyLoaded || CStreaming::IsModelLoaded(model);
     }
     if (!anyLoaded) {
-        if (!m_PendingTarget) m_PendingUntil = now + 10'000u;
-        m_PendingTarget = target;
+        m_Retry.Arm(target, now); // keeps the first deadline (LW-026)
         return 0;
     }
+    m_Retry.Clear();
     if (!m_Active) {
         m_StartedAt = now;
         m_HomeArea = static_cast<int>(player->GetAreaCode());
@@ -186,7 +186,7 @@ std::size_t HouseGuestManager::PopulateTo(
             CPopulation::RemovePed(guest);
             continue;
         }
-        if (!RequestHomeGuestActivity(guest, station, m_HomeArea)) {
+        if (!RequestHomeGuestActivity(guest, station, m_HomeArea, m_Owner)) {
             reservation::Release(guest, m_Owner);
             CEntity::SafeCleanUpRef(tracked);
             tracked = nullptr;
@@ -206,17 +206,19 @@ std::size_t HouseGuestManager::PopulateTo(
     return added;
 }
 
+void HouseGuestManager::ReleaseRequestedModels() {
+    for (const auto model : kGuestModels) CStreaming::SetModelIsDeletable(model);
+}
+
 std::size_t HouseGuestManager::PumpPending(CPlayerPed* player, const HouseActivityPolicy& home, std::uint32_t now) {
-    if (!m_PendingTarget) return 0;
-    const auto target = m_PendingTarget;
-    m_PendingTarget = 0;
-    if (static_cast<std::int32_t>(now - m_PendingUntil) >= 0) {
-        // Gave up: the models never became resident. Drop the mission requirement.
-        for (const auto model : kGuestModels) CStreaming::SetModelIsDeletable(model);
+    if (!m_Retry.armed) return 0;
+    if (m_Retry.Expired(now)) {
+        ReleaseRequestedModels(); // gave up: drop the mission requirement on the models
+        m_Retry.Clear();
         return 0;
     }
-    const auto added = PopulateTo(player, home, now, target); // may re-arm m_PendingTarget
-    return added;
+    // Stays armed (same deadline) unless the models are resident and the populate ran.
+    return PopulateTo(player, home, now, m_Retry.target);
 }
 
 std::size_t HouseGuestManager::Dispatch(const HouseActivityPolicy& home) {
@@ -231,9 +233,9 @@ std::size_t HouseGuestManager::Dispatch(const HouseActivityPolicy& home) {
         if (!guest) continue;
         const auto& spot = home.Spots()[ChooseEstateStationIndex(home.Spots(), m_FormerFollower[i], i)];
         if (m_FormerFollower[i]) {
-            if (player && PlayerNearHome(player, home) && RequestGangHouseActivity(guest, player, spot)) ++count;
+            if (player && PlayerNearHome(player, home) && RequestGangHouseActivity(guest, player, spot, nullptr, m_Owner)) ++count;
         } else if (player && !player->GetPlayerGroup().GetMembership().IsFollower(guest) &&
-                   RequestHomeGuestActivity(guest, spot, m_HomeArea)) {
+                   RequestHomeGuestActivity(guest, spot, m_HomeArea, m_Owner)) {
             ++count;
         }
     }
@@ -250,9 +252,9 @@ void HouseGuestManager::Update(CPlayerPed* player, const HouseActivityPolicy& ho
 }
 
 void HouseGuestManager::Release(CPlayerPed*, const HouseActivityPolicy&, bool) {
-    if (m_PendingTarget) {
-        m_PendingTarget = 0; // cancel a populate still waiting for models
-        for (const auto model : kGuestModels) CStreaming::SetModelIsDeletable(model);
+    if (m_Retry.armed) { // cancel a populate still waiting for models
+        ReleaseRequestedModels();
+        m_Retry.Clear();
     }
     for (auto& guest : m_Guests) {
         if (!guest) continue;

@@ -238,4 +238,36 @@ private:
     std::vector<CargoItem> m_Items{};
 };
 
+// LW-021: cargo must survive saves, loads and UI resets even though the vehicles that
+// held it are not saved by the game. The module writes every item (all vehicles plus
+// the recovered stash) into its save state; on restore the items come back as a
+// recovered stash that the player moves into any vehicle.
+constexpr bool ValidCargoItem(CargoKind kind, std::uint32_t detail, std::uint32_t quantity) noexcept {
+    if (static_cast<std::size_t>(kind) >= CargoKindCount || quantity == 0) return false;
+    switch (kind) {
+    case CargoKind::Weapon: return IsStorableWeapon(detail) && quantity <= MaxAmmoPerStack;
+    case CargoKind::Cash: return quantity <= MaxCashPerStack;
+    case CargoKind::Body: return quantity == 1;
+    default: return quantity <= MaxUnitsPerStack;
+    }
+}
+
+inline void AppendItems(std::vector<CargoItem>& out, const CargoHold& hold) {
+    out.insert(out.end(), hold.Items().begin(), hold.Items().end());
+}
+
+//! Moves every stash item that fits into `hold`; the rest stays in the stash. Returns stacks moved.
+inline std::size_t MoveInto(CargoHold& hold, std::vector<CargoItem>& stash) {
+    std::size_t moved = 0;
+    for (auto it = stash.begin(); it != stash.end();) {
+        if (hold.Capacity() && hold.Add(it->kind, it->detail, it->quantity, it->label)) {
+            it = stash.erase(it);
+            ++moved;
+        } else {
+            ++it;
+        }
+    }
+    return moved;
+}
+
 } // namespace livingworld

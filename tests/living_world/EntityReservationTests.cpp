@@ -60,16 +60,38 @@ int main() {
     Refs::Destroy(&b);                                   // ped died: record vanishes
     std::vector<const Task*> aborted;
     const auto current = [&](Thing* ped) -> const Task* { return ped == &a ? &t3 : nullptr; };
-    const auto n = ledger.CancelAll([&](Thing* ped, const Task* task, int type) {
-        if (current(ped) != task || task->type != type) return false; // native task now: untouched
+    auto summary = ledger.CancelAll([&](Thing* ped, const Task* task, int type) {
+        if (current(ped) != task || task->type != type) return CancelResult::NotOurs; // native task now
         aborted.push_back(task);
-        return true;
+        return CancelResult::Aborted;
     });
-    CHECK(n == 1 && aborted.size() == 1 && aborted[0] == &t3);
+    CHECK(summary.aborted == 1 && summary.refused == 0 && aborted.size() == 1 && aborted[0] == &t3);
     CHECK(ledger.Count() == 0 && a.registered == 0);
     CHECK(ledger.Note(&a, Owner::House, &t1, 1));
-    const auto none = ledger.CancelAll([](Thing*, const Task*, int) { return false; }); // replaced by a native task
-    CHECK(none == 0 && ledger.Count() == 0 && a.registered == 0);
+    summary = ledger.CancelAll([](Thing*, const Task*, int) { return CancelResult::NotOurs; });
+    CHECK(summary.notOurs == 1 && ledger.Count() == 0 && a.registered == 0);
+
+    // LW-027: a task that refuses an urgent abort stays recorded for a retry.
+    CHECK(ledger.Note(&a, Owner::Director, &t1, 1));
+    int attempts = 0;
+    summary = ledger.CancelAll([&](Thing*, const Task*, int) { return ++attempts < 2 ? CancelResult::Refused : CancelResult::Aborted; });
+    CHECK(summary.refused == 1 && ledger.Count() == 1);
+    summary = ledger.CancelAll([&](Thing*, const Task*, int) { return ++attempts < 2 ? CancelResult::Refused : CancelResult::Aborted; });
+    CHECK(summary.refused == 0 && summary.aborted == 1 && ledger.Count() == 0);
+
+    // LW-024: the sweep ends task leases when the issued task is no longer running.
+    CHECK(ledger.Note(&a, Owner::Director, &t1, 1) && ledger.Note(&b, Owner::Guests, &t2, 2));
+    std::vector<Owner> finished;
+    bool aRunning = true;
+    CHECK(ledger.Sweep([&](Thing* ped, const Task*, int) { return ped == &a ? aRunning : true; },
+                       [&](Thing*, Owner o) { finished.push_back(o); }) == 0);
+    aRunning = false;
+    CHECK(ledger.Sweep([&](Thing* ped, const Task*, int) { return ped == &a ? aRunning : true; },
+                       [&](Thing*, Owner o) { finished.push_back(o); }) == 1);
+    CHECK(finished.size() == 1 && finished[0] == Owner::Director && ledger.Count() == 1);
+    CHECK(IsTaskLease(Owner::Director) && IsTaskLease(Owner::House) && IsTaskLease(Owner::Chauffeur));
+    CHECK(!IsTaskLease(Owner::Guests) && !IsTaskLease(Owner::Convoy) && !IsTaskLease(Owner::Workshop));
+    ledger.ClearAll();
     CHECK(!ledger.Note(nullptr, Owner::House, &t1, 1) && !ledger.Note(&a, Owner::None, &t1, 1));
     CHECK(OwnerName(Owner::Workshop) == "vehicle workshop");
 

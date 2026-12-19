@@ -69,6 +69,72 @@ LivingWorldVehicleDebugModule::~LivingWorldVehicleDebugModule() {
     for (auto& t : m_Tracked) ReleaseSlot(t);
 }
 
+// --- Save state (LW-021) ------------------------------------------------------------
+
+json LivingWorldVehicleDebugModule::Serialize() const {
+    std::vector<CargoItem> items = m_Recovered;
+    for (const auto& t : m_Tracked) {
+        for (const auto* hold : {&t.boot, &t.glovebox, &t.roof, &t.saddlebags}) AppendItems(items, *hold);
+    }
+    json cargo = json::array();
+    for (const auto& item : items) {
+        cargo.push_back({{"kind", static_cast<int>(item.kind)}, {"detail", item.detail},
+                         {"quantity", item.quantity}, {"label", item.label}});
+    }
+    json burials = json::array();
+    for (const auto& b : m_Burials) burials.push_back({{"x", b.x}, {"y", b.y}, {"z", b.z}, {"model", b.model}});
+    return json{{"format", 1}, {"open", m_IsOpen}, {"cargo", cargo}, {"burials", burials}};
+}
+
+void LivingWorldVehicleDebugModule::Deserialize(const json& state) {
+    if (!state.is_object() || state.value("format", 0) != 1) return;
+    m_IsOpen = state.value("open", false);
+    if (const auto it = state.find("cargo"); it != state.end() && it->is_array()) {
+        for (const auto& c : *it) {
+            if (!c.is_object()) continue;
+            const auto kind = static_cast<CargoKind>(c.value("kind", 255) & 0xFF);
+            const auto detail = c.value("detail", 0u);
+            const auto quantity = c.value("quantity", 0u);
+            if (!ValidCargoItem(kind, detail, quantity)) continue;
+            auto label = c.value("label", std::string{});
+            if (label.size() > 32) label.resize(32);
+            m_Recovered.push_back({kind, detail, quantity, std::move(label)});
+        }
+    }
+    if (const auto it = state.find("burials"); it != state.end() && it->is_array()) {
+        for (const auto& b : *it) {
+            if (!b.is_object() || m_Burials.size() >= MaxBurials) continue;
+            m_Burials.push_back({b.value("x", 0.f), b.value("y", 0.f), b.value("z", 0.f), b.value("model", 0u)});
+        }
+    }
+    if (!m_Recovered.empty()) {
+        m_Status = "Cargo restored from your save: move it into a vehicle (Recovered cargo).";
+    }
+}
+
+void LivingWorldVehicleDebugModule::RenderRecovered(CVehicle* vehicle) {
+    if (m_Recovered.empty()) return;
+    std::uint32_t cash = 0;
+    for (const auto& item : m_Recovered) if (item.kind == CargoKind::Cash) cash += item.quantity;
+    ImGui::TextColored({.4f, .9f, .4f, 1.f}, "Recovered cargo: %zu stack(s), $%u included.", m_Recovered.size(), cash);
+    ImGui::TextWrapped("Vehicles are not saved by the game; their cargo was kept here.");
+    ImGui::BeginDisabled(!vehicle);
+    if (ImGui::Button("Move recovered cargo into this vehicle") && vehicle) {
+        if (auto* t = Track(vehicle)) {
+            std::size_t moved = 0;
+            for (auto* hold : {&t->boot, &t->glovebox, &t->roof, &t->saddlebags}) moved += MoveInto(*hold, m_Recovered);
+            UpdateProtection(*t);
+            m_Status = m_Recovered.empty() ? "All recovered cargo moved into this vehicle."
+                     : moved ? "Part of the recovered cargo moved; the rest does not fit here."
+                     : "Nothing fits in this vehicle.";
+        } else {
+            m_Status = "This vehicle is used by another Living World module.";
+        }
+    }
+    ImGui::EndDisabled();
+    ImGui::Separator();
+}
+
 // --- Tracking -------------------------------------------------------------------
 
 CVehicle* LivingWorldVehicleDebugModule::FindTarget(CPlayerPed* player) const {
@@ -542,6 +608,7 @@ void LivingWorldVehicleDebugModule::RenderWindow() {
             if (ImGui::Button("Stop")) Cancel("Job stopped.");
             ImGui::Separator();
         }
+        RenderRecovered(vehicle);
         if (!vehicle) {
             ImGui::TextWrapped("No vehicle within reach. Stand right next to one (or get in).");
         } else if (!PlayerCanWork(player)) {

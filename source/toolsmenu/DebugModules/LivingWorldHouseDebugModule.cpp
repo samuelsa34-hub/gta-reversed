@@ -216,6 +216,10 @@ void LivingWorldHouseDebugModule::Simulate() {
     }
     if(!m_HomeSession.Active())m_ActivityProp=-1;
     const bool previouslyActive = m_Guests.Active();
+    if (CTheScripts::IsPlayerOnAMission() && (m_Guests.Active() || m_Guests.Pending())) {
+        m_Guests.Release(nullptr, m_House, false); // LW-023: guests handed back to the game
+        m_Status = "An original mission started: temporary guests were released.";
+    }
     m_Guests.Update(FindPlayerPed(), m_House, now);
     if (m_Guests.Pending() && m_Guests.PumpPending(FindPlayerPed(), m_House, now)) {
         m_Status = "Guests arrived once their models finished streaming.";
