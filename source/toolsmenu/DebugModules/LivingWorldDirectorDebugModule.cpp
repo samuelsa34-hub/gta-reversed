@@ -891,6 +891,57 @@ void LivingWorldDirectorDebugModule::RenderPolice() {
     ImGui::Text("Reports: %zu / %zu", m_World.Police().Records().size(),
         PoliceEvidenceLedger::MaxEvidence);
     ImGui::TextDisabled("Reports expire after 10 minutes; GTA wanted level is unaffected.");
+
+    ImGui::Separator();
+    ImGui::TextUnformatted("Special agencies - fictional site simulation");
+    auto& agencies = m_World.Agencies();
+    static int lwAgencySelection = 0;
+    if (ImGui::BeginCombo("Agency site", AgencyFacilities[static_cast<std::size_t>(lwAgencySelection)].name)) {
+        for (std::size_t i = 0; i < AgencyFacilities.size(); ++i) {
+            if (ImGui::Selectable(AgencyFacilities[i].name, static_cast<std::size_t>(lwAgencySelection) == i))
+                lwAgencySelection = static_cast<int>(i);
+        }
+        ImGui::EndCombo();
+    }
+    const auto selectedSite = static_cast<std::size_t>(lwAgencySelection);
+    const auto activeSite = agencies.ActiveSite();
+    const auto shownSite = activeSite.value_or(selectedSite);
+    const auto& facility = AgencyFacilities[shownSite];
+    ImGui::Text("%s | %s", facility.name, facility.city);
+    ImGui::TextWrapped("%s", facility.architecture);
+    ImGui::Text("Room: %s", facility.room);
+    ImGui::Text("Staff: %s / %s / %s", facility.roles[0], facility.roles[1], facility.roles[2]);
+    ImGui::Text("Fleet concepts: %s / %s / %s", facility.fleet[0], facility.fleet[1], facility.fleet[2]);
+    ImGui::Text("Fictional equipment concept: %s", facility.equipment);
+    auto* agencyPlayer = FindPlayerPed();
+    const bool agencyBusy = !agencyPlayer || !agencyPlayer->IsAlive() || CTheScripts::IsPlayerOnAMission();
+    if (!activeSite) {
+        if (ImGui::Button("Request uninvited visit")) {
+            const auto outcome = agencies.Visit(selectedSite, false, agencyBusy);
+            m_Status = outcome == AgencyVisit::Denied ? "Fictional visit denied." : "Visit unavailable.";
+        }
+        if (ImGui::Button("Start invited story visit")) {
+            const auto outcome = agencies.Visit(selectedSite, true, agencyBusy);
+            m_Status = outcome == AgencyVisit::Entered ? "Simulated visit started." : "Visit unavailable.";
+        }
+    } else {
+        ImGui::TextUnformatted(facility.exhibit);
+        if (ImGui::Button("Examine exhibit")) agencies.Interact(AgencyAction::Examine, agencyBusy);
+        ImGui::TextUnformatted(facility.appliance);
+        if (ImGui::Button("Toggle appliance")) agencies.Interact(AgencyAction::Toggle, agencyBusy);
+        if (ImGui::Button("Talk to staff")) agencies.Interact(AgencyAction::Talk, agencyBusy);
+        if (ImGui::Button("Rest in lounge")) agencies.Interact(AgencyAction::Rest, agencyBusy);
+        if (ImGui::Button("Toggle interior door")) agencies.Interact(AgencyAction::Door, agencyBusy);
+        if (ImGui::Button("Play fictional training challenge")) agencies.Interact(AgencyAction::Training, agencyBusy);
+        if (ImGui::Button("End simulated visit")) agencies.Leave();
+    }
+    if (const auto* agencyState = agencies.State(shownSite)) {
+        ImGui::Text("Visits %u | denied %u | interactions %u | conversations %u | training %u",
+            agencyState->visits, agencyState->denied, agencyState->interactions, agencyState->conversations, agencyState->training);
+        ImGui::Text("Appliance: %s | door: %s", agencyState->applianceOn ? "on" : "off", agencyState->doorOpen ? "open" : "closed");
+    }
+    ImGui::TextDisabled("Prototype: no native interiors, NPCs, vehicles, equipment or save binding.");
+
 }
 
 void LivingWorldDirectorDebugModule::RenderSocial() {
