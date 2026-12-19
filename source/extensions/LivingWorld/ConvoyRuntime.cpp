@@ -12,7 +12,7 @@ namespace livingworld {
 namespace {
 
 bool HasNpcDriver(const CVehicle* vehicle) {
-    return vehicle && vehicle->m_pDriver && !vehicle->m_pDriver->IsPlayer();
+    return vehicle && vehicle->m_pDriver && !vehicle->m_pDriver->IsPlayer() && vehicle->m_pDriver->IsAlive();
 }
 
 std::uint8_t ClampCruiseSpeed(std::uint8_t speed) {
