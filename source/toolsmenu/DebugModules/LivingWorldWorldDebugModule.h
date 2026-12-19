@@ -13,6 +13,7 @@
 class LivingWorldWorldDebugModule final : public DebugModule {
 public:
     void RenderMenuEntry() override;
+    bool IsLivingWorld() const override { return true; }
     void RenderWindow() override;
     json Serialize() const override;
     void Deserialize(const json& state) override;

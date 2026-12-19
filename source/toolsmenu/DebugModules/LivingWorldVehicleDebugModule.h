@@ -28,7 +28,8 @@ public:
     // its cargo in the world, so other tools must not treat it as script-owned.
     static bool IsKeptForCargo(const CVehicle* vehicle) noexcept;
 
-    void Update() override;
+    void Simulate() override;
+    bool IsLivingWorld() const override { return true; }
     void RenderMenuEntry() override;
     void RenderWindow() override;
 

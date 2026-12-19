@@ -1,4 +1,5 @@
 #include "StdInc.h"
+#include "extensions/LivingWorld/LivingWorldRuntime.h"
 
 #include "GenericGameStorage.h"
 #include "SimpleVariablesSaveStructure.h"
@@ -415,6 +416,8 @@ bool CGenericGameStorage::GenericLoad(bool& out_bVariablesLoaded) {
 
     DoGameSpecificStuffAfterSucessLoad();
 
+    livingworld::runtime::OnNativeLoaded(ms_LoadFileName); // NOTSA: Living World data of this save
+
     return true;
 }
 
@@ -576,6 +579,7 @@ bool CGenericGameStorage::GenericSave() {
     strncpy_s(ms_SaveFileNameJustSaved, ms_SaveFileName, std::size(ms_SaveFileNameJustSaved) - 1);
     if (CloseFile()) {
         CPad::UpdatePads();
+        livingworld::runtime::OnNativeSaved(ms_SaveFileName); // NOTSA: Living World data next to this save
         return true;
     }
     return false;

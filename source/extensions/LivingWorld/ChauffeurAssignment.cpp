@@ -1,4 +1,5 @@
 #include "StdInc.h"
+#include "ReservationHooks.h"
 
 #include "ChauffeurAssignment.h"
 #include "ConvoyRuntime.h"
@@ -41,6 +42,7 @@ bool RequestFollowerAsDriver(CVehicle* car, CPed* follower, CPlayerPed* player) 
         },
         TASK_PRIMARY_PRIMARY
     );
+    reservation::NoteTask(follower, reservation::Owner::Chauffeur);
     return true;
 }
 

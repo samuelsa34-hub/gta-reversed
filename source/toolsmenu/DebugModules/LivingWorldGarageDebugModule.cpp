@@ -1,4 +1,5 @@
 #include "StdInc.h"
+#include "extensions/LivingWorld/LivingWorldRuntime.h"
 
 #include "LivingWorldGarageDebugModule.h"
 #include "LivingWorldDirectorDebugModule.h"
@@ -72,6 +73,13 @@ void LivingWorldGarageDebugModule::ClearCrewPreview() {
 }
 
 void LivingWorldGarageDebugModule::UpdateCrewPreview() {
+    if (m_CrewPreview.Pending()) { // LW-007: models were still streaming at start
+        m_CrewPreview.PumpPending(FindPlayerPed(), m_CrewPreviewHome, static_cast<std::uint32_t>(CTimer::GetTimeInMS()));
+        if (!m_CrewPreview.Active() && !m_CrewPreview.Pending()) {
+            ClearCrewPreview();
+            return;
+        }
+    }
     if (!m_CrewPreview.Active()) return;
     auto* player = FindPlayerPed();
     if (!player || !player->IsAlive() || player->bInVehicle ||
@@ -122,11 +130,12 @@ void LivingWorldGarageDebugModule::StartCrewPreview() {
     m_CrewPreviewArea = static_cast<int>(player->GetAreaCode());
     // Reuse the existing collision-checked civilian guest factory. One live
     // actor per manually chosen station in this initial preview.
+    m_CrewPreview.SetOwner(livingworld::reservation::Owner::Garage);
     if (!m_CrewPreview.PopulateTo(player, m_CrewPreviewHome,
-        static_cast<std::uint32_t>(CTimer::GetTimeInMS()), 1)) ClearCrewPreview();
+        static_cast<std::uint32_t>(CTimer::GetTimeInMS()), 1) && !m_CrewPreview.Pending()) ClearCrewPreview();
 }
 
-void LivingWorldGarageDebugModule::Update() {
+void LivingWorldGarageDebugModule::Simulate() {
     m_Fleet.Prune(ReleaseFleetRef);
     m_Cars.Prune();
     UpdateCrewPreview();
@@ -143,6 +152,7 @@ void LivingWorldGarageDebugModule::RenderMenuEntry() {
 
 void LivingWorldGarageDebugModule::RenderWindow() {
     if (!m_IsOpen) return;
+    if (livingworld::runtime::RenderBlockedWindow("Living World - Vehicle Registry (experimental)", &m_IsOpen)) return;
 
     ImGui::SetNextWindowSize({540.0f, 400.0f}, ImGuiCond_FirstUseEver);
     if (ImGui::Begin("Living World - Vehicle Registry (experimental)", &m_IsOpen)) {

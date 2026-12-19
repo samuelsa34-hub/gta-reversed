@@ -19,7 +19,8 @@ public:
     using Fleet = livingworld::FleetBindings<CVehicle, CPed, livingworld::GarageRegistry::MaxRecords>;
     LivingWorldGarageDebugModule();
     ~LivingWorldGarageDebugModule() override;
-    void Update() override;
+    void Simulate() override;
+    bool IsLivingWorld() const override { return true; }
     static const Fleet* GetFleet() noexcept { return s_Fleet; }
     void RenderMenuEntry() override;
     void RenderWindow() override;

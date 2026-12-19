@@ -9,7 +9,8 @@
 // Development-only controls. NPC drivers must already exist.
 class LivingWorldDebugModule final : public DebugModule {
 public:
-    void Update() override;
+    void Simulate() override;
+    bool IsLivingWorld() const override { return true; }
     void RenderMenuEntry() override;
     void RenderWindow() override;
 

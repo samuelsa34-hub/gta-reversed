@@ -37,12 +37,12 @@ eCarWheel ToWheel(WheelIndex wheel) {
     return static_cast<eCarWheel>(static_cast<std::uint8_t>(wheel));
 }
 
-// Weapon and ped models must be resident before the game can use them.
+// Weapon and ped models must be resident before the game can use them. LW-007: the
+// model is only requested (no blocking load); callers ask the player to retry.
 bool EnsureModelLoaded(int32 model) {
     if (model <= 0) return true;
     if (!CStreaming::IsModelLoaded(model)) {
-        CStreaming::RequestModel(model, STREAMING_MISSION_REQUIRED);
-        CStreaming::LoadAllRequestedModels(false);
+        CStreaming::RequestModel(model, 0); // ordinary request: nothing stays pinned if the player gives up
     }
     return CStreaming::IsModelLoaded(model);
 }

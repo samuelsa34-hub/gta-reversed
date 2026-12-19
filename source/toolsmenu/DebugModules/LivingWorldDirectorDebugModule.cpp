@@ -1,4 +1,5 @@
 #include "StdInc.h"
+#include "extensions/LivingWorld/LivingWorldRuntime.h"
 #include "LivingWorldDirectorDebugModule.h"
 #include "LivingWorldGarageDebugModule.h"
 #include "PlayerPed.h"
@@ -26,6 +27,7 @@
 #include "extensions/LivingWorld/PoliceStationPolicy.h"
 #include "extensions/LivingWorld/PoliceNetworkPolicy.h"
 #include "extensions/LivingWorld/BuildingObjectState.h"
+#include "extensions/LivingWorld/ReservationHooks.h"
 
 #include <imgui.h>
 #include <cstdint>
@@ -36,6 +38,18 @@
 using namespace livingworld;
 
 namespace {
+//! Give a Director primary task, unless another Living World module drives this ped,
+//! and record it so it can be handed back if an original mission starts.
+bool IssueDirectorTask(CPed* ped, CTask* task) {
+    if (!ped || !task || !livingworld::reservation::Allowed(ped, livingworld::reservation::Owner::Director)) {
+        delete task;
+        return false;
+    }
+    ped->GetTaskManager().SetTask(task, TASK_PRIMARY_PRIMARY);
+    livingworld::reservation::NoteTask(ped, livingworld::reservation::Owner::Director);
+    return true;
+}
+
 bool ReadDirectorWaypoint(float (&target)[3]) {
     for (const auto& trace : CRadar::ms_RadarTrace) {
         if (trace.m_bTrackingBlip && trace.m_nBlipSprite == RADAR_SPRITE_WAYPOINT) {
@@ -174,28 +188,44 @@ void RenderCityLife() {
     const bool safe=player->IsAlive()&&!player->bInVehicle&&player->GetWantedLevel()==eWantedLevel::WANTED_CLEAN&&
         !CTheScripts::IsPlayerOnAMission()&&!transitioning&&
         LivingWorldDirectorDebugModule::HouseContextReady();
-    unsigned local=0;
-    CPed* closest=nullptr;
-    float best=10.f;
-    if (auto* pool=GetPedPool()) {
-        for (auto& ped:pool->GetAllValid()) {
-            if (&ped==player || !ped.IsCivilian() || !ped.IsAlive()) continue;
-            const auto q=ped.GetPosition();
-            const city::Point there{q.x,q.y,q.z,static_cast<int>(ped.GetAreaCode())};
-            if (city::Near(here,there,25.f,3.f)) ++local;
-            if (!safe || !city::Near(here,there,3.f,1.5f) ||
-                ped.bInVehicle || !ped.IsCreatedBy(PED_GAME) || ped.GetGroup() ||
-                LivingWorldDirectorDebugModule::IsHouseActorReserved(&ped) ||
-                !HqTasksFree(ped.GetTaskManager())) continue;
-            const float dx=p.x-q.x,dy=p.y-q.y,d=dx*dx+dy*dy;
-            if (d<best) {best=d;closest=&ped;}
+    // LW-010: the ped pool is scanned at most every 250 ms for the counters shown here,
+    // and again only when the button is pressed. No ped pointer is kept between frames.
+    const auto scan=[&](CPed** closestOut)->unsigned {
+        unsigned local=0;
+        float best=10.f;
+        if (auto* pool=GetPedPool()) {
+            for (auto& ped:pool->GetAllValid()) {
+                if (&ped==player || !ped.IsCivilian() || !ped.IsAlive()) continue;
+                const auto q=ped.GetPosition();
+                const city::Point there{q.x,q.y,q.z,static_cast<int>(ped.GetAreaCode())};
+                if (city::Near(here,there,25.f,3.f)) ++local;
+                if (!safe || !city::Near(here,there,3.f,1.5f) ||
+                    ped.bInVehicle || !ped.IsCreatedBy(PED_GAME) || ped.GetGroup() ||
+                    LivingWorldDirectorDebugModule::IsHouseActorReserved(&ped) ||
+                    !HqTasksFree(ped.GetTaskManager())) continue;
+                const float dx=p.x-q.x,dy=p.y-q.y,d=dx*dx+dy*dy;
+                if (d<best) {best=d;*closestOut=&ped;}
+            }
         }
+        return local;
+    };
+    static std::uint32_t s_CityScanAt{};
+    static unsigned s_CityLocal{};
+    static bool s_CityGreetable{};
+    const auto nowMs=static_cast<std::uint32_t>(CTimer::GetTimeInMS());
+    if (nowMs-s_CityScanAt>=250u || nowMs<s_CityScanAt) {
+        CPed* candidate=nullptr;
+        s_CityLocal=scan(&candidate);
+        s_CityGreetable=candidate!=nullptr;
+        s_CityScanAt=nowMs;
     }
-    ImGui::Text("Living civilians within 25m on same area/floor: %u",local);
-    ImGui::BeginDisabled(!closest);
+    ImGui::Text("Living civilians within 25m on same area/floor: %u",s_CityLocal);
+    ImGui::BeginDisabled(!s_CityGreetable);
     if (ImGui::Button("Greet nearest available civilian")) {
         // A short native animation only; no lasting pointer, dialogue audio or identity assignment.
-        if (closest) closest->GetTaskManager().SetTask(new CTaskSimpleChat{3'000u},TASK_PRIMARY_PRIMARY);
+        CPed* closest=nullptr;
+        scan(&closest);
+        if (closest) IssueDirectorTask(closest, new CTaskSimpleChat{3'000u});
     }
     ImGui::EndDisabled();
     ImGui::TextWrapped("Greeting is an animation request, not generated speech. Busy, grouped, mission and reserved actors are excluded.");
@@ -432,12 +462,12 @@ void LivingWorldDirectorDebugModule::UpdateHeadquartersRoutine(
         });
         if (action == HqRoutineAction::WalkToOffice) {
             const CVector target{office.position.x, office.position.y, office.position.z};
-            tasks.SetTask(new CTaskComplexGoToPointAndStandStill{
+            IssueDirectorTask(actor, new CTaskComplexGoToPointAndStandStill{
                 PEDMOVE_WALK, target, 1.25f, 2.f, false, false
-            }, TASK_PRIMARY_PRIMARY);
+            });
         } else if (action == HqRoutineAction::WorkAtOffice) {
             // Short ambient stand, not an actual office computer or paperwork system.
-            tasks.SetTask(new CTaskSimpleStandStill{8'000, false, true}, TASK_PRIMARY_PRIMARY);
+            IssueDirectorTask(actor, new CTaskSimpleStandStill{8'000, false, true});
         }
         // Break and suspended phases do not issue or cancel native tasks.
     }
@@ -504,9 +534,9 @@ void LivingWorldDirectorDebugModule::UpdateMeeting(CPlayerPed* player, std::uint
             !HeadquartersWithin(pos, playerPos, 35.f, 2.5f)) continue;
         auto& tasks = actor->GetTaskManager();
         if (!HqTasksFree(tasks)) continue;
-        tasks.SetTask(new CTaskComplexGoToPointAndStandStill{
+        IssueDirectorTask(actor, new CTaskComplexGoToPointAndStandStill{
             PEDMOVE_WALK, CVector{target.x, target.y, target.z}, 1.25f, 2.f, false, false
-        }, TASK_PRIMARY_PRIMARY);
+        });
     }
 }
 
@@ -534,7 +564,7 @@ void LivingWorldDirectorDebugModule::SyncChauffeurGate() const {
     SharedChauffeurService().directorBusy = busy;
 }
 
-void LivingWorldDirectorDebugModule::Update() {
+void LivingWorldDirectorDebugModule::Simulate() {
     if (m_DirectorReadOnly) {
         SharedChauffeurService().directorBusy = true;
         return;
@@ -621,6 +651,7 @@ void LivingWorldDirectorDebugModule::RenderMenuEntry() {
 
 void LivingWorldDirectorDebugModule::RenderWindow() {
     if (!m_IsOpen) return;
+    if (livingworld::runtime::RenderBlockedWindow("Living World - Director (experimental)", &m_IsOpen)) return;
     ImGui::SetNextWindowSize({580.0f, 520.0f}, ImGuiCond_FirstUseEver);
     if (ImGui::Begin("Living World - Director (experimental)", &m_IsOpen)) {
         if (m_DirectorReadOnly) {
@@ -845,7 +876,7 @@ void LivingWorldDirectorDebugModule::RenderContracts() {
             {"Reach the lieutenant's meeting location"}, 20u * 60u * 1000u, 2'500u
         ) && entry->mission.Start(static_cast<std::uint32_t>(CTimer::GetTimeInMS()))) {
             entry->target = target;
-            entry->actor->GetTaskManager().SetTask(new CTaskSimpleChat{3'000u}, TASK_PRIMARY_PRIMARY);
+            IssueDirectorTask(entry->actor, new CTaskSimpleChat{3'000u});
             m_Status = officeBriefing ? "HQ office briefing requested; independent contract started."
                                       : "Lieutenant briefed CJ; independent contract started.";
         } else {
@@ -1170,7 +1201,7 @@ void LivingWorldDirectorDebugModule::RenderMeeting() {
                 const auto* entry = m_Lieutenants.Find(sid);
                 if (!entry || !entry->actor) continue;
                 auto& tasks = entry->actor->GetTaskManager();
-                if (HqTasksFree(tasks)) tasks.SetTask(new CTaskSimpleChat{3'000u}, TASK_PRIMARY_PRIMARY);
+                if (HqTasksFree(tasks)) IssueDirectorTask(entry->actor, new CTaskSimpleChat{3'000u});
             }
             m_Status = "Collective briefing started; review assigned departments.";
         } else m_Status = "All invited lieutenants and CJ must be physically present.";
@@ -1299,13 +1330,11 @@ void LivingWorldDirectorDebugModule::UpdateStaffRoutines(CPlayerPed* player, std
         const auto action = DecideStaffRoutine({true, true, nearby, HqTasksFree(tasks),
             StaffNear(pos, target, 3.f, 1.5f), phase});
         if (action == StaffRoutineAction::Walk) {
-            tasks.SetTask(new CTaskComplexGoToPointAndStandStill{
+            if (IssueDirectorTask(actor, new CTaskComplexGoToPointAndStandStill{
                 PEDMOVE_WALK, CVector{target.x, target.y, target.z}, 1.25f, 2.f, false, false
-            }, TASK_PRIMARY_PRIMARY);
-            ++issued;
+            })) ++issued;
         } else if (action == StaffRoutineAction::Stand) {
-            tasks.SetTask(new CTaskSimpleStandStill{8'000, false, true}, TASK_PRIMARY_PRIMARY);
-            ++issued;
+            if (IssueDirectorTask(actor, new CTaskSimpleStandStill{8'000, false, true})) ++issued;
         }
     }
 }

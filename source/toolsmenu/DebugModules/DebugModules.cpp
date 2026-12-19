@@ -27,6 +27,7 @@
 #include "LivingWorldDirectorDebugModule.h"
 #include "LivingWorldHouseDebugModule.h"
 #include "LivingWorldVehicleDebugModule.h"
+#include "LivingWorldRuntimeDebugModule.h"
 #include "ParticleDebugModule.h"
 #include "PostEffectsDebugModule.h"
 #include "PoolsDebugModule.h"
@@ -54,11 +55,34 @@
 DebugModules::DebugModules(ImGuiContext* ctx) :
     m_ImCtx(ctx)
 {
+    livingworld::runtime::Startup(); // mode, modules, safe mode: decided before modules exist
     CreateModules();
+    livingworld::runtime::Attach(this);
 }
 
 DebugModules::~DebugModules() {
     DoSerializeModules();
+    livingworld::runtime::Detach(this);
+    livingworld::runtime::OnCleanShutdown();
+}
+
+void DebugModules::ForEachLivingWorldModule(const std::function<void(DebugModule&)>& fn) {
+    for (const auto& [index, factory] : m_LivingWorldFactories) {
+        if (index < m_Modules.size() && m_Modules[index]) {
+            fn(*m_Modules[index]);
+        }
+    }
+}
+
+void DebugModules::RecreateLivingWorldModules() {
+    for (const auto& [index, factory] : m_LivingWorldFactories) {
+        if (index >= m_Modules.size()) {
+            continue;
+        }
+        m_Modules[index].reset(); // destroy first: modules keep static instance pointers
+        m_Modules[index] = factory();
+        m_Modules[index]->OnImGuiInitialised(m_ImCtx);
+    }
 }
 
 void DebugModules::PreRenderUpdate() {
@@ -101,12 +125,16 @@ void DebugModules::CreateModules() {
     Add<SpawnerDebugModule>();
     Add<MissionDebugModule>();
     Add<CheatDebugModule>();
-    Add<LivingWorldDebugModule>();
-    Add<LivingWorldGarageDebugModule>();
-    Add<LivingWorldWorldDebugModule>();
-    Add<LivingWorldDirectorDebugModule>();
-    Add<LivingWorldHouseDebugModule>();
-    Add<LivingWorldVehicleDebugModule>();
+    {
+        using livingworld::runtime::ModuleId;
+        Add<LivingWorldRuntimeDebugModule>(); // always present: mode, safe mode, session, legacy import
+        AddLivingWorld<LivingWorldDebugModule>(ModuleId::Convoy);
+        AddLivingWorld<LivingWorldGarageDebugModule>(ModuleId::Garage);
+        AddLivingWorld<LivingWorldWorldDebugModule>(ModuleId::World);
+        AddLivingWorld<LivingWorldDirectorDebugModule>(ModuleId::Director);
+        AddLivingWorld<LivingWorldHouseDebugModule>(ModuleId::House);
+        AddLivingWorld<LivingWorldVehicleDebugModule>(ModuleId::Vehicle);
+    }
 
     // "Settings" menu
     Add<HooksDebugModule>();
@@ -183,8 +211,8 @@ void DebugModules::DoSerializeModules() {
     const std::filesystem::path filename{"DebugModules.json"};
     json states = json::object();
 
-    // Re-read before every write: retain unknown/future module entries, and
-    // detect external corruption instead of backing it up over a valid .bak.
+    // LW-005: re-read only when the file changed since our last write (external edit,
+    // other version); otherwise reuse the cached content. Unknown entries are kept.
     std::error_code ec;
     const bool exists = std::filesystem::exists(filename, ec);
     if (ec) {
@@ -192,7 +220,8 @@ void DebugModules::DoSerializeModules() {
         NOTSA_LOG_ERR("Cannot inspect DebugModules.json; automatic saving disabled: {}", ec.message());
         return;
     }
-    if (exists) {
+    const auto mtime = exists ? std::filesystem::last_write_time(filename, ec) : std::filesystem::file_time_type{};
+    if (exists && (ec || m_LastWrittenState.empty() || mtime != m_LastWrittenTime)) {
         std::ifstream input{filename, std::ios::binary};
         if (!input) {
             m_SerializationBlocked = true;
@@ -211,22 +240,33 @@ void DebugModules::DoSerializeModules() {
             NOTSA_LOG_ERR("Invalid DebugModules.json; automatic saving disabled: {}", e.what());
             return;
         }
+        m_LastWrittenState.clear(); // content changed outside: compare against nothing
+    } else if (exists) {
+        states = m_CachedStates;
     }
 
     // Only overwrite known modules; preserve unrecognized entries for other
     // versions/mods. A serialization exception must never truncate the file.
+    // Living World modules are excluded: their state follows native save slots.
     try {
         for (const auto& module : m_Modules) {
             const auto id = module->GetID();
-            if (!id.empty()) {
+            if (!id.empty() && !module->IsLivingWorld()) {
                 states[id] = module->Serialize();
             }
         }
-        const auto output = states.dump(2);
+        auto output = states.dump(2);
+        if (exists && output == m_LastWrittenState) {
+            return; // nothing changed: no disk write
+        }
         std::string error;
         if (!livingworld::debugstate::AtomicWriteWithBackup(filename, output, error)) {
             NOTSA_LOG_ERR("Unable to safely save DebugModules.json: {}", error);
+            return;
         }
+        m_CachedStates = std::move(states);
+        m_LastWrittenState = std::move(output);
+        m_LastWrittenTime = std::filesystem::last_write_time(filename, ec);
     } catch (const json::exception& e) {
         NOTSA_LOG_ERR("Debug module serialization failed; original file retained: {}", e.what());
     }
@@ -265,8 +305,8 @@ void DebugModules::DoDeserializeModules() {
 
     for (const auto& module : m_Modules) {
         const auto id = module->GetID();
-        if (id.empty()) {
-            continue;
+        if (id.empty() || module->IsLivingWorld()) {
+            continue; // Living World state comes from the save slot, not from here
         }
         const auto state = states.find(id);
         if (state == states.end()) {

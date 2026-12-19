@@ -3,6 +3,7 @@
 #include "HomeGuestPolicy.h"
 #include "EstateAssignmentPolicy.h"
 #include "HouseSocialRuntime.h"
+#include "ReservationHooks.h"
 #include "PlayerPed.h"
 #include "Entity.h"
 #include "Population.h"
@@ -17,6 +18,10 @@
 
 namespace livingworld {
 namespace {
+constexpr std::array<eModelID, 6> kGuestModels{
+    MODEL_BFYRI, MODEL_BMYRI, MODEL_WFYRI,
+    MODEL_WMYRI, MODEL_BFYST, MODEL_BMYDJ
+};
 
 bool RegisterGuestReference(CPed*& slot, CPed* guest) {
     if (!guest || slot) return false;
@@ -101,8 +106,13 @@ std::size_t HouseGuestManager::Start(CPlayerPed* player, const HouseActivityPoli
         // Keep the native group intact even after GTA accepts the task.
         const auto& spot = home.Spots()[ChooseEstateStationIndex(home.Spots(), true, m_Allocated)];
         auto& slot = m_Guests[m_Allocated];
-        if (!RegisterGuestReference(slot, guest)) continue;
+        if (!reservation::TryReserve(guest, m_Owner)) continue; // driven by another Living World module
+        if (!RegisterGuestReference(slot, guest)) {
+            reservation::Release(guest, m_Owner);
+            continue;
+        }
         if (!RequestGangHouseActivity(guest, player, spot)) {
+            reservation::Release(guest, m_Owner);
             CEntity::SafeCleanUpRef(slot);
             slot = nullptr;
             continue;
@@ -132,12 +142,19 @@ std::size_t HouseGuestManager::PopulateTo(
                                     pool->GetNoOfFreeSpaces());
     if (!needed) return 0;
 
-    static constexpr std::array<eModelID, 6> models{
-        MODEL_BFYRI, MODEL_BMYRI, MODEL_WFYRI,
-        MODEL_WMYRI, MODEL_BFYST, MODEL_BMYDJ
-    };
-    for (const auto model : models) CStreaming::RequestModel(model, STREAMING_MISSION_REQUIRED);
-    CStreaming::LoadAllRequestedModels(false);
+    const auto& models = kGuestModels;
+    // LW-007: request only; never block the game on a synchronous load. If nothing is
+    // resident yet the request is retried by PumpPending().
+    bool anyLoaded = false;
+    for (const auto model : models) {
+        CStreaming::RequestModel(model, STREAMING_MISSION_REQUIRED);
+        anyLoaded = anyLoaded || CStreaming::IsModelLoaded(model);
+    }
+    if (!anyLoaded) {
+        if (!m_PendingTarget) m_PendingUntil = now + 10'000u;
+        m_PendingTarget = target;
+        return 0;
+    }
     if (!m_Active) {
         m_StartedAt = now;
         m_HomeArea = static_cast<int>(player->GetAreaCode());
@@ -162,12 +179,15 @@ std::size_t HouseGuestManager::PopulateTo(
         if (!guest) continue;
         guest->SetAreaCode(player->GetAreaCode());
         auto& tracked = m_Guests[slot];
-        if (!guest->PositionAnyPedOutOfCollision() || !RegisterGuestReference(tracked, guest)) {
+        if (!guest->PositionAnyPedOutOfCollision() || !reservation::TryReserve(guest, m_Owner) ||
+            !RegisterGuestReference(tracked, guest)) {
+            reservation::Release(guest, m_Owner);
             // Newly created actor has not been handed to any other game system.
             CPopulation::RemovePed(guest);
             continue;
         }
         if (!RequestHomeGuestActivity(guest, station, m_HomeArea)) {
+            reservation::Release(guest, m_Owner);
             CEntity::SafeCleanUpRef(tracked);
             tracked = nullptr;
             CPopulation::RemovePed(guest);
@@ -183,6 +203,19 @@ std::size_t HouseGuestManager::PopulateTo(
     }
     for (const auto model : models) CStreaming::SetModelIsDeletable(model);
     if (!m_Active) m_StartedAt = 0;
+    return added;
+}
+
+std::size_t HouseGuestManager::PumpPending(CPlayerPed* player, const HouseActivityPolicy& home, std::uint32_t now) {
+    if (!m_PendingTarget) return 0;
+    const auto target = m_PendingTarget;
+    m_PendingTarget = 0;
+    if (static_cast<std::int32_t>(now - m_PendingUntil) >= 0) {
+        // Gave up: the models never became resident. Drop the mission requirement.
+        for (const auto model : kGuestModels) CStreaming::SetModelIsDeletable(model);
+        return 0;
+    }
+    const auto added = PopulateTo(player, home, now, target); // may re-arm m_PendingTarget
     return added;
 }
 
@@ -217,6 +250,10 @@ void HouseGuestManager::Update(CPlayerPed* player, const HouseActivityPolicy& ho
 }
 
 void HouseGuestManager::Release(CPlayerPed*, const HouseActivityPolicy&, bool) {
+    if (m_PendingTarget) {
+        m_PendingTarget = 0; // cancel a populate still waiting for models
+        for (const auto model : kGuestModels) CStreaming::SetModelIsDeletable(model);
+    }
     for (auto& guest : m_Guests) {
         if (!guest) continue;
         // Restore only the ownership we changed; never override a later game
@@ -225,6 +262,7 @@ void HouseGuestManager::Release(CPlayerPed*, const HouseActivityPolicy&, bool) {
         if (!m_FormerFollower[slot] && guest->IsCreatedBy(PED_GAME_MISSION)) {
             guest->SetCreatedBy(PED_GAME);
         }
+        reservation::Release(guest, m_Owner);
         CEntity::SafeCleanUpRef(guest);
         guest = nullptr;
         m_FormerFollower[slot] = false;

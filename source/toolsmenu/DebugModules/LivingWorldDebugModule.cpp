@@ -1,4 +1,5 @@
 #include "StdInc.h"
+#include "extensions/LivingWorld/LivingWorldRuntime.h"
 
 #include "LivingWorldDebugModule.h"
 #include "LivingWorldGarageDebugModule.h"
@@ -248,7 +249,7 @@ void LivingWorldDebugModule::PublishConvoyActivity() {
         m_Convoy.IsMoving() || m_Convoy.GetTripState() == livingworld::TripState::EnRoute);
 }
 
-void LivingWorldDebugModule::Update() {
+void LivingWorldDebugModule::Simulate() {
     PublishConvoyActivity();
     // Pre-render debug updates run even when F7 menu is hidden.
     // Drop destroyed vehicles first; promotes a new leader if needed.
@@ -308,6 +309,7 @@ void LivingWorldDebugModule::RenderWindow() {
     if (!m_IsOpen) {
         return;
     }
+    if (livingworld::runtime::RenderBlockedWindow("Living World - Convoy (experimental)", &m_IsOpen)) return;
     ImGui::SetNextWindowSize({440.f, 335.f}, ImGuiCond_FirstUseEver);
     if (ImGui::Begin("Living World - Convoy (experimental)", &m_IsOpen)) {
         ImGui::TextUnformatted("Existing NPC-driven cars only; no vehicle spawning.");

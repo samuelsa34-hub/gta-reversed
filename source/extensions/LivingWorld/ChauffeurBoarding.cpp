@@ -1,4 +1,5 @@
 #include "StdInc.h"
+#include "ReservationHooks.h"
 
 #include "ChauffeurBoarding.h"
 #include "ConvoyRuntime.h"
@@ -47,6 +48,7 @@ bool RequestPlayerBoardAsPassenger(CVehicle* car, CPed* player) {
         new CTaskComplexEnterCarAsPassenger{car, door},
         TASK_PRIMARY_PRIMARY
     );
+    reservation::NoteTask(player, reservation::Owner::Chauffeur);
     return true; // Task requested, not proof the boarding animation completed.
 }
 
