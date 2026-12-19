@@ -11,12 +11,18 @@ backs up every file before it replaces it.
 
 ## What you need
 
-- Your own GTA San Andreas installation (the launcher never ships, copies or patches
-  game files).
+- Your own GTA San Andreas installation with the **Compact** `gta_sa.exe`
+  (exactly 5,189,632 bytes, 32-bit x86), as GTA Reversed requires. The launcher
+  refuses to install or launch with any other executable unless you pass
+  `--allow-incompatible-exe` (expect crashes). The launcher never ships, copies or
+  patches game files.
 - An ASI loader in the game folder, for example
   [Ultimate ASI Loader](https://github.com/ThirteenAG/Ultimate-ASI-Loader/releases)
-  (`dinput8.dll`). The launcher detects one and warns if it's missing, but doesn't
-  install it.
+  (`dinput8.dll`) or Silent's ASI Loader (`vorbisFile.dll` + `vorbisHooked.dll`).
+  The launcher identifies a loader by its content and architecture, not its file name
+  (the `dinput8.dll` in `contrib/plugins.zip` is a mouse fix, not a loader). It warns if
+  none is found but never installs one. After `launch` it waits up to 45 s for
+  `logs/log.log`, which only the engine writes, to confirm the ASI really loaded.
 - Python 3.10 or later (Windows to launch the game; any OS to manage files).
 
 ## Use
@@ -64,6 +70,12 @@ Its own data lives in `<game>/LivingWorld/`:
 - **Restore** checks the backup's own hashes first, then puts files and launcher
   state back exactly as they were. Restoring the first backup returns the folder to
   its pre-launcher state.
+- Each backup also keeps a copy of `DebugModules.json` (Living World data). It is put
+  back only with `restore --include-debug-state`, so rolling back engine files never
+  erases your progress by surprise.
+- Every change is journaled in `LivingWorld/transaction.json`. If the launcher is
+  killed or the PC loses power mid-way, the next run rolls the change back (or finishes
+  a restore) from its backup before doing anything else; `status` reports it.
 - Up to 20 backups are kept. Install and restore are refused while `gta_sa.exe` is
   running.
 
@@ -93,7 +105,8 @@ the listed sizes and hashes. Zip paths escaping `scripts/` are rejected.
 python -m unittest discover -s tools/launcher/tests -v
 ```
 
-They cover manifest validation, unsafe paths, reproducible packaging, tampering,
+37 tests cover executable compatibility, ASI loader identification, interrupted
+operations, manifest validation, unsafe paths, reproducible packaging, tampering,
 install/backup/restore/rollback, automatic rollback on failure, preserved config,
 damaged backups, release selection and download checks, the CI gate, the CLI and
 the launch command. The `Living World launcher` workflow runs them on Ubuntu and

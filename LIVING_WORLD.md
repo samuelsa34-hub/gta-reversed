@@ -32,3 +32,7 @@ More detail: [release status](docs/LIVING_WORLD_RELEASE_STATUS.md), [roadmap](do
 ## Launcher
 
 Install, update, back up, restore and start the engine with the Living World Launcher: see [docs/LIVING_WORLD_LAUNCHER.md](docs/LIVING_WORLD_LAUNCHER.md).
+
+## Audit
+
+Stability, compatibility and non-regression audit of v0.3: [docs/LIVING_WORLD_AUDIT_V03.md](docs/LIVING_WORLD_AUDIT_V03.md).
