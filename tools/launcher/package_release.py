@@ -60,11 +60,11 @@ def build(bin_dir: Path, ini: Path | None, version: str, commit: str, branch: st
     )
     text = manifest.dumps()
     load_manifest(text)  # the launcher must accept what we publish
-    (out / MANIFEST_ASSET).write_text(text, encoding="utf-8")
-    (out / SUMS_ASSET).write_text(format_sums([
+    (out / MANIFEST_ASSET).write_bytes(text.encode("utf-8"))  # exact bytes: no CRLF on Windows
+    (out / SUMS_ASSET).write_bytes(format_sums([
         (archive_name, manifest.archive_sha256),
         (MANIFEST_ASSET, sha256_bytes(text.encode("utf-8"))),
-    ]), encoding="utf-8")
+    ]).encode("utf-8"))
     return manifest
 
 
