@@ -41,10 +41,22 @@ def make_release(tmp: Path, version: str, payload: bytes, ini: bytes = b"[x]\n",
     return out, manifest
 
 
+def fake_pe(size: int, machine: int = 0x14C, marker: bytes = b"") -> bytes:
+    """A tiny PE-shaped file: MZ header, e_lfanew -> 'PE\\0\\0' + machine, padded to size."""
+    import struct
+    head = bytearray(b"MZ" + b"\0" * 62)
+    struct.pack_into("<I", head, 0x3C, 0x80)
+    body = bytes(head) + b"\0" * (0x80 - 64) + b"PE\0\0" + struct.pack("<H", machine) + marker
+    return body + b"\0" * max(0, size - len(body))
+
+
+COMPACT = 5_189_632
+
+
 def make_game(tmp: Path) -> Path:
     root = tmp / "GTA San Andreas"
     (root / "scripts").mkdir(parents=True)
-    (root / "gta_sa.exe").write_bytes(b"MZ-user-game")
+    (root / "gta_sa.exe").write_bytes(fake_pe(COMPACT))
     (root / "models").mkdir()
     (root / "models" / "gta3.img").write_bytes(b"original asset")
     return root
@@ -121,7 +133,7 @@ class InstallTests(Base):
         self.assertEqual(saved.read_bytes(), b"user's previous build")
         # Original assets are never touched.
         self.assertEqual((self.root / "models" / "gta3.img").read_bytes(), b"original asset")
-        self.assertEqual((self.root / "gta_sa.exe").read_bytes(), b"MZ-user-game")
+        self.assertEqual((self.root / "gta_sa.exe").read_bytes(), fake_pe(COMPACT))
 
     def test_verify_detects_modification(self):
         self.install_version("0.3.1", b"engine v1")
@@ -213,6 +225,59 @@ class InstallTests(Base):
             self.installer.restore("../../x")
 
 
+class RecoveryTests(Base):
+    def test_interrupted_install_is_rolled_back_on_next_run(self):
+        old = self.root / "scripts" / "gta_reversed.asi"
+        old.write_bytes(b"previous")
+        out, manifest = make_release(self.tmp, "0.3.1", b"engine v1")
+        files = self.tmp / "x"
+        extract_verified(out / manifest.archive_name, manifest, files)
+        real = install_mod._atomic_copy
+        calls = {"n": 0}
+
+        def killed(src, dst):  # process killed while writing the 2nd engine file
+            if "backups" not in str(dst):
+                calls["n"] += 1
+                if calls["n"] == 2:
+                    raise SystemExit("power cut")
+            return real(src, dst)
+
+        with mock.patch.object(install_mod, "_atomic_copy", killed), self.assertRaises(SystemExit):
+            self.installer.install(manifest, files)
+        self.assertEqual(old.read_bytes(), b"engine v1", "half-installed state left behind")
+        (self.root / "scripts" / "gta_reversed.pdb.lwtmp").write_bytes(b"partial")
+        fresh = Installer(self.game, running_check=lambda: False)
+        self.assertEqual(fresh.pending()["op"], "install")
+        self.assertIsNotNone(fresh.recover())
+        self.assertEqual(old.read_bytes(), b"previous")
+        self.assertFalse((self.root / "scripts" / "gta_reversed.pdb").exists())
+        self.assertFalse((self.root / "scripts" / "gta_reversed.pdb.lwtmp").exists())
+        self.assertIsNone(fresh.pending())
+        self.assertIsNone(fresh.state())
+
+    def test_interrupted_restore_is_completed(self):
+        self.install_version("0.3.1", b"engine v1")
+        state2, _ = self.install_version("0.3.2", b"engine v2")
+        self.installer._begin("restore", state2.backup_id)  # crash right after journaling
+        self.assertEqual(self.installer.recover(), state2.backup_id)
+        self.assertEqual((self.root / "scripts" / "gta_reversed.asi").read_bytes(), b"engine v1")
+        self.assertEqual(self.installer.state().tag, "lw-engine-v0.3.1")
+
+    def test_living_world_data_is_backed_up_but_not_rolled_back_by_default(self):
+        data = self.root / "DebugModules.json"
+        data.write_text('{"house": 1}')
+        state, _ = self.install_version("0.3.1", b"engine v1")
+        data.write_text('{"house": 2}')  # player progress after the install
+        self.installer.restore(state.backup_id)
+        self.assertEqual(data.read_text(), '{"house": 2}')
+        state, _ = self.install_version("0.3.1", b"engine v1")
+        self.installer.restore(state.backup_id, include_debug_state=True)
+        self.assertEqual(data.read_text(), '{"house": 2}')
+        first = self.installer.backups()[-1].id
+        self.installer.restore(first, include_debug_state=True)
+        self.assertEqual(data.read_text(), '{"house": 1}')
+
+
 class FakeGitHub:
     def __init__(self, tmp: Path):
         self.tmp, self.releases, self.blobs = tmp, [], {}
@@ -296,9 +361,57 @@ class GameAndCliTests(Base):
         self.assertEqual(self.game.asi_loaders(), [])
         (self.root / "vorbisFile.dll").write_bytes(b"game library")
         self.assertEqual(self.game.asi_loaders(), [], "plain vorbisFile.dll is the game's own")
+        (self.root / "dinput8.dll").write_bytes(fake_pe(4096))  # e.g. the mouse fix from plugins.zip
+        report = self.game.loader_report()
+        self.assertEqual((report.loaders, report.unidentified), ((), ("dinput8.dll",)))
+        self.assertTrue(any("mouse fix" in n for n in report.notes))
+        (self.root / "dinput8.dll").write_bytes(fake_pe(4096, marker=b"Ultimate ASI Loader v7"))
         (self.root / "vorbisHooked.dll").write_bytes(b"x")
-        (self.root / "dinput8.dll").write_bytes(b"x")
-        self.assertEqual(self.game.asi_loaders(), ["dinput8.dll", "vorbisFile.dll"])
+        self.assertEqual(len(self.game.asi_loaders()), 2)
+        (self.root / "dinput8.dll").write_bytes(fake_pe(4096, machine=0x8664, marker=b"Ultimate ASI Loader"))
+        self.assertNotIn("dinput8.dll", self.game.asi_loaders(), "a 64-bit DLL cannot load in gta_sa.exe")
+
+    def test_exe_compatibility(self):
+        from lw_launcher.game import check_exe
+        self.assertTrue(self.game.exe_check().compatible)
+        exe = self.root / "gta_sa.exe"
+        for data, why in ((fake_pe(14_383_616), "size"), (fake_pe(COMPACT, machine=0x8664), "x86"),
+                          (b"\0" * COMPACT, "PE header")):
+            exe.write_bytes(data)
+            result = check_exe(exe)
+            with self.subTest(why=why):
+                self.assertFalse(result.compatible)
+                self.assertIn(why, result.describe())
+
+    def test_incompatible_exe_blocks_install_and_launch_unless_overridden(self):
+        (self.root / "gta_sa.exe").write_bytes(fake_pe(14_383_616))
+        out, manifest = make_release(self.tmp, "0.3.1", b"engine v1")
+        files = self.tmp / "x"
+        extract_verified(out / manifest.archive_name, manifest, files)
+        with self.assertRaises(InstallError):
+            self.installer.install(manifest, files)
+        self.assertFalse((self.root / "scripts" / "gta_reversed.asi").exists())
+        with self.assertRaises(GameError):
+            launch(self.game, popen=mock.Mock())
+        forced = Installer(self.game, running_check=lambda: False, allow_incompatible_exe=True)
+        forced.install(manifest, files)
+        with mock.patch.object(game_mod, "is_game_running", return_value=False):
+            launch(self.game, popen=mock.Mock(), allow_incompatible=True)
+
+    def test_other_plugins_listed(self):
+        (self.root / "scripts" / "gta_reversed.asi").write_bytes(b"x")
+        (self.root / "scripts" / "SilentPatchSA.asi").write_bytes(b"x")
+        (self.root / "modloader.asi").write_bytes(b"x")
+        self.assertEqual(self.game.other_plugins(), ["scripts/SilentPatchSA.asi", "modloader.asi"])
+
+    def test_engine_log_wait(self):
+        from lw_launcher.game import wait_for_engine_log
+        clock = iter([100.0, 100.0, 101.0, 200.0])
+        self.assertFalse(wait_for_engine_log(self.game, 100.0, timeout=50, sleep=lambda s: None, clock=lambda: next(clock)))
+        (self.root / "logs").mkdir()
+        (self.root / "logs" / "log.log").write_text("started")
+        import time as _t
+        self.assertTrue(wait_for_engine_log(self.game, _t.time() - 5, timeout=1, sleep=lambda s: None))
 
     def test_launch_runs_user_exe_from_game_folder(self):
         popen = mock.Mock()

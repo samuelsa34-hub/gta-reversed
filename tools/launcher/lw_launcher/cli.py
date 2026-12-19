@@ -15,7 +15,9 @@ import sys
 from pathlib import Path
 
 from . import __version__
-from .game import ASI_LOADER_HELP, GameError, launch, open_game
+import time
+
+from .game import ASI_LOADER_HELP, GameError, launch, open_game, wait_for_engine_log
 from .install import Installer, InstallError
 from .manifest import MANIFEST_ASSET, ManifestError, load_manifest
 from .releases import DEFAULT_BRANCH, DEFAULT_REPO, ReleaseClient, ReleaseError, fetch_into_cache
@@ -47,6 +49,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--game", help="GTA San Andreas folder or gta_sa.exe (remembered)")
     p.add_argument("--repo", default=None, help=f"GitHub repository (default {DEFAULT_REPO})")
     p.add_argument("--branch", default=None, help=f"accepted build branch (default {DEFAULT_BRANCH})")
+    p.add_argument("--allow-incompatible-exe", action="store_true",
+                   help="install/launch even if gta_sa.exe is not the Compact exe (expect crashes)")
     p.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     sub = p.add_subparsers(dest="command", required=True)
     sub.add_parser("status", help="show installation, ASI loader and backups")
@@ -61,9 +65,12 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("backups", help="list backups")
     rest = sub.add_parser("restore", help="restore a backup (default: the latest)")
     rest.add_argument("backup_id", nargs="?")
+    rest.add_argument("--include-debug-state", action="store_true",
+                      help="also restore DebugModules.json (Living World data) saved with the backup")
     sub.add_parser("uninstall", help="remove engine files (a backup is kept)")
     run = sub.add_parser("launch", help="verify, then start gta_sa.exe")
     run.add_argument("--skip-verify", action="store_true")
+    run.add_argument("--no-wait", action="store_true", help="don't wait for the engine log after starting")
     run.add_argument("game_args", nargs=argparse.REMAINDER)
     return p
 
@@ -89,14 +96,24 @@ def main(argv: list[str] | None = None, out=sys.stdout) -> int:
         if args.game:
             cfg["game"] = str(game.root)
             save_config(cfg)
-        installer = Installer(game)
+        installer = Installer(game, allow_incompatible_exe=args.allow_incompatible_exe)
 
         if args.command == "status":
             state = installer.state()
             say(f"Game: {game.root}")
+            say(f"Executable: {game.exe_check().describe()}")
             say(f"Engine: {state.tag + ' (' + state.commit[:7] + ')' if state else 'not installed'}")
-            loaders = game.asi_loaders()
-            say(f"ASI loader: {', '.join(loaders) if loaders else 'none found - install one yourself: ' + ASI_LOADER_HELP}")
+            report = game.loader_report()
+            say(f"ASI loader: {', '.join(report.loaders) if report.loaders else 'none found - install one yourself: ' + ASI_LOADER_HELP}")
+            for note in report.notes:
+                say(f"  note: {note}")
+            plugins = game.other_plugins()
+            if plugins:
+                say("Other ASI plugins (load with the engine, not tested together): " + ", ".join(plugins))
+            journal = installer.pending()
+            if journal:
+                say(f"INTERRUPTED operation '{journal.get('op')}' detected; it will be rolled back "
+                    f"from backup {journal.get('backup_id')} before the next change.")
             if state:
                 problems = installer.verify()
                 say("Files: OK" if not problems else "Files: " + "; ".join(problems))
@@ -142,7 +159,7 @@ def main(argv: list[str] | None = None, out=sys.stdout) -> int:
             if not backup_id:
                 say("No backup to restore.")
                 return 1
-            state = installer.restore(backup_id)
+            state = installer.restore(backup_id, include_debug_state=args.include_debug_state)
             say(f"Restored backup {backup_id}; engine now {state.tag if state else 'not installed'}")
         elif args.command == "uninstall":
             say(f"Engine files removed; backup {installer.uninstall()}")
@@ -153,9 +170,16 @@ def main(argv: list[str] | None = None, out=sys.stdout) -> int:
                     say("Refusing to launch: " + "; ".join(problems) + " (use --skip-verify to override)")
                     return 1
             if not game.asi_loaders():
-                say(f"Warning: no ASI loader found; the engine will not load. See {ASI_LOADER_HELP}")
-            launch(game, [a for a in args.game_args if a != "--"])
+                say(f"Warning: no ASI loader identified; the engine may not load. See {ASI_LOADER_HELP}")
+            started = time.time()
+            launch(game, [a for a in args.game_args if a != "--"], allow_incompatible=args.allow_incompatible_exe)
             say("GTA San Andreas started.")
+            if not args.no_wait:
+                if wait_for_engine_log(game, started):
+                    say("Engine loaded: logs/log.log was written by gta_reversed.asi.")
+                else:
+                    say("Warning: logs/log.log was not written within 45 s; the engine ASI probably did not load.")
+                    return 1
         return 0
     except (GameError, InstallError, ReleaseError, ManifestError, OSError) as exc:
         say(f"Error: {exc}")

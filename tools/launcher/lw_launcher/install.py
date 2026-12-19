@@ -26,6 +26,8 @@ from .manifest import (FileEntry, Manifest, ManifestError, load_manifest, safe_r
                        sha256_file, verify_tree)
 
 STATE_FILE = "state.json"
+JOURNAL_FILE = "transaction.json"   # present only while files are being changed
+DEBUG_STATE_FILES = ("DebugModules.json", "DebugModules.json.bak")  # Living World settings and data
 BACKUPS = "backups"
 VERSIONS = "versions"
 MAX_BACKUPS = 20
@@ -102,9 +104,10 @@ class BackupInfo:
 
 
 class Installer:
-    def __init__(self, game: GameInstall, running_check=is_game_running):
+    def __init__(self, game: GameInstall, running_check=is_game_running, allow_incompatible_exe: bool = False):
         self.game = game
         self._running = running_check
+        self.allow_incompatible_exe = allow_incompatible_exe
 
     # ---- paths -----------------------------------------------------------
     @property
@@ -143,6 +146,56 @@ class Installer:
     def _guard(self) -> None:
         if self._running():
             raise InstallError("close GTA San Andreas before changing its files")
+        self.recover()
+
+    # ---- interrupted operations -----------------------------------------
+    @property
+    def journal_path(self) -> Path:
+        return self.data / JOURNAL_FILE
+
+    def pending(self) -> dict | None:
+        """The journal of an install/uninstall/restore that never finished (power cut, kill...)."""
+        if not self.journal_path.is_file():
+            return None
+        try:
+            return _read_json(self.journal_path)
+        except (OSError, json.JSONDecodeError):
+            return {"op": "unknown", "backup_id": ""}
+
+    def recover(self) -> str | None:
+        """Undo a half-finished operation by restoring the backup it took first. Idempotent."""
+        journal = self.pending()
+        if journal is None:
+            self._clean_temp_files()
+            return None
+        backup_id = str(journal.get("backup_id", ""))
+        if not backup_id or not (self.data / BACKUPS / backup_id / "backup.json").is_file():
+            raise InstallError("an interrupted operation left no usable backup; "
+                               f"inspect {self.journal_path} and the scripts/ folder by hand")
+        self._restore_files(backup_id, include_debug_state=False)
+        self.journal_path.unlink()
+        self._clean_temp_files()
+        return backup_id
+
+    def _clean_temp_files(self) -> None:
+        for folder in (self.game.scripts, self.data):
+            if folder.is_dir():
+                for leftover in folder.glob("*.lwtmp"):
+                    if leftover.is_file():
+                        leftover.unlink()
+
+    def _begin(self, op: str, backup_id: str) -> None:
+        _write_json(self.journal_path, {"op": op, "backup_id": backup_id, "started_utc": _utc()})
+
+    def _end(self) -> None:
+        if self.journal_path.exists():
+            self.journal_path.unlink()
+
+    def _require_compatible_exe(self) -> None:
+        check = self.game.exe_check()
+        if not check.compatible and not self.allow_incompatible_exe:
+            raise InstallError(check.describe() + ". Refusing to install; pass --allow-incompatible-exe "
+                               "only if you accept crashes.")
 
     # ---- version cache ---------------------------------------------------
     def cache_version(self, manifest: Manifest, source_root: Path) -> Path:
@@ -218,9 +271,16 @@ class Installer:
                 entries.append({"path": rel, "existed": True, "sha256": sha256_file(src)})
             else:
                 entries.append({"path": rel, "existed": False})
+        debug_state = []
+        for name in DEBUG_STATE_FILES:  # Living World data: copied, never overwritten by an install
+            src = self.game.root / name
+            if src.is_file():
+                _atomic_copy(src, folder / "debug_state" / name)
+                debug_state.append({"name": name, "sha256": sha256_file(src)})
         current = self.state()
         _write_json(folder / "backup.json", {
             "id": backup_id, "created_utc": _utc(), "reason": reason, "entries": entries,
+            "debug_state": debug_state,
             "previous_state": current.to_json() if current else None,
         })
         self._prune_backups()
@@ -231,9 +291,19 @@ class Installer:
         for info in infos[MAX_BACKUPS:]:
             shutil.rmtree(self.data / BACKUPS / info.id, ignore_errors=True)
 
-    def restore(self, backup_id: str) -> InstalledState | None:
-        """Put every file recorded in a backup back as it was, and its launcher state."""
+    def restore(self, backup_id: str, include_debug_state: bool = False) -> InstalledState | None:
+        """Put every file recorded in a backup back as it was, and its launcher state.
+
+        DebugModules.json (Living World data) is restored only when asked: by default
+        restoring engine files never rolls back the player's Living World progress."""
         self._guard()
+        self._check_backup(backup_id)
+        self._begin("restore", backup_id)
+        state = self._restore_files(backup_id, include_debug_state)
+        self._end()
+        return state
+
+    def _check_backup(self, backup_id: str) -> dict:
         if not backup_id or "/" in backup_id or "\\" in backup_id or backup_id in (".", ".."):
             raise InstallError(f"unknown backup {backup_id!r}")
         folder = self.data / BACKUPS / backup_id
@@ -249,6 +319,16 @@ class Installer:
                 saved = _target(folder / "files", rel)
                 if not saved.is_file() or sha256_file(saved) != entry["sha256"]:
                     raise InstallError(f"backup {backup_id} is damaged: {rel}")
+        return data
+
+    def _restore_files(self, backup_id: str, include_debug_state: bool) -> InstalledState | None:
+        data = self._check_backup(backup_id)
+        folder = self.data / BACKUPS / backup_id
+        if include_debug_state:
+            for item in data.get("debug_state", []):
+                saved = folder / "debug_state" / item["name"]
+                if item["name"] in DEBUG_STATE_FILES and saved.is_file() and sha256_file(saved) == item["sha256"]:
+                    _atomic_copy(saved, self.game.root / item["name"])
         for entry in data["entries"]:
             rel = entry["path"]
             dst = _target(self.game.root, rel)
@@ -269,6 +349,7 @@ class Installer:
     def install(self, manifest: Manifest, source_root: Path | None = None, reason: str = "install") -> InstalledState:
         """Install a version from ``source_root`` (default: its verified cache folder)."""
         self._guard()
+        self._require_compatible_exe()
         if not manifest.validation.ci:
             raise InstallError(f"{manifest.tag} has not passed CI validation; refusing to install")
         if source_root is None:
@@ -288,6 +369,7 @@ class Installer:
         stale = [f.path for f in (previous.files if previous else ())
                  if manifest.file(f.path) is None]
         backup_id = self.create_backup([e.path for e in writes] + stale, reason)
+        self._begin(reason, backup_id)
         try:
             for entry in writes:
                 _atomic_copy(_target(source_root, entry.path), _target(self.game.root, entry.path))
@@ -300,9 +382,11 @@ class Installer:
                 raise InstallError("installed files failed verification: " + "; ".join(installed))
             state = InstalledState(manifest.version, manifest.tag, manifest.commit, _utc(), backup_id, tuple(writes))
             _write_json(self.state_path, state.to_json())
+            self._end()
             return state
         except Exception:
-            self.restore(backup_id)
+            self._restore_files(backup_id, include_debug_state=False)
+            self._end()
             raise
 
     def uninstall(self) -> str:
@@ -313,11 +397,13 @@ class Installer:
             raise InstallError("Living World engine is not installed")
         paths = [f.path for f in current.files]
         backup_id = self.create_backup(paths, "uninstall")
+        self._begin("uninstall", backup_id)
         for rel in paths:
             path = _target(self.game.root, rel)
             if path.exists():
                 path.unlink()
         self.state_path.unlink()
+        self._end()
         return backup_id
 
 
