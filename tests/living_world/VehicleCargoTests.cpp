@@ -68,5 +68,38 @@ int main() {
     CargoHold trailer{VehicleClass::Trailer, CargoCompartment::Boot};
     for (int i = 0; i < 5; ++i) CHECK(trailer.Add(CargoKind::Body, 100u + i, 1));
     CHECK(!trailer.Add(CargoKind::Body, 200, 1));
+    // LW-021: escrow of cargo across saves / UI resets.
+    {
+        using namespace livingworld;
+        CHECK(ValidCargoItem(CargoKind::Cash, 0, 50'000));
+        CHECK(!ValidCargoItem(CargoKind::Cash, 0, 0));
+        CHECK(!ValidCargoItem(CargoKind::Cash, 0, MaxCashPerStack + 1));
+        CHECK(!ValidCargoItem(CargoKind::Weapon, 40, 10));       // not storable
+        CHECK(ValidCargoItem(CargoKind::Weapon, 22, 34));
+        CHECK(!ValidCargoItem(CargoKind::Body, 7, 2));
+        CHECK(!ValidCargoItem(static_cast<CargoKind>(200), 0, 1));
+
+        CargoHold boot{VehicleClass::RoadCar, CargoCompartment::Boot};
+        CargoHold glove{VehicleClass::RoadCar, CargoCompartment::Glovebox};
+        CHECK(boot.Add(CargoKind::Cash, 0, 50'000) && boot.Add(CargoKind::Weapon, 22, 34) && glove.Add(CargoKind::Drugs, 0, 3));
+        std::vector<CargoItem> escrow;
+        AppendItems(escrow, boot);
+        AppendItems(escrow, glove);
+        CHECK(escrow.size() == 3);
+        // Restored into another car: everything that fits moves, nothing is duplicated or lost.
+        CargoHold bike{VehicleClass::Motorbike, CargoCompartment::Saddlebags};
+        CargoHold none{VehicleClass::Motorbike, CargoCompartment::Boot};   // no boot on a bike
+        const auto total = [](const std::vector<CargoItem>& v) { std::uint64_t t = 0; for (auto& i : v) t += i.quantity; return t; };
+        const auto before = total(escrow);
+        CHECK(MoveInto(none, escrow) == 0 && escrow.size() == 3);
+        const auto moved = MoveInto(bike, escrow);
+        std::uint64_t inBike = 0;
+        for (const auto& i : bike.Items()) inBike += i.quantity;
+        CHECK(moved >= 1 && inBike + total(escrow) == before);
+        CargoHold car2{VehicleClass::RoadCar, CargoCompartment::Boot};
+        MoveInto(car2, escrow);
+        CHECK(escrow.empty());
+    }
+
     return 0;
 }

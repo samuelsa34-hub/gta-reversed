@@ -15,8 +15,11 @@ class CPed;
 class CPlayerPed;
 
 // F7 "Living World - Vehicle Workshop": everything CJ can do around a vehicle.
-// Cargo is session-only: it lives as long as the vehicle exists in this game
-// session. A vehicle holding cargo is protected from being streamed out.
+// Cargo lives in the vehicle while it exists in this game session; a vehicle holding
+// cargo is protected from being streamed out. LW-021: the vehicles are not saved by the
+// game, so every cargo item (and every burial) is written into this module's save
+// state; after a load or a UI reset the items come back as a "recovered" stash that the
+// player moves into any vehicle. Nothing (money, weapons, cargo) is silently lost.
 class LivingWorldVehicleDebugModule final : public DebugModule {
 public:
     LivingWorldVehicleDebugModule();
@@ -32,6 +35,9 @@ public:
     bool IsLivingWorld() const override { return true; }
     void RenderMenuEntry() override;
     void RenderWindow() override;
+    std::string_view GetID() const override { return "LivingWorldVehicleDebugModule"; }
+    json Serialize() const override;
+    void Deserialize(const json& state) override;
 
 private:
     static constexpr std::size_t MaxTracked = 16;
@@ -77,6 +83,8 @@ private:
     bool m_IsOpen{};
     std::array<Tracked, MaxTracked> m_Tracked{};
     std::vector<Burial> m_Burials{};
+    std::vector<livingworld::CargoItem> m_Recovered{}; // LW-021: cargo restored from a save or UI reset
+    void RenderRecovered(CVehicle* vehicle);
 
     // Running timed action.
     livingworld::WorkshopProgress m_Progress{};
