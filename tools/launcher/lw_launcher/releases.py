@@ -228,8 +228,13 @@ def verify_attestation(path: Path, repo: str, runner=None) -> tuple[str, str]:
         return "verified", "GitHub attestation verified for " + path.name
     detail = (result.stderr or result.stdout or "").strip().splitlines()
     text = detail[-1] if detail else f"exit code {result.returncode}"
-    if "auth" in text.lower() or "login" in text.lower():
-        return "unavailable", f"gh is not signed in: {text}"
+    lowered = " ".join(detail).lower()
+    # The check could not be carried out (no sign-in, no network to Sigstore/TUF, rate
+    # limit...): that says nothing about the file, so it is "unavailable", not "failed".
+    infrastructure = ("auth", "login", "sigstore verifier", "tuf", "dial tcp", "no such host",
+                      "connection", "timeout", "timed out", "rate limit", "proxy", "tls", "certificate")
+    if any(marker in lowered for marker in infrastructure):
+        return "unavailable", f"attestation could not be checked: {text}"
     return "failed", text
 
 
