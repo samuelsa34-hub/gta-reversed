@@ -8,6 +8,9 @@
 #include "extensions/LivingWorld/EstatePropPolicy.h"
 #include "extensions/LivingWorld/EstateLayoutPolicy.h"
 #include "extensions/LivingWorld/EstateLiftPolicy.h"
+#include "extensions/LivingWorld/HouseholdState.h"
+#include "extensions/LivingWorld/EliteVillaCatalog.h"
+#include <array>
 #include <cstdint>
 #include <string>
 #include <string_view>
@@ -65,6 +68,27 @@ private:
     livingworld::HomeUtilities m_Utilities{};
     bool HomeUtilityContext() const;
     int m_HomeLifeArea{-1};
+    void RenderHousehold();
+    void RenderEliteVillas();
+    livingworld::elite::District m_EliteVillas{};
+    int m_EliteSelected{};
+    void RenderHouseholdRoutines();
+    livingworld::household::LocalClock m_HouseClock{};
+    bool m_AutoPets{}, m_AutoClean{};
+    int m_SourceId{}, m_TargetId{}, m_MealId{}, m_TransferCount{1};
+    struct HouseholdBinding {
+        CObject* object{};
+        unsigned item{};
+        unsigned model{};
+    };
+    void ClearHouseholdBinding(HouseholdBinding& binding);
+    void ClearHouseholdBindings();
+    bool ValidHouseholdBinding(const HouseholdBinding& binding) const;
+    std::array<HouseholdBinding, 32> m_HouseholdBindings{};
+    int m_ExpectedModel{-1};
+    livingworld::household::State m_Household{};
+    unsigned m_SelectedItem{};
+    int m_ItemKind{};
     bool m_IsOpen{};
     bool m_ReadOnly{};
     json m_RawState{};
