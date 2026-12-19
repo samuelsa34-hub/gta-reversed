@@ -2,6 +2,7 @@
 #include "stubs/CarAI.h"
 #include "stubs/Entity.h"
 #include "../../source/extensions/LivingWorld/ConvoyManager.h"
+#include "../../source/extensions/LivingWorld/ReservationHooks.h"
 #include <iostream>
 #include <limits>
 
@@ -202,5 +203,29 @@ int main() {
         CHECK(convoy.GetVehicleCount() == 2);
         convoy.Clear();
     }
+    // Central reservation: a vehicle owned by another Living World module (e.g. a
+    // workshop car holding cargo) is refused; releasing the convoy releases it.
+    {
+        using namespace livingworld::reservation;
+        static CVehicle* busy{};
+        static int reserved{}, released{};
+        ActiveHooks().vehicle = [](CVehicle* v, Owner o, Op op) {
+            if (o != Owner::Convoy) return false;
+            if (op == Op::Reserve) { if (v == busy) return false; ++reserved; return true; }
+            if (op == Op::Release) { ++released; return true; }
+            return v != busy;
+        };
+        CVehicle mine{}, taken{};
+        mine.m_pDriver = taken.m_pDriver = &npc;
+        busy = &taken;
+        livingworld::ConvoyManager convoy{};
+        CHECK(convoy.AddVehicle(&mine));
+        CHECK(!convoy.AddVehicle(&taken));
+        CHECK(convoy.GetVehicleCount() == 1 && reserved == 1);
+        convoy.Clear();
+        CHECK(released == 1);
+        ActiveHooks() = Hooks{};
+    }
+
     return 0;
 }
