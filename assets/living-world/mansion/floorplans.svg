@@ -1,0 +1,153 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1000" viewBox="0 0 1200 1000"><rect width="1200" height="1000" fill="#f8fafc"/><g font-family="Arial,sans-serif" fill="#172331"><text x="30" y="46" font-size="29" font-weight="bold">LIVING WORLD — ESTATE V0.1</text><text x="30" y="72" font-size="15">Actual generated room bounds • local metres • north up • not a game screenshot</text>
+<text x="30" y="97" font-size="17" font-weight="bold">GROUND / SOCIAL</text>
+<rect x="30" y="110" width="348" height="208.79999999999998" fill="#f3f4f6" stroke="#334155"/>
+<rect x="30" y="277.03999999999996" width="139.2" height="41.76" fill="#dce4e8" stroke="#475569"/><text x="99.6" y="301.91999999999996" text-anchor="middle" font-size="10">Cinema</text>
+<rect x="30" y="235.28" width="139.2" height="41.760000000000005" fill="#dce4e8" stroke="#475569"/><text x="99.6" y="260.15999999999997" text-anchor="middle" font-size="10">Gym</text>
+<rect x="30" y="193.51999999999998" width="139.2" height="41.76" fill="#dce4e8" stroke="#475569"/><text x="99.6" y="218.39999999999998" text-anchor="middle" font-size="10">Gaming</text>
+<rect x="30" y="151.76" width="139.2" height="41.760000000000005" fill="#dce4e8" stroke="#475569"/><text x="99.6" y="176.64" text-anchor="middle" font-size="10">Lounge / TV</text>
+<rect x="30" y="110" width="139.2" height="41.76" fill="#dce4e8" stroke="#475569"/><text x="99.6" y="134.88" text-anchor="middle" font-size="10">Spa / sauna</text>
+<rect x="238.79999999999998" y="277.03999999999996" width="139.2" height="41.76" fill="#dce4e8" stroke="#475569"/><text x="308.4" y="301.91999999999996" text-anchor="middle" font-size="10">Garage lobby</text>
+<rect x="238.79999999999998" y="235.28" width="139.2" height="41.760000000000005" fill="#dce4e8" stroke="#475569"/><text x="308.4" y="260.15999999999997" text-anchor="middle" font-size="10">Kitchen</text>
+<rect x="238.79999999999998" y="193.51999999999998" width="139.2" height="41.76" fill="#dce4e8" stroke="#475569"/><text x="308.4" y="218.39999999999998" text-anchor="middle" font-size="10">Dining</text>
+<rect x="238.79999999999998" y="151.76" width="139.2" height="41.760000000000005" fill="#dce4e8" stroke="#475569"/><text x="308.4" y="176.64" text-anchor="middle" font-size="10">Music / bar</text>
+<rect x="238.79999999999998" y="110" width="139.2" height="41.76" fill="#dce4e8" stroke="#475569"/><text x="308.4" y="134.88" text-anchor="middle" font-size="10">Living</text>
+<line x1="169.2" y1="291.53999999999996" x2="169.2" y2="304.29999999999995" stroke="#f8fafc" stroke-width="3"/>
+<line x1="169.2" y1="249.78" x2="169.2" y2="262.53999999999996" stroke="#f8fafc" stroke-width="3"/>
+<line x1="169.2" y1="208.01999999999998" x2="169.2" y2="220.78" stroke="#f8fafc" stroke-width="3"/>
+<line x1="169.2" y1="166.26" x2="169.2" y2="179.01999999999998" stroke="#f8fafc" stroke-width="3"/>
+<line x1="169.2" y1="124.5" x2="169.2" y2="137.26" stroke="#f8fafc" stroke-width="3"/>
+<line x1="238.79999999999998" y1="291.53999999999996" x2="238.79999999999998" y2="304.29999999999995" stroke="#f8fafc" stroke-width="3"/>
+<line x1="238.79999999999998" y1="249.78" x2="238.79999999999998" y2="262.53999999999996" stroke="#f8fafc" stroke-width="3"/>
+<line x1="238.79999999999998" y1="208.01999999999998" x2="238.79999999999998" y2="220.78" stroke="#f8fafc" stroke-width="3"/>
+<line x1="238.79999999999998" y1="166.26" x2="238.79999999999998" y2="179.01999999999998" stroke="#f8fafc" stroke-width="3"/>
+<line x1="238.79999999999998" y1="124.5" x2="238.79999999999998" y2="137.26" stroke="#f8fafc" stroke-width="3"/>
+<rect x="187.76" y="206.86" width="32.48" height="31.9" fill="#94a3b8" stroke="#475569"/><text x="204" y="173.8" font-size="9" text-anchor="middle">HALL</text>
+<circle cx="151.8" cy="307.78" r="2.7" fill="#047857"/>
+<circle cx="144.26" cy="298.21000000000004" r="2.7" fill="#047857"/>
+<circle cx="151.8" cy="266.02" r="2.7" fill="#047857"/>
+<circle cx="144.26" cy="256.45" r="2.7" fill="#047857"/>
+<circle cx="151.8" cy="224.26" r="2.7" fill="#047857"/>
+<circle cx="144.26" cy="214.69" r="2.7" fill="#047857"/>
+<circle cx="151.8" cy="182.5" r="2.7" fill="#047857"/>
+<circle cx="144.26" cy="172.93" r="2.7" fill="#047857"/>
+<circle cx="136.71999999999997" cy="163.35999999999999" r="2.7" fill="#047857"/>
+<circle cx="151.8" cy="140.74" r="2.7" fill="#047857"/>
+<circle cx="144.26" cy="131.17000000000002" r="2.7" fill="#047857"/>
+<circle cx="256.2" cy="266.02" r="2.7" fill="#047857"/>
+<circle cx="263.74" cy="256.45" r="2.7" fill="#047857"/>
+<circle cx="256.2" cy="224.26" r="2.7" fill="#047857"/>
+<circle cx="263.74" cy="214.69" r="2.7" fill="#047857"/>
+<circle cx="256.2" cy="182.5" r="2.7" fill="#047857"/>
+<circle cx="263.74" cy="172.93" r="2.7" fill="#047857"/>
+<circle cx="256.2" cy="140.74" r="2.7" fill="#047857"/>
+<circle cx="263.74" cy="131.17000000000002" r="2.7" fill="#047857"/>
+<text x="30" y="340.79999999999995" font-size="11">60 × 36 m · 10 rooms · green = activity marker</text>
+<text x="420" y="97" font-size="17" font-weight="bold">LEVEL 1 / RESIDENTIAL</text>
+<rect x="420" y="110" width="348" height="208.79999999999998" fill="#f3f4f6" stroke="#334155"/>
+<rect x="420" y="277.03999999999996" width="139.2" height="41.76" fill="#e9dfd0" stroke="#475569"/><text x="489.6" y="301.91999999999996" text-anchor="middle" font-size="10">CJ suite</text>
+<rect x="420" y="235.28" width="139.2" height="41.760000000000005" fill="#e9dfd0" stroke="#475569"/><text x="489.6" y="260.15999999999997" text-anchor="middle" font-size="10">Guest 1</text>
+<rect x="420" y="193.51999999999998" width="139.2" height="41.76" fill="#e9dfd0" stroke="#475569"/><text x="489.6" y="218.39999999999998" text-anchor="middle" font-size="10">Guest 2</text>
+<rect x="420" y="151.76" width="139.2" height="41.760000000000005" fill="#e9dfd0" stroke="#475569"/><text x="489.6" y="176.64" text-anchor="middle" font-size="10">Guest 3</text>
+<rect x="420" y="110" width="139.2" height="41.76" fill="#e9dfd0" stroke="#475569"/><text x="489.6" y="134.88" text-anchor="middle" font-size="10">Staff rest</text>
+<rect x="628.8" y="277.03999999999996" width="139.2" height="41.76" fill="#e9dfd0" stroke="#475569"/><text x="698.4" y="301.91999999999996" text-anchor="middle" font-size="10">Guest 4</text>
+<rect x="628.8" y="235.28" width="139.2" height="41.760000000000005" fill="#e9dfd0" stroke="#475569"/><text x="698.4" y="260.15999999999997" text-anchor="middle" font-size="10">Guest 5</text>
+<rect x="628.8" y="193.51999999999998" width="139.2" height="41.76" fill="#e9dfd0" stroke="#475569"/><text x="698.4" y="218.39999999999998" text-anchor="middle" font-size="10">Guest 6</text>
+<rect x="628.8" y="151.76" width="139.2" height="41.760000000000005" fill="#e9dfd0" stroke="#475569"/><text x="698.4" y="176.64" text-anchor="middle" font-size="10">Library</text>
+<rect x="628.8" y="110" width="139.2" height="41.76" fill="#e9dfd0" stroke="#475569"/><text x="698.4" y="134.88" text-anchor="middle" font-size="10">Private suite</text>
+<line x1="559.2" y1="291.53999999999996" x2="559.2" y2="304.29999999999995" stroke="#f8fafc" stroke-width="3"/>
+<line x1="559.2" y1="249.78" x2="559.2" y2="262.53999999999996" stroke="#f8fafc" stroke-width="3"/>
+<line x1="559.2" y1="208.01999999999998" x2="559.2" y2="220.78" stroke="#f8fafc" stroke-width="3"/>
+<line x1="559.2" y1="166.26" x2="559.2" y2="179.01999999999998" stroke="#f8fafc" stroke-width="3"/>
+<line x1="559.2" y1="124.5" x2="559.2" y2="137.26" stroke="#f8fafc" stroke-width="3"/>
+<line x1="628.8" y1="291.53999999999996" x2="628.8" y2="304.29999999999995" stroke="#f8fafc" stroke-width="3"/>
+<line x1="628.8" y1="249.78" x2="628.8" y2="262.53999999999996" stroke="#f8fafc" stroke-width="3"/>
+<line x1="628.8" y1="208.01999999999998" x2="628.8" y2="220.78" stroke="#f8fafc" stroke-width="3"/>
+<line x1="628.8" y1="166.26" x2="628.8" y2="179.01999999999998" stroke="#f8fafc" stroke-width="3"/>
+<line x1="628.8" y1="124.5" x2="628.8" y2="137.26" stroke="#f8fafc" stroke-width="3"/>
+<rect x="577.76" y="206.86" width="32.48" height="31.9" fill="#94a3b8" stroke="#475569"/><text x="594" y="173.8" font-size="9" text-anchor="middle">HALL</text>
+<circle cx="524.4" cy="307.78" r="2.7" fill="#047857"/>
+<circle cx="516.86" cy="298.21000000000004" r="2.7" fill="#047857"/>
+<circle cx="524.4" cy="266.02" r="2.7" fill="#047857"/>
+<circle cx="524.4" cy="224.26" r="2.7" fill="#047857"/>
+<circle cx="524.4" cy="182.5" r="2.7" fill="#047857"/>
+<circle cx="524.4" cy="140.74" r="2.7" fill="#047857"/>
+<circle cx="663.6" cy="307.78" r="2.7" fill="#047857"/>
+<circle cx="663.6" cy="266.02" r="2.7" fill="#047857"/>
+<circle cx="663.6" cy="224.26" r="2.7" fill="#047857"/>
+<circle cx="663.6" cy="182.5" r="2.7" fill="#047857"/>
+<circle cx="663.6" cy="140.74" r="2.7" fill="#047857"/>
+<text x="420" y="340.79999999999995" font-size="11">60 × 36 m · 10 rooms · green = activity marker</text>
+<text x="810" y="97" font-size="17" font-weight="bold">LEVEL 2 / COMMAND</text>
+<rect x="810" y="110" width="348" height="208.79999999999998" fill="#f3f4f6" stroke="#334155"/>
+<rect x="810" y="277.03999999999996" width="139.2" height="41.76" fill="#d9e3db" stroke="#475569"/><text x="879.6" y="301.91999999999996" text-anchor="middle" font-size="10">Lieutenant 1</text>
+<rect x="810" y="235.28" width="139.2" height="41.760000000000005" fill="#d9e3db" stroke="#475569"/><text x="879.6" y="260.15999999999997" text-anchor="middle" font-size="10">Lieutenant 2</text>
+<rect x="810" y="193.51999999999998" width="139.2" height="41.76" fill="#d9e3db" stroke="#475569"/><text x="879.6" y="218.39999999999998" text-anchor="middle" font-size="10">Lieutenant 3</text>
+<rect x="810" y="151.76" width="139.2" height="41.760000000000005" fill="#d9e3db" stroke="#475569"/><text x="879.6" y="176.64" text-anchor="middle" font-size="10">Lieutenant 4</text>
+<rect x="810" y="110" width="139.2" height="41.76" fill="#d9e3db" stroke="#475569"/><text x="879.6" y="134.88" text-anchor="middle" font-size="10">Meeting room</text>
+<rect x="1018.8" y="277.03999999999996" width="139.2" height="41.76" fill="#d9e3db" stroke="#475569"/><text x="1088.4" y="301.91999999999996" text-anchor="middle" font-size="10">Lieutenant 5</text>
+<rect x="1018.8" y="235.28" width="139.2" height="41.760000000000005" fill="#d9e3db" stroke="#475569"/><text x="1088.4" y="260.15999999999997" text-anchor="middle" font-size="10">Lieutenant 6</text>
+<rect x="1018.8" y="193.51999999999998" width="139.2" height="41.76" fill="#d9e3db" stroke="#475569"/><text x="1088.4" y="218.39999999999998" text-anchor="middle" font-size="10">Lieutenant 7</text>
+<rect x="1018.8" y="151.76" width="139.2" height="41.760000000000005" fill="#d9e3db" stroke="#475569"/><text x="1088.4" y="176.64" text-anchor="middle" font-size="10">CJ office</text>
+<rect x="1018.8" y="110" width="139.2" height="41.76" fill="#d9e3db" stroke="#475569"/><text x="1088.4" y="134.88" text-anchor="middle" font-size="10">Security</text>
+<line x1="949.2" y1="291.53999999999996" x2="949.2" y2="304.29999999999995" stroke="#f8fafc" stroke-width="3"/>
+<line x1="949.2" y1="249.78" x2="949.2" y2="262.53999999999996" stroke="#f8fafc" stroke-width="3"/>
+<line x1="949.2" y1="208.01999999999998" x2="949.2" y2="220.78" stroke="#f8fafc" stroke-width="3"/>
+<line x1="949.2" y1="166.26" x2="949.2" y2="179.01999999999998" stroke="#f8fafc" stroke-width="3"/>
+<line x1="949.2" y1="124.5" x2="949.2" y2="137.26" stroke="#f8fafc" stroke-width="3"/>
+<line x1="1018.8" y1="291.53999999999996" x2="1018.8" y2="304.29999999999995" stroke="#f8fafc" stroke-width="3"/>
+<line x1="1018.8" y1="249.78" x2="1018.8" y2="262.53999999999996" stroke="#f8fafc" stroke-width="3"/>
+<line x1="1018.8" y1="208.01999999999998" x2="1018.8" y2="220.78" stroke="#f8fafc" stroke-width="3"/>
+<line x1="1018.8" y1="166.26" x2="1018.8" y2="179.01999999999998" stroke="#f8fafc" stroke-width="3"/>
+<line x1="1018.8" y1="124.5" x2="1018.8" y2="137.26" stroke="#f8fafc" stroke-width="3"/>
+<rect x="967.76" y="206.86" width="32.48" height="31.9" fill="#94a3b8" stroke="#475569"/><text x="984" y="173.8" font-size="9" text-anchor="middle">HALL</text>
+<circle cx="897" cy="307.78" r="2.7" fill="#047857"/>
+<circle cx="897" cy="266.02" r="2.7" fill="#047857"/>
+<circle cx="897" cy="224.26" r="2.7" fill="#047857"/>
+<circle cx="897" cy="182.5" r="2.7" fill="#047857"/>
+<circle cx="897" cy="140.74" r="2.7" fill="#047857"/>
+<circle cx="889.46" cy="131.17000000000002" r="2.7" fill="#047857"/>
+<circle cx="1071" cy="307.78" r="2.7" fill="#047857"/>
+<circle cx="1071" cy="266.02" r="2.7" fill="#047857"/>
+<circle cx="1071" cy="224.26" r="2.7" fill="#047857"/>
+<circle cx="1071" cy="182.5" r="2.7" fill="#047857"/>
+<circle cx="1071" cy="140.74" r="2.7" fill="#047857"/>
+<text x="810" y="340.79999999999995" font-size="11">60 × 36 m · 10 rooms · green = activity marker</text>
+<text x="30" y="390" font-size="18" font-weight="bold">SITE / GARDEN / GARAGE</text>
+<rect x="30" y="410" width="624" height="520" fill="#dbe8d5" stroke="#64748b"/><text x="342" y="674" text-anchor="middle" font-size="12"></text>
+<rect x="160" y="654.4" width="312" height="187.20000000000002" fill="#dce4e8" stroke="#64748b"/><text x="316" y="752" text-anchor="middle" font-size="12">Villa 60 × 36 m</text>
+<rect x="482.40000000000003" y="654.4" width="156" height="187.20000000000002" fill="#cbd5e1" stroke="#64748b"/><text x="560.4" y="752" text-anchor="middle" font-size="12"></text>
+<rect x="518.8" y="841.6" width="83.2" height="88.4" fill="#9ca3af" stroke="#64748b"/><text x="560.4" y="889.8" text-anchor="middle" font-size="12">Drive</text>
+<rect x="186" y="545.2" width="104" height="62.400000000000006" fill="#7dd3e9" stroke="#64748b"/><text x="238" y="580.4" text-anchor="middle" font-size="12">Pool 20 × 12</text>
+<rect x="347.2" y="493.2" width="114.4" height="88.4" fill="#e4e6d9" stroke="#64748b"/><text x="404.40000000000003" y="541.4" text-anchor="middle" font-size="12">Ball court</text>
+<rect x="160" y="612.8" width="312" height="41.6" fill="#e9dfd0" stroke="#64748b"/><text x="316" y="637.6" text-anchor="middle" font-size="12">Terrace / BBQ</text>
+<rect x="492.8" y="498.4" width="46.800000000000004" height="41.6" fill="#c5d5ba" stroke="#64748b"/><text x="516.2" y="523.2" text-anchor="middle" font-size="12">Pet area</text>
+<rect x="499.3" y="791.6800000000001" width="28.6" height="16.64" fill="#f8fafc" stroke="#64748b"/><text x="513.6" y="803" text-anchor="middle" font-size="8">1</text>
+<rect x="499.3" y="765.6800000000001" width="28.6" height="16.64" fill="#f8fafc" stroke="#64748b"/><text x="513.6" y="777" text-anchor="middle" font-size="8">2</text>
+<rect x="499.3" y="739.6800000000001" width="28.6" height="16.64" fill="#f8fafc" stroke="#64748b"/><text x="513.6" y="751" text-anchor="middle" font-size="8">3</text>
+<rect x="499.3" y="713.6800000000001" width="28.6" height="16.64" fill="#f8fafc" stroke="#64748b"/><text x="513.6" y="725" text-anchor="middle" font-size="8">4</text>
+<rect x="499.3" y="687.6800000000001" width="28.6" height="16.64" fill="#f8fafc" stroke="#64748b"/><text x="513.6" y="699" text-anchor="middle" font-size="8">5</text>
+<rect x="499.3" y="661.6800000000001" width="28.6" height="16.64" fill="#f8fafc" stroke="#64748b"/><text x="513.6" y="673" text-anchor="middle" font-size="8">6</text>
+<rect x="592.9" y="791.6800000000001" width="28.6" height="16.64" fill="#f8fafc" stroke="#64748b"/><text x="607.2" y="803" text-anchor="middle" font-size="8">7</text>
+<rect x="592.9" y="765.6800000000001" width="28.6" height="16.64" fill="#f8fafc" stroke="#64748b"/><text x="607.2" y="777" text-anchor="middle" font-size="8">8</text>
+<rect x="592.9" y="739.6800000000001" width="28.6" height="16.64" fill="#f8fafc" stroke="#64748b"/><text x="607.2" y="751" text-anchor="middle" font-size="8">9</text>
+<rect x="592.9" y="713.6800000000001" width="28.6" height="16.64" fill="#f8fafc" stroke="#64748b"/><text x="607.2" y="725" text-anchor="middle" font-size="8">10</text>
+<rect x="592.9" y="687.6800000000001" width="28.6" height="16.64" fill="#f8fafc" stroke="#64748b"/><text x="607.2" y="699" text-anchor="middle" font-size="8">11</text>
+<rect x="592.9" y="661.6800000000001" width="28.6" height="16.64" fill="#f8fafc" stroke="#64748b"/><text x="607.2" y="673" text-anchor="middle" font-size="8">12</text>
+<circle cx="300.40000000000003" cy="581.6" r="3" fill="#047857"/>
+<circle cx="169.36" cy="581.6" r="3" fill="#047857"/>
+<circle cx="404.40000000000003" cy="540" r="3" fill="#047857"/>
+<circle cx="378.40000000000003" cy="633.6" r="3" fill="#047857"/>
+<circle cx="503.2" cy="519.2" r="3" fill="#047857"/>
+<circle cx="495.40000000000003" cy="815.6" r="3" fill="#047857"/>
+<text x="710" y="435" font-size="22" font-weight="bold">Programme</text>
+<text x="710" y="470" font-size="17">120 × 100 m site</text>
+<text x="710" y="504" font-size="17">3 occupied levels + roof terrace</text>
+<text x="710" y="538" font-size="17">30 rooms + exterior / garage</text>
+<text x="710" y="572" font-size="17">7 lieutenant offices + CJ office</text>
+<text x="710" y="606" font-size="17">6 guest suites + CJ suite</text>
+<text x="710" y="640" font-size="17">12 parking bays / 8 m entry</text>
+<text x="710" y="674" font-size="17">20 × 12 m pool (visual water)</text>
+<text x="710" y="708" font-size="17">48 stations / 24 activity types</text>
+<text x="710" y="742" font-size="17">Original low-poly geometry</text>
+<text x="710" y="776" font-size="17">Placement in GTA not yet selected</text>
+<text x="30" y="965" font-size="13">Schematic derived from generated estate.json; furniture, walls and collision volumes are in the 3D assets.</text></g></svg>

@@ -3,6 +3,7 @@
 #include "ConvoyManager.h"
 #include "ConvoyRuntime.h"
 #include "EscortRecoveryPolicy.h"
+#include "ConvoySecurityPolicy.h"
 #include "Entity.h"
 
 #include <cmath>
@@ -16,6 +17,12 @@ ConvoyManager::~ConvoyManager() {
 bool ConvoyManager::AddVehicle(CVehicle* vehicle) {
     RemoveLostVehicles();
     if (!vehicle || m_Moving || m_Count == MaxVehicles || Contains(vehicle)) {
+        return false;
+    }
+    // Road AI only: the leader may be a car or motorbike, escorts likewise.
+    // Aircraft, boats, trains and trailers would crash, beach or derail.
+    const auto kind = ConvoyRuntime::Classify(vehicle);
+    if (m_Count == 0 ? !CanLeadConvoy(kind) : !CanEscort(kind)) {
         return false;
     }
 
@@ -37,6 +44,36 @@ bool ConvoyManager::Contains(const CVehicle* vehicle) const {
         }
     }
     return false;
+}
+
+ConvoySecurityReport ConvoyManager::GetSecurityReport() const {
+    ConvoySecurityReport report{};
+    report.total = m_Count > 0 ? m_Count - 1 : 0;
+    if (!m_Count || !m_Vehicles[0]) {
+        report.missing = report.total;
+        return report;
+    }
+    const auto leaderPosition = m_Vehicles[0]->GetPosition();
+    for (std::size_t i = 1; i < m_Count; ++i) {
+        const auto* const escort = m_Vehicles[i];
+        if (!escort) {
+            ++report.missing;
+            continue;
+        }
+        const auto location = escort->GetPosition();
+        const float dx = leaderPosition.x - location.x;
+        const float dy = leaderPosition.y - location.y;
+        switch (ClassifyEscort({
+            .driverReady = escort->m_pDriver && escort->m_pDriver->IsAlive() && !escort->m_pDriver->IsPlayer(),
+            .engineHealthy = !escort->vehicleFlags.bEngineBroken,
+            .distanceSquared = dx * dx + dy * dy
+        })) {
+        case EscortCondition::Close: ++report.close; break;
+        case EscortCondition::Distant: ++report.distant; break;
+        case EscortCondition::Missing: ++report.missing; break;
+        }
+    }
+    return report;
 }
 
 bool ConvoyManager::CanDrive() const {
@@ -166,6 +203,14 @@ bool ConvoyManager::Hold() {
         m_TripState = TripState::Interrupted;
     }
     return allHeld;
+}
+
+bool ConvoyManager::MarkStoppedServiceArrival() {
+    RemoveLostVehicles();
+    if (m_Count != 1 || m_Moving || m_TripState != TripState::Interrupted ||
+        !CanDrive() || m_Vehicles[0]->m_pDriver->IsPlayer()) return false;
+    m_TripState = TripState::Arrived;
+    return true;
 }
 
 TripState ConvoyManager::UpdateTrip(bool cjSeated, bool chauffeurReady) {

@@ -23,6 +23,8 @@ private:
     livingworld::PropertyRegistry m_Properties{};
     livingworld::GangRoutine m_Gang{};
     livingworld::LifestyleProgress m_Lifestyle{};
+    bool m_DataReadOnly{};
+    json m_UnreadableData{};
     std::uint32_t m_SelectedProperty{};
     char m_PropertyName[49]{"Vinewood Villa"};
     int m_PropertyKind{};

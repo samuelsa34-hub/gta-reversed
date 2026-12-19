@@ -3,20 +3,34 @@ on:
   push:
     paths:
       - 'source/extensions/LivingWorld/**'
+      - 'source/toolsmenu/DebugModules/**'
       - 'tests/living_world/**'
       - '.github/workflows/living-world-safety.yml'
+      - 'tools/living_world/**'
   pull_request:
     paths:
       - 'source/extensions/LivingWorld/**'
+      - 'source/toolsmenu/DebugModules/**'
       - 'tests/living_world/**'
       - '.github/workflows/living-world-safety.yml'
+      - 'tools/living_world/**'
+# Supersede obsolete Living World revisions, but preserve independent PR/push checks
+# and all build matrix variants for the latest revision. Other branches unchanged.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}-${{ (startsWith(github.ref, 'refs/heads/living-world/') || startsWith(github.head_ref, 'living-world/')) && 'latest' || github.run_id }}
+  cancel-in-progress: ${{ startsWith(github.ref, 'refs/heads/living-world/') || startsWith(github.head_ref, 'living-world/') }}
+
 jobs:
   portable-safety:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Unity-build name clashes
+        run: python3 tools/living_world/check_unity_duplicates.py .
+      - name: Install JSON test dependency
+        run: sudo apt-get update && sudo apt-get install -y nlohmann-json3-dev
       - name: Configure tests
-        run: cmake -S tests/living_world -B build/lw-tests -DCMAKE_BUILD_TYPE=Release
+        run: cmake -S tests/living_world -B build/lw-tests -DCMAKE_BUILD_TYPE=Release -DLIVING_WORLD_REQUIRE_JSON=ON
       - name: Build tests
         run: cmake --build build/lw-tests --parallel
       - name: Run tests

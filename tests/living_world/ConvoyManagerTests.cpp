@@ -50,6 +50,14 @@ int main() {
         CHECK(convoy.DriveToWaypoint(CVector{100, 200, 0}, 45));
         CHECK(convoy.IsMoving());
         CHECK(convoy.GetTripState() == livingworld::TripState::EnRoute);
+        CHECK(convoy.GetSecurityReport().total == 4);
+        CHECK(convoy.GetSecurityReport().close == 4);
+        first.position.x = 100.f;
+        CHECK(convoy.GetSecurityReport().distant == 1);
+        first.position.x = 0.f;
+        npc.alive = false;
+        CHECK(convoy.GetSecurityReport().missing == 4);
+        npc.alive = true;
         CHECK(convoy.UpdateTrip(true, true) == livingworld::TripState::EnRoute);
         CHECK(CCarAI::driveCalls == 1);
         CHECK(CCarAI::followCalls == 4);
@@ -137,6 +145,28 @@ int main() {
     }
 
     {
+        // Service legs use the same registered leader but do not require CJ aboard.
+        ConvoyManager convoy;
+        CVehicle car{}, escort{};
+        car.m_pDriver = &npc;
+        escort.m_pDriver = &npc;
+        CHECK(!convoy.MarkStoppedServiceArrival());
+        CHECK(convoy.AddVehicle(&car));
+        CHECK(!convoy.MarkStoppedServiceArrival());
+        CHECK(convoy.DriveToWaypoint(CVector{20, 0, 0}, 20));
+        CHECK(!convoy.MarkStoppedServiceArrival());
+        CHECK(convoy.Hold());
+        CHECK(convoy.MarkStoppedServiceArrival());
+        CHECK(convoy.GetTripState() == livingworld::TripState::Arrived);
+        CHECK(!convoy.MarkStoppedServiceArrival());
+        CHECK(convoy.AddVehicle(&escort));
+        CHECK(convoy.DriveToWaypoint(CVector{20, 0, 0}, 20));
+        CHECK(convoy.Hold());
+        CHECK(!convoy.MarkStoppedServiceArrival());
+        convoy.Clear();
+    }
+
+    {
         ConvoyManager convoy;
         CHECK(convoy.AddVehicle(&extra));
         CHECK(extra.registeredRefs == 1);
@@ -155,5 +185,22 @@ int main() {
     CHECK(third.registeredRefs == 0); // destructor releases
     CHECK(third.GetCreatedBy() == RANDOM_VEHICLE);
     CHECK(CEntity::s_Refs.empty());
+    {
+        // Aircraft, boats, trains and trailers never join a road convoy.
+        ConvoyManager convoy;
+        CVehicle heli{}, boat{}, bike{}, car{};
+        for (auto* v : {&heli, &boat, &bike, &car}) v->m_pDriver = &npc;
+        heli.m_nVehicleSubType = 3;                       // CHeli is a CAutomobile sub-type
+        boat.m_nVehicleType = boat.m_nVehicleSubType = 5;
+        bike.m_nVehicleType = bike.m_nVehicleSubType = 9;
+        CHECK(!convoy.AddVehicle(&heli));
+        CHECK(!heli.IsMissionVehicle());                  // not protected when refused
+        CHECK(!convoy.AddVehicle(&boat));
+        CHECK(convoy.AddVehicle(&car));
+        CHECK(!convoy.AddVehicle(&heli));                 // not as an escort either
+        CHECK(convoy.AddVehicle(&bike));                  // motorbike escort is fine
+        CHECK(convoy.GetVehicleCount() == 2);
+        convoy.Clear();
+    }
     return 0;
 }
