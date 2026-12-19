@@ -1,0 +1,11 @@
+# Original visual blockout palette (not native TXD)
+newmtl body
+Kd 0.21 0.25 0.28
+newmtl glass
+Kd 0.10 0.25 0.34
+newmtl rubber
+Kd 0.05 0.05 0.06
+newmtl trim
+Kd 0.57 0.59 0.61
+newmtl accent
+Kd 0.84 0.25 0.09
