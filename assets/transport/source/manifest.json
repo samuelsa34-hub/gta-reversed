@@ -1,0 +1,269 @@
+{
+  "schema": 1,
+  "note": "Source meshes only. No native DFF/TXD/IFP/COL output or installed status. SHA values are Git blob IDs.",
+  "models": [
+    {
+      "path": "kenney/car-kit/sedan.obj",
+      "sha": "488956eb25f117d79bd87d248d17a6c41c25a8f7",
+      "author": "Kenney",
+      "license": "CC0-1.0",
+      "licenseFile": "kenney/car-kit/LICENSE.txt",
+      "source": "https://github.com/Mcamento8/omnimod-3d-library/blob/ecbc7387232c26e203f71495ba85751ba43252cc/models/kenney/car-kit/sedan.obj",
+      "status": "source_only"
+    },
+    {
+      "path": "kenney/car-kit/suv.obj",
+      "sha": "7d75b159c5c3f663bad3b9610471a6a54f48c903",
+      "author": "Kenney",
+      "license": "CC0-1.0",
+      "licenseFile": "kenney/car-kit/LICENSE.txt",
+      "source": "https://github.com/Mcamento8/omnimod-3d-library/blob/ecbc7387232c26e203f71495ba85751ba43252cc/models/kenney/car-kit/suv.obj",
+      "status": "source_only"
+    },
+    {
+      "path": "kenney/car-kit/hatchback-sports.obj",
+      "sha": "28b5961d8decec8ce97d6ca67437aa7708a00c8e",
+      "author": "Kenney",
+      "license": "CC0-1.0",
+      "licenseFile": "kenney/car-kit/LICENSE.txt",
+      "source": "https://github.com/Mcamento8/omnimod-3d-library/blob/ecbc7387232c26e203f71495ba85751ba43252cc/models/kenney/car-kit/hatchback-sports.obj",
+      "status": "source_only"
+    },
+    {
+      "path": "kenney/car-kit/van.obj",
+      "sha": "75d65de8c15facf0390a86372633c69d49ffcfbd",
+      "author": "Kenney",
+      "license": "CC0-1.0",
+      "licenseFile": "kenney/car-kit/LICENSE.txt",
+      "source": "https://github.com/Mcamento8/omnimod-3d-library/blob/ecbc7387232c26e203f71495ba85751ba43252cc/models/kenney/car-kit/van.obj",
+      "status": "source_only"
+    },
+    {
+      "path": "kenney/car-kit/truck.obj",
+      "sha": "6bfd5c4ce19c2f122cf60d11eefca74223ec5f88",
+      "author": "Kenney",
+      "license": "CC0-1.0",
+      "licenseFile": "kenney/car-kit/LICENSE.txt",
+      "source": "https://github.com/Mcamento8/omnimod-3d-library/blob/ecbc7387232c26e203f71495ba85751ba43252cc/models/kenney/car-kit/truck.obj",
+      "status": "source_only"
+    },
+    {
+      "path": "kenney/car-kit/tractor.obj",
+      "sha": "975cb2edc4a5951a1535d227ac951a1eb02c403f",
+      "author": "Kenney",
+      "license": "CC0-1.0",
+      "licenseFile": "kenney/car-kit/LICENSE.txt",
+      "source": "https://github.com/Mcamento8/omnimod-3d-library/blob/ecbc7387232c26e203f71495ba85751ba43252cc/models/kenney/car-kit/tractor.obj",
+      "status": "source_only"
+    },
+    {
+      "path": "kenney/car-kit/ambulance.obj",
+      "sha": "00686f5ff2f3323e86ac8355611fde1b4e737271",
+      "author": "Kenney",
+      "license": "CC0-1.0",
+      "licenseFile": "kenney/car-kit/LICENSE.txt",
+      "source": "https://github.com/Mcamento8/omnimod-3d-library/blob/ecbc7387232c26e203f71495ba85751ba43252cc/models/kenney/car-kit/ambulance.obj",
+      "status": "source_only"
+    },
+    {
+      "path": "kenney/watercraft-kit/boat-speed-a.obj",
+      "sha": "32819baf92f5f05bca71f09d8e264222b8ada827",
+      "author": "Kenney",
+      "license": "CC0-1.0",
+      "licenseFile": "kenney/watercraft-kit/LICENSE.txt",
+      "source": "https://github.com/Mcamento8/omnimod-3d-library/blob/ecbc7387232c26e203f71495ba85751ba43252cc/models/kenney/watercraft-kit/boat-speed-a.obj",
+      "status": "source_only"
+    },
+    {
+      "path": "kenney/watercraft-kit/boat-speed-b.obj",
+      "sha": "8fc42d786a1ab91a30cafb11475dcab26e5b55eb",
+      "author": "Kenney",
+      "license": "CC0-1.0",
+      "licenseFile": "kenney/watercraft-kit/LICENSE.txt",
+      "source": "https://github.com/Mcamento8/omnimod-3d-library/blob/ecbc7387232c26e203f71495ba85751ba43252cc/models/kenney/watercraft-kit/boat-speed-b.obj",
+      "status": "source_only"
+    },
+    {
+      "path": "kenney/watercraft-kit/boat-sail-a.obj",
+      "sha": "537351329f04f4b85cf619d4ba63bfcc69d3e2ab",
+      "author": "Kenney",
+      "license": "CC0-1.0",
+      "licenseFile": "kenney/watercraft-kit/LICENSE.txt",
+      "source": "https://github.com/Mcamento8/omnimod-3d-library/blob/ecbc7387232c26e203f71495ba85751ba43252cc/models/kenney/watercraft-kit/boat-sail-a.obj",
+      "status": "source_only"
+    },
+    {
+      "path": "zuujis/aircraft/models/f35/f35.glb",
+      "sha": "dfdfdc65c4905233a45e138f205c60ca24982c9f",
+      "author": "Zuujis",
+      "license": "CC0-1.0",
+      "licenseFile": "zuujis/aircraft/LICENSE.txt",
+      "source": "https://github.com/zuujis-cc0/free-game-assets-aircraft/blob/89c8edd14966e587d7dc1fbec628eabcf2a43092/models/f35/f35.glb",
+      "status": "source_only"
+    },
+    {
+      "path": "zuujis/aircraft/models/rafale/rafale.glb",
+      "sha": "37bc2df77bca2d09ccb3208f33b62499d5d0faec",
+      "author": "Zuujis",
+      "license": "CC0-1.0",
+      "licenseFile": "zuujis/aircraft/LICENSE.txt",
+      "source": "https://github.com/zuujis-cc0/free-game-assets-aircraft/blob/89c8edd14966e587d7dc1fbec628eabcf2a43092/models/rafale/rafale.glb",
+      "status": "source_only"
+    },
+    {
+      "path": "zuujis/aircraft/models/f22/f22.glb",
+      "sha": "beb32790057a7793d06b98ba62e187fba53650ab",
+      "author": "Zuujis",
+      "license": "CC0-1.0",
+      "licenseFile": "zuujis/aircraft/LICENSE.txt",
+      "source": "https://github.com/zuujis-cc0/free-game-assets-aircraft/blob/89c8edd14966e587d7dc1fbec628eabcf2a43092/models/f22/f22.glb",
+      "status": "source_only"
+    },
+    {
+      "path": "zuujis/aircraft/models/g650/g650.glb",
+      "sha": "e656444a3b7af82e126eb208b5cfd684cc1bd0aa",
+      "author": "Zuujis",
+      "license": "CC0-1.0",
+      "licenseFile": "zuujis/aircraft/LICENSE.txt",
+      "source": "https://github.com/zuujis-cc0/free-game-assets-aircraft/blob/89c8edd14966e587d7dc1fbec628eabcf2a43092/models/g650/g650.glb",
+      "status": "source_only"
+    },
+    {
+      "path": "zuujis/aircraft/models/a320/a320.glb",
+      "sha": "b2c9733bcc4eeec50659b6b23b1c6e5e65602378",
+      "author": "Zuujis",
+      "license": "CC0-1.0",
+      "licenseFile": "zuujis/aircraft/LICENSE.txt",
+      "source": "https://github.com/zuujis-cc0/free-game-assets-aircraft/blob/89c8edd14966e587d7dc1fbec628eabcf2a43092/models/a320/a320.glb",
+      "status": "source_only"
+    },
+    {
+      "path": "quaternius/Horse.glb",
+      "sha": "c93b598005fd4a6163f12782eeb31b10b6e4bc48",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "licenseFile": "quaternius/CREDITS.md",
+      "source": "https://github.com/trebeljahr/quaternius-showcase/blob/e47a86cdc6a7c57ea8c8e515602953da2e24c50e/public/glb/animals_pack/Horse.glb",
+      "status": "source_only"
+    },
+    {
+      "path": "original/b2_inspired.obj",
+      "sha": "e0a6b2ca545a289375e335a8de68d75d0439576b",
+      "author": "Living World",
+      "license": "original; project owner determines distribution",
+      "licenseFile": "original/README.md",
+      "status": "visual_prototype"
+    },
+    {
+      "path": "original/jet_ski.obj",
+      "sha": "8b2b1db722f53877210ce5d3a2a72fb489af3613",
+      "author": "Living World",
+      "license": "original; project owner determines distribution",
+      "licenseFile": "original/README.md",
+      "status": "visual_prototype"
+    },
+    {
+      "path": "original/quad_atv.obj",
+      "sha": "fd7bddd9522639cf1831432a96b805ba418a7631",
+      "author": "Living World",
+      "license": "original; project owner determines distribution",
+      "licenseFile": "original/README.md",
+      "status": "visual_prototype"
+    },
+    {
+      "path": "original/sport_motorcycle.obj",
+      "sha": "23af8c1aeb15e3a3243753e20bf0fbe468ffb1db",
+      "author": "Living World",
+      "license": "original; project owner determines distribution",
+      "licenseFile": "original/README.md",
+      "status": "visual_prototype"
+    },
+    {
+      "path": "original/civilian_helicopter.obj",
+      "sha": "37a149a7358de913688fa424fa571c9035671a65",
+      "author": "Living World",
+      "license": "original; project owner determines distribution",
+      "licenseFile": "original/README.md",
+      "status": "visual_prototype"
+    },
+    {
+      "path": "zuujis/aircraft/models/f14/f14.glb",
+      "sha": "c3317cee722ee15eebfdf53bb44943e92968872e",
+      "author": "Zuujis",
+      "license": "CC0-1.0",
+      "licenseFile": "zuujis/aircraft/LICENSE.txt",
+      "source": "https://github.com/zuujis-cc0/free-game-assets-aircraft/blob/89c8edd14966e587d7dc1fbec628eabcf2a43092/models/f14/f14.glb",
+      "status": "source_only"
+    },
+    {
+      "path": "zuujis/aircraft/models/su27/su27.glb",
+      "sha": "9b947243508cace159683e1687a5e5a365c038b7",
+      "author": "Zuujis",
+      "license": "CC0-1.0",
+      "licenseFile": "zuujis/aircraft/LICENSE.txt",
+      "source": "https://github.com/zuujis-cc0/free-game-assets-aircraft/blob/89c8edd14966e587d7dc1fbec628eabcf2a43092/models/su27/su27.glb",
+      "status": "source_only"
+    },
+    {
+      "path": "zuujis/aircraft/models/mig29/mig29.glb",
+      "sha": "3572999e9fac97e4021ee727085a91ae4644e3fd",
+      "author": "Zuujis",
+      "license": "CC0-1.0",
+      "licenseFile": "zuujis/aircraft/LICENSE.txt",
+      "source": "https://github.com/zuujis-cc0/free-game-assets-aircraft/blob/89c8edd14966e587d7dc1fbec628eabcf2a43092/models/mig29/mig29.glb",
+      "status": "source_only"
+    },
+    {
+      "path": "zuujis/aircraft/models/typhoon/typhoon.glb",
+      "sha": "67d1b51b522169549d874d8ee23c6b10b93cd8a1",
+      "author": "Zuujis",
+      "license": "CC0-1.0",
+      "licenseFile": "zuujis/aircraft/LICENSE.txt",
+      "source": "https://github.com/zuujis-cc0/free-game-assets-aircraft/blob/89c8edd14966e587d7dc1fbec628eabcf2a43092/models/typhoon/typhoon.glb",
+      "status": "source_only"
+    },
+    {
+      "path": "zuujis/aircraft/models/a10/a10.glb",
+      "sha": "6721edab33d52e4133f9d04bd688e4c7e78a579f",
+      "author": "Zuujis",
+      "license": "CC0-1.0",
+      "licenseFile": "zuujis/aircraft/LICENSE.txt",
+      "source": "https://github.com/zuujis-cc0/free-game-assets-aircraft/blob/89c8edd14966e587d7dc1fbec628eabcf2a43092/models/a10/a10.glb",
+      "status": "source_only"
+    },
+    {
+      "path": "original/icon_a5_inspired.obj",
+      "sha": "b431f44de6d804d787fabbf7c3711931f12300a9",
+      "author": "Living World",
+      "license": "original; project owner determines distribution",
+      "licenseFile": "original/README.md",
+      "status": "visual_prototype"
+    },
+    {
+      "path": "original/ocean_crown_carrier.obj",
+      "sha": "232b574870cedf4cb13073f52863ed225cf13db6",
+      "author": "Living World",
+      "license": "original; project owner determines distribution",
+      "licenseFile": "original/README.md",
+      "status": "visual_prototype"
+    },
+    {
+      "path": "zuujis/aircraft/models/f15/f15.glb",
+      "sha": "e165abd62ac30a55950c3cc315cc585eeaeda843",
+      "author": "Zuujis",
+      "license": "CC0-1.0",
+      "licenseFile": "zuujis/aircraft/LICENSE.txt",
+      "source": "https://github.com/zuujis-cc0/free-game-assets-aircraft/blob/89c8edd14966e587d7dc1fbec628eabcf2a43092/models/f15/f15.glb",
+      "status": "source_only"
+    },
+    {
+      "path": "zuujis/aircraft/models/gripen/gripen.glb",
+      "sha": "e086045514d6d0c64e55d914e1a9018d63ad1422",
+      "author": "Zuujis",
+      "license": "CC0-1.0",
+      "licenseFile": "zuujis/aircraft/LICENSE.txt",
+      "source": "https://github.com/zuujis-cc0/free-game-assets-aircraft/blob/89c8edd14966e587d7dc1fbec628eabcf2a43092/models/gripen/gripen.glb",
+      "status": "source_only"
+    }
+  ]
+}

@@ -15,8 +15,17 @@ public:
     //! Called once on ImGUI initialization
     virtual void OnImGuiInitialised(ImGuiContext* ctx) { /*nothing*/ }
     
-    //! Called once every frame (pre-render)
+    //! Called once every frame (pre-render). UI-side work only.
     virtual void Update() { /*nothing*/ }
+
+    //! Living World: game simulation, called from CGame::Process by the Living World
+    //! runtime, only while a world is loaded and the game is running (never while
+    //! paused, in a menu, loading or in a cutscene). Not called from the render loop.
+    virtual void Simulate() { /*nothing*/ }
+
+    //! Living World modules: created per mode, their state follows native save slots
+    //! instead of DebugModules.json.
+    virtual bool IsLivingWorld() const { return false; }
 
     //! Render 3D stuff here (lines, etc...). If rendered elsewhere they (probably) won't be visible.
     virtual void Render3D() { /*nothing*/ };

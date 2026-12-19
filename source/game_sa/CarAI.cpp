@@ -10,6 +10,8 @@
 #include "VehicleRecording.h"
 #include "CarAI.h"
 #include "CarCtrl.h"
+#include "extensions/LivingWorld/FollowSafety.h"
+#include "extensions/LivingWorld/NativeFixes.h"
 #include "CullZones.h"
 #include "TaskComplexCopInCar.h"
 #include "TaskComplexDriveFireTruck.h"
@@ -547,6 +549,19 @@ void CCarAI::TellCarToBlockOtherCar(CVehicle* vehicle1, CVehicle* vehicle2) {
 
 // 0x41C960
 void CCarAI::TellCarToFollowOtherCar(CVehicle* follower, CVehicle* toFollow, float radius) {
+    // Memory protection (kept in every mode): the reference code dereferences both.
+    if (!follower || !toFollow) {
+        return;
+    }
+
+    // Living World opt-in fix (LW-002), off by default: see NativeFixes.h.
+    const bool fix = livingworld::nativefix::FollowCarReference.load(std::memory_order_relaxed);
+    if (fix) {
+        if (follower == toFollow) {
+            return;
+        }
+        CEntity::SafeCleanUpRef(follower->m_autoPilot.m_TargetEntity);
+    }
     follower->m_autoPilot.m_TargetEntity = toFollow;
     CEntity::SafeRegisterRef(follower->m_autoPilot.m_TargetEntity);
 
@@ -555,7 +570,8 @@ void CCarAI::TellCarToFollowOtherCar(CVehicle* follower, CVehicle* toFollow, flo
     follower->m_autoPilot.m_nCarMission     = MISSION_FOLLOWCAR_FARAWAY;
     follower->vehicleFlags.bEngineOn        = follower->vehicleFlags.bEngineBroken == 0;
     follower->m_autoPilot.m_nCruiseSpeed    = std::max(follower->m_autoPilot.m_nCruiseSpeed, (uint8)6);
-    follower->m_autoPilot.m_ucCarFollowDist = (uint8)radius;
+    follower->m_autoPilot.m_ucCarFollowDist = fix ? livingworld::ClampFollowDistance(radius)
+                                                  : livingworld::OriginalFollowDistance(radius);
 }
 
 // unused
