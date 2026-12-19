@@ -249,6 +249,12 @@ class TrustAndProvenanceTests(Base):
         self.assertEqual(verify_attestation(Path("a.zip"), "o/r", runner=ok)[0], "verified")
         self.assertEqual(ok.call_args.args[0], ["gh", "attestation", "verify", "a.zip", "--repo", "o/r"])
         self.assertEqual(verify_attestation(Path("a.zip"), "o/r", runner=bad)[0], "failed")
+        # Seen for real: gh present but Sigstore/TUF unreachable. Not evidence against the file.
+        infra = mock.Mock(return_value=mock.Mock(returncode=1, stdout="",
+                          stderr="Error: error creating Sigstore verifier: no valid Sigstore verifiers could be initialized"))
+        self.assertEqual(verify_attestation(Path("a.zip"), "o/r", runner=infra)[0], "unavailable")
+        login = mock.Mock(return_value=mock.Mock(returncode=4, stdout="", stderr="To get started with GitHub CLI, please run: gh auth login"))
+        self.assertEqual(verify_attestation(Path("a.zip"), "o/r", runner=login)[0], "unavailable")
         gh = FakeGitHub(self.tmp)
         gh.publish(*make_release(self.tmp, "0.3.1", b"engine"))
         client = ReleaseClient("samuelsa34-hub/gta-reversed", BRANCH, gh.fetch, gh.download)
