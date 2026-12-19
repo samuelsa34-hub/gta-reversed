@@ -64,6 +64,14 @@ behaviour. The engine also enters safe mode by itself if the previous start neve
 reached a playable game and did not shut down cleanly (can be turned off in the
 Runtime window).
 
+### Session stages
+
+`session.json` carries a `stage`, written by the engine as it changes:
+`engine_initialised` (main menu, no world), `world_loading`, `world_loaded`, then
+`session_playable` (the player controls the game). The launcher's confirmation proves
+the engine started in this process; the stage it prints says how far the session got.
+It never claims a session is playable from the engine start alone.
+
 ## Executable and provenance
 
 The size and PE checks (PE32, x86, executable GUI image, 5,189,632 bytes) only screen
@@ -99,14 +107,19 @@ Its own data lives in `<game>/LivingWorld/`:
 - **Restore** checks the backup's own hashes first, then puts files and launcher
   state back exactly as they were. Restoring the first backup returns the folder to
   its pre-launcher state.
-- Each backup also keeps a copy of `DebugModules.json` (Living World data). It is put
-  back only with `restore --include-debug-state`, so rolling back engine files never
-  erases your progress by surprise.
+- Each backup also keeps a copy of your Living World data: `DebugModules.json`,
+  `LivingWorld/config.json`, the per-save files `LivingWorld/saves/*.json` (and any
+  `*.kept` file set aside from another format) and `LivingWorld/legacy/*.json`. They
+  are put back only with `restore --include-debug-state`, so rolling back engine files
+  never erases your progress by surprise. Launcher files (`state.json`, `backups/`,
+  `versions/`) and runtime scratch (`session.json`, `start.marker`) are not copied.
 - Every change is journaled in `LivingWorld/transaction.json`. If the launcher is
   killed or the PC loses power mid-way, the next run rolls the change back (or finishes
   a restore) from its backup before doing anything else; `status` reports it.
-- Up to 20 backups are kept. Install and restore are refused while `gta_sa.exe` is
-  running.
+- Up to 20 backups are kept. Install, update, restore and launch are refused while
+  `gta_sa.exe` is running, **and also when the launcher cannot tell** (process list
+  unavailable, or on Windows the executable cannot be opened to check its lock). In
+  that case nothing is changed; close the game, check permissions, and try again.
 
 ## Integrity chain
 

@@ -416,3 +416,56 @@ dans le binaire d'origine.
 Les résultats CI des révisions finales sont consignés dans la PR #69 et dans le
 journal de consolidation. Le protocole d'essais en jeu est prêt :
 [LIVING_WORLD_INGAME_TEST_PROTOCOL.md](LIVING_WORLD_INGAME_TEST_PROTOCOL.md).
+
+## 14. Seconde remédiation v0.4.1 (PR #71)
+
+Base : contre-audit indépendant au commit `491f457` (lw-engine-v0.3.4). Le document du
+contre-audit n'a pas été retrouvé dans le dépôt (ni issue ni commentaire) : chaque
+anomalie a été **confirmée par lecture du code** à `491f457` avant correction. Aucune
+reproduction en jeu n'a été possible dans cet environnement (pas de Windows ni de GTA).
+Un correctif minimal et un test de non-régression par anomalie ; aucune nouvelle
+fonctionnalité.
+
+### 14.1 Statut des anomalies
+
+| ID | Confirmation à 491f457 | Correctif | Test de non-régression |
+|---|---|---|---|
+| LW-021 | Le module Véhicule n'avait pas d'identifiant de sauvegarde : la cargaison (argent, armes, objets) et les sépultures disparaissaient à la réinitialisation ImGui, au chargement et à la fermeture | Le module est sauvegardé (format 1) : toute la cargaison de tous les véhicules suivis, le stock récupéré et les sépultures. Au chargement ou après une réinitialisation, la cargaison revient en « Recovered cargo », validée objet par objet, et le joueur la place dans n'importe quel véhicule. Aucun versement automatique au joueur (pas de double paiement) | `VehicleCargoTests` : validation, extraction, déplacement sans perte ni duplication (compartiment absent, place insuffisante) |
+| LW-022 | `OnNativeSaved` n'écrivait que les modules actifs : les données d'un module désactivé ou inconnu (version plus récente) étaient écrasées | Les états non appliqués sont conservés et fusionnés à chaque sauvegarde ; un fichier compagnon d'un autre format est mis de côté (`*.format<N>-<date>.kept`) au lieu d'être écrasé | `RuntimePolicyTests` : `CarryModuleStates`, `MustPreserveBeforeOverwrite` |
+| LW-023 | Un convoi simple et les invités continuaient pendant une mission originale | Pendant une mission : ordres et activités refusés, convoi terminé et rendu, invités renvoyés, tâches émises annulées (nouvelles tentatives pendant 5 s) | `RuntimePolicyTests` : `ActionsAllowed(…, onMission)` |
+| LW-024 | Plusieurs chemins (maison, invités, chauffeur, directeur) vérifiaient sans réserver | `TryReserve` obligatoire avant toute création de tâche ; baux de tâche libérés quand la tâche se termine | `EntityReservationTests` : `Sweep`, `IsTaskLease` |
+| LW-025 | `ActivitiesAllowed()` utilisait la porte du tick précédent | Évaluation en direct (pause, menu, chargement, cinématique, mission) à chaque action ; la raison est affichée | `RuntimePolicyTests` |
+| LW-026 | L'échéance était réarmée à chaque essai : une requête de streaming n'expirait jamais ; un abandon perdait la demande sans libérer les modèles | `StreamingRetry` : échéance fixée au premier essai, sûre au débordement du compteur ; modèles libérés à l'expiration ou à l'abandon | `RuntimePolicyTests` : échéance non prolongée, débordement à 49 jours |
+| LW-027 | Un refus d'annulation supprimait l'enregistrement de la tâche | Trois issues (annulée, plus la nôtre, refusée) ; une tâche refusée reste enregistrée et est retentée ; identité = pointeur + type dans la même tâche primaire | `EntityReservationTests` : trois états, nouvelle tentative |
+| LW-028 | Les sauvegardes du launcher ne copiaient que `DebugModules.json` | Copie aussi `LivingWorld/config.json`, `saves/`, `legacy/` ; chemins strictement filtrés ; restauration seulement sur demande | `LivingWorldDataBackupTests` |
+| LW-029 | Un échec de la détection du processus valait « arrêté » | État en trois valeurs ; « inconnu » bloque installation, mise à jour, restauration et lancement ; verrou de l'exe vérifié sous Windows | `ProcessStateTests` |
+| LW-030 | La confirmation ne distinguait pas moteur démarré et partie jouable | Étapes `engine_initialised` → `world_loading` → `world_loaded` → `session_playable` dans `session.json`, affichées par le launcher | `RuntimePolicyTests` : `DetermineStage` |
+
+### 14.2 Vérifications transverses
+
+- **Compatibilité des sauvegardes entre versions** : sauvegardes natives inchangées ;
+  fichiers compagnons v0.4 lus tels quels ; un module absent de la version courante
+  garde ses données ; un format inconnu est mis de côté, jamais écrasé. Un fichier
+  v0.4.1 lu par v0.4 : la section Véhicule est ignorée (v0.4 ne la connaît pas) et
+  conservée seulement si v0.4 ne réécrit pas le fichier.
+- **Coupure de courant** : écritures atomiques (fichier temporaire puis renommage).
+  Coupure entre la sauvegarde native et le fichier compagnon : empreinte différente,
+  la partie démarre sans données Living World, l'ancien fichier est conservé.
+- **Transitions entre parties** : réservations libérées, modules recréés puis états
+  appliqués seulement si le fichier correspond à la sauvegarde chargée.
+- **Sessions prolongées** : échéances sûres au débordement du compteur (~49 jours).
+
+### 14.3 Limites restantes
+
+1. Aucun essai en jeu : tout ce qui précède est vérifié par compilation, analyse et
+   tests unitaires portables, pas en jeu. Le protocole reste à exécuter.
+2. Quitter sans sauvegarder perd la cargaison déposée depuis la dernière sauvegarde,
+   comme pour toute progression du jeu natif.
+3. Les véhicules et les corps ne sont pas recréés au chargement : leur contenu revient
+   en stock « Recovered cargo ». Un corps transporté revient comme objet de stock.
+4. Identité de tâche : une tâche détruite puis remplacée à la même adresse et du même
+   type dans la même image ne serait pas distinguée (fenêtre très courte).
+5. Si les hooks `CGame::Process`, `GenericSave` ou `GenericLoad` sont désactivés dans
+   F7, la simulation ou la persistance ne s'exécutent pas (voulu).
+6. Hors Windows, la détection du processus repose sur `pgrep` ; son absence donne
+   « inconnu » et bloque les modifications.
