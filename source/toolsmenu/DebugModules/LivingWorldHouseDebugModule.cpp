@@ -971,6 +971,8 @@ void LivingWorldHouseDebugModule::RenderEstateLift(){
     }
     if(ImGui::Button("Clear all lift landings"))m_Lift.Reset();
     ImGui::TextDisabled("Prototype uses explicit same-area native teleport, not moving platform physics or an installed elevator.");
+}
+
 void LivingWorldHouseDebugModule::RenderHousehold() {
     namespace hh = livingworld::household;
     ImGui::Separator();
