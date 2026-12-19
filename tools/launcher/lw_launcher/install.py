@@ -26,7 +26,8 @@ from .manifest import (FileEntry, Manifest, ManifestError, load_manifest, safe_r
                        sha256_file, verify_tree)
 
 STATE_FILE = "state.json"
-JOURNAL_FILE = "transaction.json"   # present only while files are being changed
+JOURNAL_FILE = "transaction.json"
+TRUST_FILE = "trusted_exe.json"     # SHA-256 of gta_sa.exe pinned on first successful use   # present only while files are being changed
 DEBUG_STATE_FILES = ("DebugModules.json", "DebugModules.json.bak")  # Living World settings and data
 BACKUPS = "backups"
 VERSIONS = "versions"
@@ -178,6 +179,12 @@ class Installer:
         return backup_id
 
     def _clean_temp_files(self) -> None:
+        # Backup folders without backup.json were interrupted while being written.
+        backups = self.data / BACKUPS
+        if backups.is_dir():
+            for child in backups.iterdir():
+                if child.is_dir() and not (child / "backup.json").is_file():
+                    shutil.rmtree(child, ignore_errors=True)
         for folder in (self.game.scripts, self.data):
             if folder.is_dir():
                 for leftover in folder.glob("*.lwtmp"):
@@ -190,6 +197,30 @@ class Installer:
     def _end(self) -> None:
         if self.journal_path.exists():
             self.journal_path.unlink()
+
+    # ---- executable fingerprint (trust on first use) -----------------------
+    @property
+    def trust_path(self) -> Path:
+        return self.data / TRUST_FILE
+
+    def check_exe_fingerprint(self, accept_new: bool = False) -> str:
+        """Size and PE fields are not an authentication. The first compatible exe seen is
+        pinned by SHA-256; any later change is refused until accepted explicitly."""
+        digest = sha256_file(self.game.exe)
+        pinned = None
+        if self.trust_path.is_file():
+            try:
+                pinned = _read_json(self.trust_path).get("sha256")
+            except (OSError, json.JSONDecodeError, AttributeError):
+                pinned = None
+        if pinned and pinned != digest and not accept_new:
+            raise InstallError("gta_sa.exe changed since it was first validated (SHA-256 differs). "
+                               "If you replaced it on purpose, re-run with --accept-new-exe.")
+        if pinned != digest:
+            _write_json(self.trust_path, {"sha256": digest, "size": self.game.exe.stat().st_size,
+                                          "pinned_utc": _utc()})
+            return "pinned"
+        return "unchanged"
 
     def _require_compatible_exe(self) -> None:
         check = self.game.exe_check()

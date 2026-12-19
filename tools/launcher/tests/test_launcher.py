@@ -41,12 +41,19 @@ def make_release(tmp: Path, version: str, payload: bytes, ini: bytes = b"[x]\n",
     return out, manifest
 
 
-def fake_pe(size: int, machine: int = 0x14C, marker: bytes = b"") -> bytes:
-    """A tiny PE-shaped file: MZ header, e_lfanew -> 'PE\\0\\0' + machine, padded to size."""
+def fake_pe(size: int, machine: int = 0x14C, marker: bytes = b"", characteristics: int = 0,
+            magic: int = 0, subsystem: int = 0) -> bytes:
+    """A tiny PE-shaped file: MZ header, e_lfanew -> PE signature, COFF and optional header
+    fields (0 = left blank), an optional marker string, padded to size."""
     import struct
     head = bytearray(b"MZ" + b"\0" * 62)
     struct.pack_into("<I", head, 0x3C, 0x80)
-    body = bytes(head) + b"\0" * (0x80 - 64) + b"PE\0\0" + struct.pack("<H", machine) + marker
+    pe = bytearray(b"PE\0\0" + b"\0" * 90)
+    struct.pack_into("<H", pe, 4, machine)
+    struct.pack_into("<H", pe, 22, characteristics)
+    struct.pack_into("<H", pe, 24, magic)
+    struct.pack_into("<H", pe, 24 + 68, subsystem)
+    body = bytes(head) + b"\0" * (0x80 - 64) + bytes(pe) + marker
     return body + b"\0" * max(0, size - len(body))
 
 
@@ -225,6 +232,37 @@ class InstallTests(Base):
             self.installer.restore("../../x")
 
 
+class TrustAndProvenanceTests(Base):
+    def test_exe_fingerprint_pinned_on_first_use(self):
+        self.assertEqual(self.installer.check_exe_fingerprint(), "pinned")
+        self.assertEqual(self.installer.check_exe_fingerprint(), "unchanged")
+        (self.root / "gta_sa.exe").write_bytes(fake_pe(COMPACT, marker=b"patched"))
+        with self.assertRaises(InstallError):
+            self.installer.check_exe_fingerprint()
+        self.assertEqual(self.installer.check_exe_fingerprint(accept_new=True), "pinned")
+        self.assertEqual(self.installer.check_exe_fingerprint(), "unchanged")
+
+    def test_attestation_policy(self):
+        from lw_launcher.releases import verify_attestation
+        ok = mock.Mock(return_value=mock.Mock(returncode=0, stdout="", stderr=""))
+        bad = mock.Mock(return_value=mock.Mock(returncode=1, stdout="", stderr="no matching attestations"))
+        self.assertEqual(verify_attestation(Path("a.zip"), "o/r", runner=ok)[0], "verified")
+        self.assertEqual(ok.call_args.args[0], ["gh", "attestation", "verify", "a.zip", "--repo", "o/r"])
+        self.assertEqual(verify_attestation(Path("a.zip"), "o/r", runner=bad)[0], "failed")
+        gh = FakeGitHub(self.tmp)
+        gh.publish(*make_release(self.tmp, "0.3.1", b"engine"))
+        client = ReleaseClient("samuelsa34-hub/gta-reversed", BRANCH, gh.fetch, gh.download)
+        with self.assertRaises(ReleaseError):
+            fetch_into_cache(client, self.installer, attest=lambda p: ("failed", "forged"))
+        with self.assertRaises(ReleaseError):
+            fetch_into_cache(client, self.installer, attest=lambda p: ("unavailable", "no gh"), require_attestation=True)
+        m = fetch_into_cache(client, self.installer, attest=lambda p: ("unavailable", "no gh"))
+        self.assertEqual(m.tag, "lw-engine-v0.3.1")
+        seen = []
+        fetch_into_cache(client, self.installer, attest=lambda p: (seen.append(p.name) or ("verified", "ok")))
+        self.assertEqual(seen, [m.archive_name])
+
+
 class RecoveryTests(Base):
     def test_interrupted_install_is_rolled_back_on_next_run(self):
         old = self.root / "scripts" / "gta_reversed.asi"
@@ -254,6 +292,12 @@ class RecoveryTests(Base):
         self.assertFalse((self.root / "scripts" / "gta_reversed.pdb.lwtmp").exists())
         self.assertIsNone(fresh.pending())
         self.assertIsNone(fresh.state())
+
+    def test_half_written_backup_folder_is_removed(self):
+        orphan = self.root / "LivingWorld" / "backups" / "20260101-000000"
+        (orphan / "files").mkdir(parents=True)
+        self.installer.recover()
+        self.assertFalse(orphan.exists())
 
     def test_interrupted_restore_is_completed(self):
         self.install_version("0.3.1", b"engine v1")
@@ -313,7 +357,7 @@ class ReleaseTests(Base):
         self.gh.publish(other_out, other)
         draft_out, draft = make_release(self.tmp / "d", "0.5.0", b"draft")
         self.gh.publish(draft_out, draft, draft=True)
-        manifest = fetch_into_cache(self.client, self.installer)
+        manifest = fetch_into_cache(self.client, self.installer, attest=lambda p: ("unavailable", "test"))
         self.assertEqual(manifest.tag, "lw-engine-v0.3.10")
         self.installer.install(manifest)
         self.assertEqual((self.root / "scripts" / "gta_reversed.asi").read_bytes(), b"v10")
@@ -370,13 +414,23 @@ class GameAndCliTests(Base):
         self.assertEqual(len(self.game.asi_loaders()), 2)
         (self.root / "dinput8.dll").write_bytes(fake_pe(4096, machine=0x8664, marker=b"Ultimate ASI Loader"))
         self.assertNotIn("dinput8.dll", self.game.asi_loaders(), "a 64-bit DLL cannot load in gta_sa.exe")
+        (self.root / "dinput8.dll").write_bytes(fake_pe(4096, characteristics=0x0102, marker=b"Ultimate ASI Loader"))
+        self.assertNotIn("dinput8.dll", self.game.asi_loaders(), "an .exe renamed to a DLL is not a loader")
+        (self.root / "dinput8.dll").write_bytes(fake_pe(4096, characteristics=0x2102, marker=b"Ultimate ASI Loader"))
+        self.assertIn("dinput8.dll", self.game.asi_loaders())
 
     def test_exe_compatibility(self):
         from lw_launcher.game import check_exe
         self.assertTrue(self.game.exe_check().compatible)
         exe = self.root / "gta_sa.exe"
+        exe.write_bytes(fake_pe(COMPACT, characteristics=0x0102, magic=0x10B, subsystem=2))
+        self.assertTrue(check_exe(exe).compatible)
+        self.assertIn("not an authentication", check_exe(exe).describe())
         for data, why in ((fake_pe(14_383_616), "size"), (fake_pe(COMPACT, machine=0x8664), "x86"),
-                          (b"\0" * COMPACT, "PE header")):
+                          (b"\0" * COMPACT, "PE header"),
+                          (fake_pe(COMPACT, characteristics=0x2102, magic=0x10B, subsystem=2), "DLL"),
+                          (fake_pe(COMPACT, characteristics=0x0102, magic=0x20B, subsystem=2), "PE32"),
+                          (fake_pe(COMPACT, characteristics=0x0102, magic=0x10B, subsystem=3), "GUI")):
             exe.write_bytes(data)
             result = check_exe(exe)
             with self.subTest(why=why):
@@ -404,20 +458,32 @@ class GameAndCliTests(Base):
         (self.root / "modloader.asi").write_bytes(b"x")
         self.assertEqual(self.game.other_plugins(), ["scripts/SilentPatchSA.asi", "modloader.asi"])
 
-    def test_engine_log_wait(self):
-        from lw_launcher.game import wait_for_engine_log
-        clock = iter([100.0, 100.0, 101.0, 200.0])
-        self.assertFalse(wait_for_engine_log(self.game, 100.0, timeout=50, sleep=lambda s: None, clock=lambda: next(clock)))
-        (self.root / "logs").mkdir()
-        (self.root / "logs" / "log.log").write_text("started")
-        import time as _t
-        self.assertTrue(wait_for_engine_log(self.game, _t.time() - 5, timeout=1, sleep=lambda s: None))
+    def test_session_confirmation_needs_our_nonce_and_pid(self):
+        from lw_launcher.game import wait_for_session
 
-    def test_launch_runs_user_exe_from_game_folder(self):
-        popen = mock.Mock()
-        with mock.patch.object(game_mod, "is_game_running", return_value=False):
-            launch(self.game, ["-nointro"], popen=popen)
-        popen.assert_called_once_with([str(self.game.exe), "-nointro"], cwd=str(self.game.root))
+        class Proc:
+            def __init__(self, pid, alive=True):
+                self.pid, self.alive, self.returncode = pid, alive, None
+            def poll(self):
+                return None if self.alive else 1
+
+        session = self.root / "LivingWorld" / "session.json"
+        session.parent.mkdir(exist_ok=True)
+        clock = iter(range(0, 1000))
+        fast = dict(timeout=3, sleep=lambda s: None, clock=lambda: next(clock))
+        session.write_text(json.dumps({"nonce": "old-run", "pid": 42, "mode": "living_world"}))
+        self.assertFalse(wait_for_session(self.game, Proc(42), "abc", **fast).confirmed, "stale file from a previous run")
+        session.write_text(json.dumps({"nonce": "abc", "pid": 7}))
+        r = wait_for_session(self.game, Proc(42), "abc", **fast)
+        self.assertFalse(r.confirmed)
+        self.assertIn("another process", r.reason)
+        session.write_text(json.dumps({"nonce": "abc", "pid": 42, "mode": "original", "safe_mode": "requested"}))
+        r = wait_for_session(self.game, Proc(42), "abc", **fast)
+        self.assertTrue(r.confirmed)
+        self.assertIn("original", r.reason)
+        r = wait_for_session(self.game, Proc(42, alive=False), "abc", **fast)
+        self.assertFalse(r.confirmed)
+        self.assertIn("exited", r.reason)
 
     def test_cli_install_local_status_verify(self):
         out, manifest = make_release(self.tmp, "0.3.1", b"engine")

@@ -48,8 +48,20 @@ def _find_case_insensitive(folder: Path, name: str) -> Path | None:
     return None
 
 
-def pe_machine(path: Path) -> int | None:
-    """COFF machine type of a PE file, or None if it isn't one."""
+@dataclass(frozen=True)
+class PeInfo:
+    machine: int
+    characteristics: int = 0
+    optional_magic: int = 0
+    subsystem: int = 0
+
+    @property
+    def is_dll(self) -> bool:
+        return bool(self.characteristics & 0x2000)
+
+
+def pe_info(path: Path) -> PeInfo | None:
+    """COFF and optional-header fields of a PE file, or None if it isn't one."""
     try:
         with open(path, "rb") as handle:
             header = handle.read(64)
@@ -59,16 +71,31 @@ def pe_machine(path: Path) -> int | None:
             if offset <= 0 or offset > 1 << 20:
                 return None
             handle.seek(offset)
-            pe = handle.read(6)
+            pe = handle.read(24 + 70)
     except OSError:
         return None
     if len(pe) < 6 or pe[:4] != b"PE\x00\x00":
         return None
-    return struct.unpack_from("<H", pe, 4)[0]
+    machine = struct.unpack_from("<H", pe, 4)[0]
+    if len(pe) < 24 + 70:
+        return PeInfo(machine)
+    characteristics = struct.unpack_from("<H", pe, 22)[0]
+    magic = struct.unpack_from("<H", pe, 24)[0]
+    subsystem = struct.unpack_from("<H", pe, 24 + 68)[0]
+    return PeInfo(machine, characteristics, magic, subsystem)
+
+
+def pe_machine(path: Path) -> int | None:
+    """COFF machine type of a PE file, or None if it isn't one."""
+    info = pe_info(path)
+    return info.machine if info else None
 
 
 @dataclass(frozen=True)
 class ExeCheck:
+    """Compatibility screening. Size and PE fields identify the Compact layout; they do
+    NOT authenticate the file. A SHA-256 fingerprint pinned on first use flags any later
+    change (see Installer.check_exe_fingerprint)."""
     compatible: bool
     size: int
     machine: int | None
@@ -76,7 +103,7 @@ class ExeCheck:
 
     def describe(self) -> str:
         if self.compatible:
-            return f"Compact gta_sa.exe ({self.size:,} bytes, x86)"
+            return f"Compact gta_sa.exe layout ({self.size:,} bytes, PE32 x86 GUI) - not an authentication"
         return "INCOMPATIBLE gta_sa.exe: " + "; ".join(self.reasons)
 
 
@@ -86,11 +113,18 @@ def check_exe(path: Path) -> ExeCheck:
         size = path.stat().st_size
     except OSError as exc:
         return ExeCheck(False, 0, None, (f"cannot read {path.name}: {exc}",))
-    machine = pe_machine(path)
-    if machine is None:
+    info = pe_info(path)
+    machine = info.machine if info else None
+    if info is None:
         reasons.append("not a Windows executable (no PE header)")
-    elif machine != PE_MACHINE_I386:
-        reasons.append(f"not a 32-bit x86 executable (machine 0x{machine:04x})")
+    elif info.machine != PE_MACHINE_I386:
+        reasons.append(f"not a 32-bit x86 executable (machine 0x{info.machine:04x})")
+    elif info.optional_magic and info.optional_magic != 0x10B:
+        reasons.append("not a PE32 image")
+    elif info.characteristics and (info.is_dll or not info.characteristics & 0x0002):
+        reasons.append("not an executable program image (DLL or non-executable)")
+    elif info.subsystem and info.subsystem != 2:
+        reasons.append(f"not a Windows GUI program (subsystem {info.subsystem})")
     if size != COMPACT_EXE_SIZE:
         reasons.append(f"size is {size:,} bytes; GTA Reversed needs the Compact exe of {COMPACT_EXE_SIZE:,} bytes "
                        "(1.0 US, Steam and other versions crash at random)")
@@ -115,7 +149,8 @@ def _looks_like_loader(path: Path) -> bool:
         data = path.read_bytes().lower()
     except OSError:
         return False
-    if pe_machine(path) != PE_MACHINE_I386:
+    info = pe_info(path)
+    if info is None or info.machine != PE_MACHINE_I386 or (info.characteristics and not info.is_dll):
         return False
     return any(marker in data for marker in LOADER_MARKERS)
 
@@ -210,29 +245,63 @@ def is_game_running() -> bool:
     return GAME_EXE.lower() in out.lower()
 
 
+MODES = ("original", "living_world", "experimental")
+SESSION_FILE = "session.json"   # written by the engine's Living World runtime at start-up
+
+
 def launch(game: GameInstall, args: list[str] | None = None, popen=subprocess.Popen,
-           allow_incompatible: bool = False) -> subprocess.Popen:
-    """Start the user's gta_sa.exe from its own folder."""
+           allow_incompatible: bool = False, nonce: str = "", safe_mode: bool = False,
+           mode: str | None = None) -> subprocess.Popen:
+    """Start the user's gta_sa.exe from its own folder, passing the session nonce,
+    the safe-mode flag and an optional mode override to the engine."""
     if sys.platform != "win32" and popen is subprocess.Popen:
         raise GameError("GTA San Andreas can only be launched on Windows")
     check = game.exe_check()
     if not check.compatible and not allow_incompatible:
         raise GameError(check.describe())
+    if mode is not None and mode not in MODES:
+        raise GameError(f"unknown mode {mode!r}")
     if is_game_running():
         raise GameError("GTA San Andreas is already running")
-    return popen([str(game.exe), *(args or [])], cwd=str(game.root))
+    env = dict(os.environ)
+    for key in ("LW_SESSION_NONCE", "LW_SAFE_MODE", "LW_MODE"):
+        env.pop(key, None)
+    if nonce:
+        env["LW_SESSION_NONCE"] = nonce
+    if safe_mode:
+        env["LW_SAFE_MODE"] = "1"
+    if mode:
+        env["LW_MODE"] = mode
+    return popen([str(game.exe), *(args or [])], cwd=str(game.root), env=env)
 
 
-def wait_for_engine_log(game: GameInstall, started: float, timeout: float = 45.0,
-                        sleep=time.sleep, clock=time.time) -> bool:
-    """True once logs/log.log was written after ``started``: proof the engine ASI was loaded."""
+@dataclass(frozen=True)
+class SessionConfirmation:
+    confirmed: bool
+    reason: str
+    session: dict | None = None
+
+
+def wait_for_session(game: GameInstall, process, nonce: str, timeout: float = 60.0,
+                     sleep=time.sleep, clock=time.monotonic) -> SessionConfirmation:
+    """Confirm that THIS process loaded the engine: the runtime's session.json must carry
+    our nonce and the child's process id, while that process is still running."""
+    import json
+    path = game.data_dir / SESSION_FILE
     deadline = clock() + timeout
     while True:
+        if process.poll() is not None:
+            return SessionConfirmation(False, f"gta_sa.exe exited (code {process.returncode}) before the engine confirmed")
         try:
-            if game.engine_log.stat().st_mtime >= started - 1:
-                return True
-        except OSError:
-            pass
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            data = None
+        if isinstance(data, dict) and data.get("nonce") == nonce:
+            if data.get("pid") != process.pid:
+                return SessionConfirmation(False, "session.json carries our nonce but another process id", data)
+            return SessionConfirmation(True, f"engine running in {data.get('mode')} mode "
+                                             f"(safe mode: {data.get('safe_mode')})", data)
         if clock() >= deadline:
-            return False
-        sleep(1.0)
+            return SessionConfirmation(False, "no session confirmation from the engine within "
+                                              f"{int(timeout)} s: the ASI loader or the engine did not start")
+        sleep(0.5)

@@ -76,6 +76,7 @@ def run() -> int:
         ("Restore…", restore),
         ("Uninstall", lambda: command("uninstall", confirm="Remove the engine files? A backup is kept.")),
         ("Launch GTA SA", lambda: command("launch")),
+        ("Launch (safe mode)", lambda: command("launch", "--safe-mode")),
     ):
         tk.Button(buttons, text=label, command=action).pack(side="left", padx=3)
 

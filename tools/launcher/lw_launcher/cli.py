@@ -11,13 +11,13 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import secrets
 import sys
 from pathlib import Path
 
 from . import __version__
-import time
 
-from .game import ASI_LOADER_HELP, GameError, launch, open_game, wait_for_engine_log
+from .game import ASI_LOADER_HELP, MODES, GameError, launch, open_game, wait_for_session
 from .install import Installer, InstallError
 from .manifest import MANIFEST_ASSET, ManifestError, load_manifest
 from .releases import DEFAULT_BRANCH, DEFAULT_REPO, ReleaseClient, ReleaseError, fetch_into_cache
@@ -51,6 +51,10 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--branch", default=None, help=f"accepted build branch (default {DEFAULT_BRANCH})")
     p.add_argument("--allow-incompatible-exe", action="store_true",
                    help="install/launch even if gta_sa.exe is not the Compact exe (expect crashes)")
+    p.add_argument("--accept-new-exe", action="store_true",
+                   help="accept a gta_sa.exe whose SHA-256 differs from the one pinned earlier")
+    p.add_argument("--require-attestation", action="store_true",
+                   help="refuse downloads whose GitHub attestation cannot be verified (needs the gh CLI)")
     p.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     sub = p.add_subparsers(dest="command", required=True)
     sub.add_parser("status", help="show installation, ASI loader and backups")
@@ -70,7 +74,10 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("uninstall", help="remove engine files (a backup is kept)")
     run = sub.add_parser("launch", help="verify, then start gta_sa.exe")
     run.add_argument("--skip-verify", action="store_true")
-    run.add_argument("--no-wait", action="store_true", help="don't wait for the engine log after starting")
+    run.add_argument("--no-wait", action="store_true", help="don't wait for the engine's session confirmation")
+    run.add_argument("--safe-mode", action="store_true",
+                     help="start with every Living World module off (engine runs like the original)")
+    run.add_argument("--mode", choices=MODES, help="override the Living World mode for this run")
     run.add_argument("game_args", nargs=argparse.REMAINDER)
     return p
 
@@ -134,7 +141,9 @@ def main(argv: list[str] | None = None, out=sys.stdout) -> int:
                 manifest = installer.cached(tag)
             except InstallError:
                 say(f"Downloading {tag} ...")
-                manifest = fetch_into_cache(client, installer, tag)
+                manifest = fetch_into_cache(client, installer, tag,
+                                            require_attestation=args.require_attestation, log=say)
+            say(f"Executable fingerprint: {installer.check_exe_fingerprint(args.accept_new_exe)}")
             state = installer.install(manifest, reason=args.command)
             say(f"Installed {state.tag} (commit {state.commit[:7]}); backup {state.backup_id}")
             say(IN_GAME_WARNING)
@@ -143,6 +152,7 @@ def main(argv: list[str] | None = None, out=sys.stdout) -> int:
             manifest = load_manifest((folder / MANIFEST_ASSET).read_bytes())
             files = folder / "files" if (folder / "files").is_dir() else folder
             installer.cache_version(manifest, files)
+            say(f"Executable fingerprint: {installer.check_exe_fingerprint(args.accept_new_exe)}")
             state = installer.install(manifest, reason="install-local")
             say(f"Installed {state.tag} from {folder}; backup {state.backup_id}")
             say(IN_GAME_WARNING)
@@ -171,14 +181,19 @@ def main(argv: list[str] | None = None, out=sys.stdout) -> int:
                     return 1
             if not game.asi_loaders():
                 say(f"Warning: no ASI loader identified; the engine may not load. See {ASI_LOADER_HELP}")
-            started = time.time()
-            launch(game, [a for a in args.game_args if a != "--"], allow_incompatible=args.allow_incompatible_exe)
-            say("GTA San Andreas started.")
+            if game.exe_check().compatible:
+                installer.check_exe_fingerprint(args.accept_new_exe)
+            nonce = secrets.token_hex(16)
+            process = launch(game, [a for a in args.game_args if a != "--"],
+                             allow_incompatible=args.allow_incompatible_exe, nonce=nonce,
+                             safe_mode=args.safe_mode, mode=args.mode)
+            say(f"GTA San Andreas started (pid {process.pid})" + (" in SAFE MODE." if args.safe_mode else "."))
             if not args.no_wait:
-                if wait_for_engine_log(game, started):
-                    say("Engine loaded: logs/log.log was written by gta_reversed.asi.")
+                result = wait_for_session(game, process, nonce)
+                if result.confirmed:
+                    say(f"Engine confirmed for this session: {result.reason}.")
                 else:
-                    say("Warning: logs/log.log was not written within 45 s; the engine ASI probably did not load.")
+                    say(f"Warning: {result.reason}.")
                     return 1
         return 0
     except (GameError, InstallError, ReleaseError, ManifestError, OSError) as exc:
