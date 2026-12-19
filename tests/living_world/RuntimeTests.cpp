@@ -14,6 +14,7 @@ int main() {
     leader.m_pDriver = &npc;
     follower.m_pDriver = &npc;
 
+
     // FollowVehicle
     CHECK(!ConvoyRuntime::FollowVehicle(nullptr, &leader, 20.0f, 40));
     CHECK(!ConvoyRuntime::FollowVehicle(&follower, nullptr, 20.0f, 40));
@@ -95,5 +96,21 @@ int main() {
     CHECK(taken.GetCreatedBy() == RANDOM_VEHICLE);
     CHECK(taken.m_autoPilot.m_nCarMission == MISSION_UNSET_FOR_TESTS); // player's car: AI not touched
     CHECK(CCarCtrl::joinRoadCalls == 1);
+    // LW-002 Living World side: re-targeting releases the previous target's registered
+    // reference even though the native function keeps the reference behaviour.
+    {
+        CCarAI::simulateTargetRefs = true;
+        CVehicle first{}, second{}, escort{};
+        first.m_pDriver = second.m_pDriver = escort.m_pDriver = &npc;
+        CHECK(ConvoyRuntime::FollowVehicle(&escort, &first, 20.0f, 40));
+        CHECK(first.registeredRefs == 1);
+        CHECK(ConvoyRuntime::FollowVehicle(&escort, &second, 20.0f, 40));
+        CHECK(first.registeredRefs == 0);
+        CHECK(second.registeredRefs == 1);
+        CHECK(ConvoyRuntime::FollowVehicle(&escort, &second, 300.0f, 40));
+        CHECK(CCarAI::lastGap == 255.0f); // clamped by Living World before the native call
+        CEntity::SafeCleanUpRef(escort.m_autoPilot.m_TargetEntity);
+        CCarAI::simulateTargetRefs = false;
+    }
     return 0;
 }

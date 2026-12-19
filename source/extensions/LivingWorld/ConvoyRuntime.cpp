@@ -1,6 +1,7 @@
 #include "StdInc.h"
 
 #include "ConvoyRuntime.h"
+#include "FollowSafety.h"
 #include "CarAI.h"
 #include "CarCtrl.h"
 
@@ -32,7 +33,11 @@ bool ConvoyRuntime::FollowVehicle(CVehicle* follower, CVehicle* leader, float ga
         || !CanEscort(Classify(follower))) {
         return false;
     }
-    CCarAI::TellCarToFollowOtherCar(follower, leader, gapMeters);
+    // Living World's own safety, independent of the opt-in native fix (NativeFixes.h):
+    // release the previous target's registered reference before the native call
+    // re-registers one, and pass an already clamped follow distance.
+    CEntity::SafeCleanUpRef(follower->m_autoPilot.m_TargetEntity);
+    CCarAI::TellCarToFollowOtherCar(follower, leader, static_cast<float>(ClampFollowDistance(gapMeters)));
     // TellCarToFollowOtherCar keeps the follower's ambient cruise speed (often ~10-20),
     // so without this the leader quickly leaves the escorts behind.
     follower->m_autoPilot.SetCruiseSpeed(GetFollowerCruiseSpeed(ClampCruiseSpeed(leaderCruiseSpeed)));
